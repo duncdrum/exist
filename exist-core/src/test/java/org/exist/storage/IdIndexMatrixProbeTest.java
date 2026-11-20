@@ -85,8 +85,9 @@ public class IdIndexMatrixProbeTest {
         final StringBuilder sb = new StringBuilder("string-join((");
         boolean first = true;
         for (final String id : idValues) {
-            sb.append(first ? "" : ", ").append("'").append(id).append("=' || count(id('").append(id).append("', collection('").append(collection)
-                    .append("'))) || '/' || count(idref('").append(id).append("', collection('").append(collection).append("')))");
+            sb.append(first ? "" : ", ").append("'").append(id).append("=' || count(for $d in collection('").append(collection)
+                    .append("') return id('").append(id).append("', $d)) || '/' || count(for $d in collection('").append(collection)
+                    .append("') return idref('").append(id).append("', $d))");
             first = false;
         }
         return sb.append("), ' ')").toString();
@@ -106,11 +107,12 @@ public class IdIndexMatrixProbeTest {
         run("xmldb:store('/db/m', 'd1.xml', '" + REPLACED + "', 'application/xml')");
         snap("2 document replaced", "/db/m");
 
+        run("xmldb:create-collection('/db', 'm2')");
         run("xmldb:copy-collection('/db/m', '/db/m2')");
         snap("3a copy, source", "/db/m");
         snap("3b copy, target", "/db/m2");
 
-        run("xmldb:move('/db/m2', '/db', 'm3')");
+        run("xmldb:rename('/db/m2', 'm3')");
         snap("4 moved", "/db/m3");
 
         run("xmldb:remove('/db/m', 'd2.xml')");
@@ -127,7 +129,7 @@ public class IdIndexMatrixProbeTest {
         run("xmldb:create-collection('/db', 'm3')");
         run("xmldb:store('/db/m3', 'e.xml', '<r xml:id=\"z\"/>', 'application/xml')");
         snap("8 collection removed and recreated", "/db/m3");
-        System.out.println("ID-MATRIX 8z = " + run("count(id('z', collection('/db/m3')))") + " a-in-m3 = " + run("count(id('a2', collection('/db/m3')))"));
+        System.out.println("ID-MATRIX 8z = " + run("count(for $d in collection('/db/m3') return id('z', $d))") + " a-in-m3 = " + run("count(for $d in collection('/db/m3') return id('a2', $d))"));
         System.out.println("ID-MATRIX values.dbx bytes = " + Files.size(DATA_DIR.resolve("values.dbx")));
         assertTrue(true);
     }
