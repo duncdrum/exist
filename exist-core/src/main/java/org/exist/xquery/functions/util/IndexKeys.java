@@ -175,42 +175,6 @@ public class IndexKeys extends BasicFunction {
                     result.addAll(ref.evalFunction(Sequence.EMPTY_SEQUENCE, null, params));
                     data.clear();
                 }
-                // no index specified: use the range index
-            } else {
-                final Indexable indexable = (Indexable) args[1].itemAt(0);
-                ValueOccurrences[] occur = null;
-                // First check for indexes defined on qname
-                final QName[] allQNames = getDefinedIndexes(context.getBroker(), docs);
-                if (allQNames.length > 0) {
-                    occur = context.getBroker().getValueIndex().scanIndexKeys(docs, nodes, allQNames, indexable);
-                }
-                // Also check if there's an index defined by path
-                ValueOccurrences[] occur2 = context.getBroker().getValueIndex().scanIndexKeys(docs, nodes, indexable);
-                // Merge the two results
-                if (occur == null || occur.length == 0) {
-                    occur = occur2;
-                } else {
-                    ValueOccurrences[] t = new ValueOccurrences[occur.length + occur2.length];
-                    System.arraycopy(occur, 0, t, 0, occur.length);
-                    System.arraycopy(occur2, 0, t, occur.length, occur2.length);
-                    occur = t;
-                }
-
-                final int len = (max != -1 && occur.length > max ? max : occur.length);
-                final Sequence[] params = new Sequence[2];
-                ValueSequence data = new ValueSequence();
-                for (int j = 0; j < len; j++) {
-                    params[0] = occur[j].getValue();
-                    data.add(new IntegerValue(this, occur[j].getOccurrences(),
-                            Type.UNSIGNED_INT));
-                    data.add(new IntegerValue(this, occur[j].getDocuments(),
-                            Type.UNSIGNED_INT));
-                    data.add(new IntegerValue(this, j + 1, Type.UNSIGNED_INT));
-                    params[1] = data;
-
-                    result.addAll(ref.evalFunction(Sequence.EMPTY_SEQUENCE, null, params));
-                    data.clear();
-                }
             }
         }
         logger.debug("Returning: {}", result.getItemCount());

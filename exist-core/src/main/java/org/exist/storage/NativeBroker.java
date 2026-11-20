@@ -492,41 +492,7 @@ public class NativeBroker implements DBBroker {
      */
     @Override
     public <T extends IStoredNode> void endElement(final IStoredNode<T> node, final NodePath currentPath, String content, final boolean remove) {
-        final int indexType = ((ElementImpl) node).getIndexType();
-        //TODO : do not care about the current code redundancy : this will move in the (near) future
-        // TODO : move to NativeValueIndex
-        if(RangeIndexSpec.hasRangeIndex(indexType)) {
-            node.setQName(new QName(node.getQName(), ElementValue.ELEMENT));
-            if(content == null) {
-                //NodeProxy p = new NodeProxy(node);
-                //if (node.getOldInternalAddress() != StoredNode.UNKNOWN_NODE_IMPL_ADDRESS)
-                //    p.setInternalAddress(node.getOldInternalAddress());
-                content = getNodeValue(node, false);
-                //Curious... I assume getNodeValue() needs the old address
-                //p.setInternalAddress(node.getInternalAddress());
-            }
-            valueIndex.setDocument(node.getOwnerDocument());
-            valueIndex.storeElement((ElementImpl) node, content, RangeIndexSpec.indexTypeToXPath(indexType),
-                NativeValueIndex.IndexType.GENERIC, remove);
-        }
-
-        // TODO : move to NativeValueIndexByQName 
-        if(RangeIndexSpec.hasQNameIndex(indexType)) {
-            node.setQName(new QName(node.getQName(), ElementValue.ELEMENT));
-            if(content == null) {
-                //NodeProxy p = new NodeProxy(node);
-                //if (node.getOldInternalAddress() != StoredNode.UNKNOWN_NODE_IMPL_ADDRESS)
-                //    p.setInternalAddress(node.getOldInternalAddress());
-                content = getNodeValue(node, false);
-                //Curious... I assume getNodeValue() needs the old address
-                //p.setInternalAddress(node.getInternalAddress());
-            }
-            valueIndex.setDocument(node.getOwnerDocument());
-            valueIndex.storeElement((ElementImpl) node, content, RangeIndexSpec.indexTypeToXPath(indexType),
-                NativeValueIndex.IndexType.QNAME, remove);
-            //qnameValueIndex.setDocument((DocumentImpl) node.getOwnerDocument());
-            //qnameValueIndex.endElement((ElementImpl) node, currentPath, content);
-        }
+        // the configured legacy range indexes are gone; nothing to index at the end of an element
     }
 
     /*
@@ -3690,17 +3656,6 @@ public class NativeBroker implements DBBroker {
             case Node.ELEMENT_NODE:
                 qname = new QName(node.getQName(), ElementValue.ELEMENT);
                 node.setQName(qname);
-                final GeneralRangeIndexSpec spec1 = doc.getCollection().getIndexByPathConfiguration(this, currentPath);
-                if(spec1 != null) {
-                    valueIndex.setDocument(doc);
-                    valueIndex.storeElement((ElementImpl) node, content, spec1.getType(), NativeValueIndex.IndexType.GENERIC, false);
-                }
-                final QNameRangeIndexSpec qnSpecElement = doc.getCollection().getIndexByQNameConfiguration(this, qname);
-                if(qnSpecElement != null) {
-                    valueIndex.setDocument(doc);
-                    valueIndex.storeElement((ElementImpl) node, content, qnSpecElement.getType(),
-                        NativeValueIndex.IndexType.QNAME, false);
-                }
                 break;
 
             case Node.ATTRIBUTE_NODE:
@@ -3728,16 +3683,6 @@ public class NativeBroker implements DBBroker {
                         break;
                     default:
                         // do nothing special
-                }
-                final RangeIndexSpec spec2 = doc.getCollection().getIndexByPathConfiguration(this, currentPath);
-                if(spec2 != null) {
-                    valueIndex.setDocument(doc);
-                    valueIndex.storeAttribute(attr, null, spec2, false);
-                }
-                final QNameRangeIndexSpec qnSpecAttribute = doc.getCollection().getIndexByQNameConfiguration(this, qname);
-                if(qnSpecAttribute != null) {
-                    valueIndex.setDocument(doc);
-                    valueIndex.storeAttribute(attr, null, qnSpecAttribute, false);
                 }
                 currentPath.removeLastComponent();
                 break;
@@ -4390,23 +4335,6 @@ public class NativeBroker implements DBBroker {
             int indexType;
             switch(node.getNodeType()) {
                 case Node.ELEMENT_NODE:
-                    //Compute index type
-                    //TODO : let indexers OR it themselves
-                    //we'd need to notify the ElementIndexer at the very end then...
-                    indexType = RangeIndexSpec.NO_INDEX;
-                    if(idxSpec != null && idxSpec.getIndexByPath(currentPath) != null) {
-                        indexType |= idxSpec.getIndexByPath(currentPath).getIndexType();
-                    }
-                    if(idxSpec != null) {
-                        final QNameRangeIndexSpec qnIdx = idxSpec.getIndexByQName(node.getQName());
-                        if(qnIdx != null) {
-                            indexType |= RangeIndexSpec.QNAME_INDEX;
-                            if(!RangeIndexSpec.hasRangeIndex(indexType)) {
-                                indexType |= qnIdx.getIndexType();
-                            }
-                        }
-                    }
-                    ((ElementImpl) node).setIndexType(indexType);
                     break;
 
                 case Node.ATTRIBUTE_NODE:
@@ -4414,36 +4342,8 @@ public class NativeBroker implements DBBroker {
                     if(currentPath != null) {
                         currentPath.addComponent(qname);
                     }
-                    //Compute index type
-                    //TODO : let indexers OR it themselves
-                    //we'd need to notify the ElementIndexer at the very end then...
-                    indexType = RangeIndexSpec.NO_INDEX;
-                    if(idxSpec != null) {
-                        final RangeIndexSpec rangeSpec = idxSpec.getIndexByPath(currentPath);
-                        if(rangeSpec != null) {
-                            indexType |= rangeSpec.getIndexType();
-                        }
-                        if(rangeSpec != null) {
-                            valueIndex.setDocument(node.getOwnerDocument());
-                            //Oh dear : is it the right semantics then ?
-                            valueIndex.storeAttribute((AttrImpl) node, currentPath,
-                                rangeSpec, indexMode == IndexMode.REMOVE);
-                        }
-                        final QNameRangeIndexSpec qnIdx = idxSpec.getIndexByQName(node.getQName());
-                        if(qnIdx != null) {
-                            indexType |= RangeIndexSpec.QNAME_INDEX;
-                            if(!RangeIndexSpec.hasRangeIndex(indexType)) {
-                                indexType |= qnIdx.getIndexType();
-                            }
-                            valueIndex.setDocument(node.getOwnerDocument());
-                            //Oh dear : is it the right semantics then ?
-                            valueIndex.storeAttribute((AttrImpl) node, currentPath,
-                                qnIdx, indexMode == IndexMode.REMOVE);
-                        }
-                    }
                     node.setQName(new QName(qname, ElementValue.ATTRIBUTE));
                     final AttrImpl attr = (AttrImpl) node;
-                    attr.setIndexType(indexType);
                     switch(attr.getType()) {
                         case AttrImpl.ID:
                             valueIndex.setDocument(doc);

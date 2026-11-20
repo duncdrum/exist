@@ -1626,8 +1626,6 @@ public class ElementImpl extends NamedNode<ElementImpl> implements Element {
                 indexes.reindex(transaction, reindexRoot, ReindexMode.REMOVE_SOME_NODES);
             }
             // TODO: fix once range index has been moved to new architecture
-            final IStoredNode valueReindexRoot = broker.getValueIndex().getReindexRoot(this, path);
-            broker.getValueIndex().reindex(valueReindexRoot);
             IStoredNode last = this;
             int i = nodes.getLength();
             for(; i > 0; i--) {
@@ -1654,7 +1652,6 @@ public class ElementImpl extends NamedNode<ElementImpl> implements Element {
             appendChildren(transaction, newNodeId, null, new NodeImplRef(last), path, newContent, listener);
             broker.updateNode(transaction, this, false);
             indexes.reindex(transaction, reindexRoot, ReindexMode.STORE);
-            broker.getValueIndex().reindex(valueReindexRoot);
             broker.flush();
         } catch(final EXistException e) {
             LOG.warn("Exception while inserting node: {}", e.getMessage(), e);
@@ -1709,9 +1706,6 @@ public class ElementImpl extends NamedNode<ElementImpl> implements Element {
             }
             indexes.reindex(transaction, reindexRoot, ReindexMode.REMOVE_SOME_NODES);
             //TODO: fix once range index has been moved to new architecture
-            final NativeValueIndex valueIndex = broker.getValueIndex();
-            final IStoredNode valueReindexRoot = valueIndex.getReindexRoot(this, oldPath);
-            valueIndex.reindex(valueReindexRoot);
             //Remove the actual node data
             broker.removeNode(transaction, oldNode, oldPath, null);
             broker.endRemove(transaction);
@@ -1728,7 +1722,6 @@ public class ElementImpl extends NamedNode<ElementImpl> implements Element {
 
             //Recreate indexes on ancestor nodes
             indexes.reindex(transaction, reindexRoot, ReindexMode.STORE);
-            valueIndex.reindex(valueReindexRoot);
             broker.flush();
         } catch(final EXistException e) {
             LOG.warn("Exception while inserting node: {}", e.getMessage(), e);

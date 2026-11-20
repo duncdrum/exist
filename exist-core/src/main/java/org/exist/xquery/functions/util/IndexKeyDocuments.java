@@ -109,12 +109,8 @@ public class IndexKeyDocuments extends BasicFunction {
 		        else
 		        	{result = new IntegerValue(this, occur[0].getDocuments());}
 	        } else {
-		        final ValueOccurrences[] occur = context.getBroker().getValueIndex()
-                .scanIndexKeys(docs, nodes, (Indexable) args[1]);
-		        if (occur.length == 0)
-		        	{result= Sequence.EMPTY_SEQUENCE;}
-		        else
-		        	{result = new IntegerValue(this, occur[0].getDocuments());}
+		        // the legacy range index is gone
+		        result = Sequence.EMPTY_SEQUENCE;
 	        }
     	}
     	

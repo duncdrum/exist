@@ -262,10 +262,6 @@ public final class FunMatches extends Function implements BoundSequenceOptimizab
             // the axis is reported for the range index rewriter only; the legacy index does not serve matches(., ...)
             return Sequence.EMPTY_SEQUENCE;
         }
-        if (contextQName != null && Type.subTypeOf(Optimize.getQNameIndexType(context, contextSequence, contextQName), Type.STRING)) {
-            return contextSequence;
-        }
-
         return Sequence.EMPTY_SEQUENCE;
     }
 
@@ -284,51 +280,9 @@ public final class FunMatches extends Function implements BoundSequenceOptimizab
         return axis;
     }
 
-    @Override
     public NodeSet preSelect(final Sequence contextSequence, final boolean useContext) throws XPathException {
-        final long start = System.currentTimeMillis();
-        // the expression can be called multiple times, so we need to clear the previous preselectResult
         preselectResult = null;
-
-        final int indexType = Optimize.getQNameIndexType(context, contextSequence, contextQName);
-        if (LOG.isTraceEnabled()) {
-            LOG.trace("Using QName index on type {}", Type.getTypeName(indexType));
-        }
-
-        final int flags;
-        if (getSignature().getArgumentCount() == 3) {
-            final String flagsArg = getArgument(2).eval(contextSequence, null).getStringValue();
-            flags = parseFlags(this, flagsArg);
-        } else {
-            flags = 0;
-        }
-
-        final boolean caseSensitive = !hasCaseInsensitive(flags);
-
-        final String pattern;
-        final boolean literal = hasLiteral(flags);
-        if (literal) {
-            // no need to change anything
-            pattern = getArgument(1).eval(contextSequence, null).getStringValue();
-        } else {
-            final boolean ignoreWhitespace = hasIgnoreWhitespace(flags);
-            final boolean caseBlind = !caseSensitive;
-            pattern = translateRegexp(this, getArgument(1).eval(contextSequence, null).getStringValue(), ignoreWhitespace, caseBlind);
-        }
-
-        try {
-            preselectResult = context.getBroker().getValueIndex().match(context.getWatchDog(), contextSequence.getDocumentSet(),
-                    useContext ? contextSequence.toNodeSet() : null, NodeSet.DESCENDANT, pattern,
-                    contextQName, DBBroker.MATCH_REGEXP, flags, caseSensitive);
-            hasUsedIndex = true;
-        } catch (final EXistException e) {
-            throw new XPathException(this, "Error during index lookup: " + e.getMessage(), e);
-        }
-        if (context.getProfiler().traceFunctions()) {
-            context.getProfiler().traceIndexUsage(context, PerformanceStats.RANGE_IDX_TYPE, this,
-                    PerformanceStats.IndexOptimizationLevel.OPTIMIZED, System.currentTimeMillis() - start);
-        }
-        return preselectResult;
+        return NodeSet.EMPTY_SET;
     }
 
     @Override
@@ -435,20 +389,7 @@ public final class FunMatches extends Function implements BoundSequenceOptimizab
         if (contextStep == null || preselectResult == null) {
             final Sequence input = getArgument(0).eval(contextSequence, contextItem);
 
-            if (input.isPersistentSet() && inPredicate && !Dependency.dependsOn(this, Dependency.CONTEXT_ITEM)) {
-                if (context.isProfilingEnabled()) {
-                    context.getProfiler().message(this, Profiler.OPTIMIZATION_FLAGS, "", "Index evaluation");
-                }
-                if (input.isEmpty()) {
-                    result = Sequence.EMPTY_SEQUENCE;
-                } else {
-                    result = evalWithIndex(contextSequence, contextItem, input);
-                }
-                if (context.getProfiler().traceFunctions()) {
-                    context.getProfiler().traceIndexUsage(context, PerformanceStats.RANGE_IDX_TYPE, this,
-                            PerformanceStats.IndexOptimizationLevel.BASIC, System.currentTimeMillis() - start);
-                }
-            } else {
+            {
                 if (context.isProfilingEnabled()) {
                     context.getProfiler().message(this, Profiler.OPTIMIZATION_FLAGS, "", "Generic evaluation");
                 }
@@ -505,108 +446,6 @@ public final class FunMatches extends Function implements BoundSequenceOptimizab
         }
         return evalGeneric(contextSequence, contextItem, input);
     }
-
-    private Sequence evalWithIndex(final Sequence contextSequence, final Item contextItem, final Sequence input) throws XPathException {
-        if (context.getProfiler().isEnabled()) {
-            context.getProfiler().start(this);
-            context.getProfiler().message(this, Profiler.DEPENDENCIES, "DEPENDENCIES", Dependency.getDependenciesName(this.getDependencies()));
-            if (contextSequence != null) {
-                context.getProfiler().message(this, Profiler.START_SEQUENCES, "CONTEXT SEQUENCE", contextSequence);
-            }
-            if (contextItem != null) {
-                context.getProfiler().message(this, Profiler.START_SEQUENCES, "CONTEXT ITEM", contextItem.toSequence());
-            }
-        }
-
-        final int flags;
-        if (getSignature().getArgumentCount() == 3) {
-            final String flagsArg = getArgument(2).eval(contextSequence, contextItem).getStringValue();
-            flags = parseFlags(this, flagsArg);
-        } else {
-            flags = 0;
-        }
-
-        final boolean caseSensitive = !hasCaseInsensitive(flags);
-
-        Sequence result = null;
-
-        final String pattern;
-        if (isCalledAs("matches-regex")) {
-            pattern = getArgument(1).eval(contextSequence, contextItem).getStringValue();
-        } else {
-            final boolean literal = hasLiteral(flags);
-            if (literal) {
-                // no need to change anything
-                pattern = getArgument(1).eval(contextSequence, contextItem).getStringValue();
-            } else {
-                final boolean ignoreWhitespace = hasIgnoreWhitespace(flags);
-                final boolean caseBlind = !caseSensitive;
-                pattern = translateRegexp(this, getArgument(1).eval(contextSequence, contextItem).getStringValue(), ignoreWhitespace, caseBlind);
-            }
-        }
-
-        final NodeSet nodes = input.toNodeSet();
-        // get the type of a possible index
-        final int indexType = nodes.getIndexType();
-        if (LOG.isTraceEnabled()) {
-            LOG.trace("found an index of type: {}", Type.getTypeName(indexType));
-        }
-        if (Type.subTypeOf(indexType, Type.STRING)) {
-            boolean indexScan = false;
-            if (contextSequence != null) {
-                final GeneralComparison.IndexFlags iflags = GeneralComparison.checkForQNameIndex(idxflags, context, contextSequence, contextQName);
-                boolean indexFound = false;
-                if (!iflags.indexOnQName()) {
-                    // if contextQName != null and no index is defined on
-                    // contextQName, we don't need to scan other QName indexes
-                    // and can just use the generic range index
-                    indexFound = contextQName != null;
-                    // set contextQName to null so the index lookup below is not
-                    // restricted to that QName
-                    contextQName = null;
-                }
-                // if there are some indexes defined on a qname, we need to check them all;
-                // otherwise use range index defined on path by default
-                if (!indexFound && contextQName == null && iflags.hasIndexOnQNames()) {
-                    indexScan = true;
-                }
-            } else {
-                result = evalFallback(nodes, pattern, flags, indexType);
-            }
-
-            if (result == null) {
-                final DocumentSet docs = nodes.getDocumentSet();
-                try {
-                    final NativeValueIndex index = context.getBroker().getValueIndex();
-                    hasUsedIndex = true;
-                    //TODO : check index' case compatibility with flags' one ? -pb 
-                    if (context.isProfilingEnabled()) {
-                        context.getProfiler().message(this, Profiler.OPTIMIZATIONS, "Using value index '" + index.toString() + "'", "Regex: " + pattern);
-                    }
-                    if (LOG.isTraceEnabled()) {
-                        LOG.trace("Using range index for fn:matches expression: {}", pattern);
-                    }
-                    if (indexScan) {
-                        result = index.matchAll(context.getWatchDog(), docs, nodes, NodeSet.ANCESTOR, pattern, DBBroker.MATCH_REGEXP, flags, caseSensitive);
-                    } else {
-                        result = index.match(context.getWatchDog(), docs, nodes, NodeSet.ANCESTOR, pattern, contextQName, DBBroker.MATCH_REGEXP, flags, caseSensitive);
-                    }
-                } catch (final EXistException e) {
-                    throw new XPathException(this, e);
-                }
-            }
-        } else {
-            result = evalFallback(nodes, pattern, flags, indexType);
-        }
-
-        if (context.getProfiler().isEnabled()) {
-            context.getProfiler().end(this, "", result);
-        }
-
-        return result;
-
-    }
-
     private Sequence evalFallback(final NodeSet nodes, final String pattern, final int flags, final int indexType) throws XPathException {
         if (LOG.isTraceEnabled()) {
             LOG.trace("fn:matches: can't use existing range index of type {}. Need a string index.", Type.getTypeName(indexType));

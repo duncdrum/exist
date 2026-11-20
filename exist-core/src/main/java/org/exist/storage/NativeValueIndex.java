@@ -68,54 +68,11 @@ import java.util.*;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Maintains an index on typed node values (optionally by QName).
+ * Maintains the ID and IDREF index ({@code values.dbx}): which attribute nodes carry which ID or IDREF value, per collection.
+ * (Prototype: the configured legacy range indexes are gone, only the ID part is left.)
  *
- * Algorithm:
- * When a node is stored, an entry is added or updated in the {@link #pendingGeneric} and/or {@link #pendingQName}
- * maps, with either {@link SimpleValue#SimpleValue(int, Indexable)} or
- * {@link QNameValue#QNameValue(int, QName, Indexable, SymbolTable)} respectively as the key.
- * This way, the index entries are easily put in the persistent BFile storage by {@link #flush()}.
- *
- *
- * There are two types of key/value pairs stored into the Value Index:
- *
- * 1) SimpleValue, which represents the classic path based range index:
- *  key =&gt; [indexType, collectionId, atomicValue]
- *  value =&gt; [documentNodes+]
- *
- * 2) QNameValue, which represents the qname based reange index:
- *  key =&gt; [indexType, collectionId, qNameType, nsSymbolId, localPartSymbolId, atomicValue]
- *  Value =&gt; [documentNodes+]
- *
- *
- * indexType - 0x0 = Generic, 0x1 = QName
- *   Generic type is used with ValueSimpleIdx and QName is used with ValueQNameIdx
- *
- * collectionId: 4 bytes i.e. int
- *
- * atomicValue: [valueType, value]
- * valueType: 1 byte (the XQuery value type defined in {@link org.exist.xquery.value.Type}
- * value: n bytes, fixed length encoding of the value of the atomic value
- *
- * qNameType: 0x0 = {@link org.exist.storage.ElementValue#ELEMENT} 0x1 = {@link org.exist.storage.ElementValue#ATTRIBUTE}
- *
- * nsSymbolId: 2 byte short, The id from the Symbol Table
- * localPartSymbolId: 2 byte short, The id from the Symbol Table
- *
- * documentNodes: [docId, nodeIdCount, nodeIdsLength, nodeIdDelta+]
- *
- * docId: variable width encoded integer, the id of the document
- * nodeIdCount: variable width encoded integer, The number of following nodeIds
- *
- * nodeIdsLength: 4 bytes, i.e. int, The number of following bytes that hold the nodeIds
- *
- * nodeIdDelta: [deltaOffset, units, nodeIdDeltaData]
- * deltaOffset: 1 byte, Number of bits this DLN is offset from the previous DLN
- * units: variable with encoded short, The number of units of this DLN
- * nodeIdDeltaData: byte[], The delta bits of this DLN from `deltaOffset` of the previous DLN
- *
- * @author <a href="mailto:wolfgang@exist-db.org">Wolfgang Meier</a>
- * @author <a href="mailto:adam.retter@googlemail.com">Adam Retter</a>
+ * key =&gt; [indexType 0x0, collectionId, atomicValue]; value =&gt; [documentNodes+], see {@link SimpleValue}.
+ * The atomic value is typed {@link Type#ID} or {@link Type#IDREF}.
  */
 public class NativeValueIndex implements ContentLoadingObserver {
 
@@ -157,7 +114,6 @@ public class NativeValueIndex implements ContentLoadingObserver {
      * (global identifiers).
      */
     private final PendingChanges<AtomicValue> pendingGeneric = new PendingChanges<>(IndexType.GENERIC);
-    private final PendingChanges<QNameKey> pendingQName = new PendingChanges<>(IndexType.QNAME);
 
     private final LockManager lockManager;
 
@@ -170,8 +126,6 @@ public class NativeValueIndex implements ContentLoadingObserver {
      * Work output Stream that should be cleared before every use.
      */
     private VariableByteOutputStream os = new VariableByteOutputStream();
-
-    private final boolean caseSensitive;
 
     public NativeValueIndex(final DBBroker broker, final byte id, final Path dataDir, final Configuration config) throws DBException {
         this.broker = broker;
@@ -190,7 +144,6 @@ public class NativeValueIndex implements ContentLoadingObserver {
             config.setProperty(getConfigKeyForFile(), nativeFile);
         }
         this.dbValues = nativeFile;
-        this.caseSensitive = Optional.ofNullable((Boolean) config.getProperty(NativeValueIndex.PROPERTY_INDEX_CASE_SENSITIVE)).orElse(false);
 
         broker.addContentLoadingObserver(getInstance());
     }
@@ -210,47 +163,11 @@ public class NativeValueIndex implements ContentLoadingObserver {
     @Override
     public void setDocument(final DocumentImpl document) {
         final boolean documentChanged = (this.doc == null && document != null) || this.doc.getDocId() != document.getDocId();
-        if((!pendingGeneric.changes.isEmpty() || !pendingQName.changes.isEmpty()) && documentChanged) {
-            LOG.error("Document changed, but there were {} Generic and {} QName changes pending. These have been dropped!", pendingGeneric.changes.size(), pendingQName.changes.size());
+        if(!pendingGeneric.changes.isEmpty() && documentChanged) {
+            LOG.error("Document changed, but there were {} changes pending. These have been dropped!", pendingGeneric.changes.size());
             pendingGeneric.changes.clear();
-            pendingQName.changes.clear();
         }
         this.doc = document;
-    }
-
-    /**
-     * Store the given element's value in the value index.
-     *
-     * @param node      The element to add to the index
-     * @param content   The string representation of the value
-     * @param xpathType The value type
-     * @param indexType The type of the index to place the element value in
-     * @param remove    Whether the element should be removed from the index
-     */
-    public void storeElement(final ElementImpl node, final String content, final int xpathType, final IndexType indexType, final boolean remove) {
-        if (doc.getDocId() != node.getOwnerDocument().getDocId()) {
-            throw new IllegalArgumentException("Document id ('" + doc.getDocId() + "') and proxy id ('" + node.getOwnerDocument().getDocId() + "') differ !");
-        }
-
-        final AtomicValue atomic = convertToAtomic(xpathType, content);
-        if (atomic == null) {
-            //Ignore if the value can't be successfully atomized
-            //(this is logged elsewhere)
-            return;
-        }
-
-        switch (indexType) {
-            case GENERIC:
-                store(pendingGeneric, atomic, node.getNodeId(), remove);
-                break;
-
-            case QNAME:
-                store(pendingQName, new QNameKey(node.getQName(), atomic), node.getNodeId(), remove);
-                break;
-
-            default:
-                throw new IllegalArgumentException();
-        }
     }
 
     private <T> void store(final PendingChanges<T> pending, final T key, final NodeId value, final boolean remove) {
@@ -275,7 +192,7 @@ public class NativeValueIndex implements ContentLoadingObserver {
 
     @Override
     public void storeAttribute(final AttrImpl attr, final NodePath currentPath, final RangeIndexSpec spec, final boolean remove) {
-        storeAttribute(attr, attr.getValue(), spec.getType(), (spec.getQName() == null) ? IndexType.GENERIC : IndexType.QNAME, remove);
+        // configured indexes are gone: only IDs are stored, by the caller, through the method below
     }
 
     public void storeAttribute(final AttrImpl attr, final String value, final int xpathType, final IndexType indexType, final boolean remove) {
@@ -295,44 +212,9 @@ public class NativeValueIndex implements ContentLoadingObserver {
                 store(pendingGeneric, atomic, attr.getNodeId(), remove);
                 break;
 
-            case QNAME:
-                store(pendingQName, new QNameKey(attr.getQName(), atomic), attr.getNodeId(), remove);
-                break;
-
             default:
                 throw new IllegalArgumentException();
         }
-    }
-
-    public <T extends IStoredNode> IStoredNode getReindexRoot(final IStoredNode<T> node, final NodePath nodePath) {
-        this.doc = node.getOwnerDocument();
-        final NodePath path = new NodePath(nodePath);
-        IStoredNode root = null;
-        IStoredNode currentNode = (node.getNodeType() == Node.ELEMENT_NODE || node.getNodeType() == Node.ATTRIBUTE_NODE) ? node : node.getParentStoredNode();
-
-        while (currentNode != null) {
-            final GeneralRangeIndexSpec rSpec = doc.getCollection().getIndexByPathConfiguration(broker, path);
-            final QNameRangeIndexSpec qSpec = doc.getCollection().getIndexByQNameConfiguration(broker, currentNode.getQName());
-
-            if ((rSpec != null) || (qSpec != null)) {
-                root = currentNode;
-            }
-
-            if (doc.getCollection().isTempCollection() && (currentNode.getNodeId().getTreeLevel() == 2)) {
-                break;
-            }
-            currentNode = currentNode.getParentStoredNode();
-            path.removeLastComponent();
-        }
-        return root;
-    }
-
-    public void reindex(final IStoredNode node) {
-        if (node == null) {
-            return;
-        }
-        final StreamListener listener = new ValueIndexStreamListener();
-        IndexUtils.scanNode(broker, null, node, listener);
     }
 
     @Override
@@ -360,13 +242,12 @@ public class NativeValueIndex implements ContentLoadingObserver {
 
     @Override
     public void flush() {
-        if (doc == null || (pendingGeneric.changes.isEmpty() && pendingQName.changes.isEmpty())) {
+        if (doc == null || pendingGeneric.changes.isEmpty()) {
             return;
         }
         final int collectionId = this.doc.getCollection().getId();
 
         flush(pendingGeneric, key -> new SimpleValue(collectionId, (Indexable) key));
-        flush(pendingQName, key -> new QNameValue(collectionId, key.qname, key.value, broker.getBrokerPool().getSymbols()));
     }
 
     private <T> void flush(final PendingChanges<T> pending, final FunctionE<T, Value, EXistException> dbKeyFn) {
@@ -433,14 +314,13 @@ public class NativeValueIndex implements ContentLoadingObserver {
 
     @Override
     public void remove() {
-        if (doc == null || (pendingGeneric.changes.isEmpty() && pendingQName.changes.isEmpty())) {
+        if (doc == null || pendingGeneric.changes.isEmpty()) {
             return;
         }
 
         final int collectionId = this.doc.getCollection().getId();
 
         remove(pendingGeneric, key -> new SimpleValue(collectionId, (Indexable) key));
-        remove(pendingQName, key -> new QNameValue(collectionId, key.qname, key.value, broker.getBrokerPool().getSymbols()));
     }
 
     private <T> void remove(final PendingChanges<T> pending, final FunctionE<T, Value, EXistException> dbKeyFn) {
@@ -562,12 +442,8 @@ public class NativeValueIndex implements ContentLoadingObserver {
 
             flush();
 
-            // remove generic index
-            Value ref = new SimpleValue(collection.getId());
-            dbValues.removeAll(null, new IndexQuery(IndexQuery.TRUNC_RIGHT, ref));
-
-            // remove QName index
-            ref = new QNameValue(collection.getId());
+            // remove the ID index of the collection
+            final Value ref = new SimpleValue(collection.getId());
             dbValues.removeAll(null, new IndexQuery(IndexQuery.TRUNC_RIGHT, ref));
         } catch (final LockException e) {
             LOG.warn("Failed to acquire lock for '{}'", FileUtils.fileName(dbValues.getFile()), e);
@@ -581,7 +457,6 @@ public class NativeValueIndex implements ContentLoadingObserver {
         final int collectionId = document.getCollection().getId();
         try(final ManagedLock<ReentrantLock> bfileLock = lockManager.acquireBtreeWriteLock(dbValues.getLockName())) {
             dropIndex(document.getDocId(), pendingGeneric, key -> new SimpleValue(collectionId, (Indexable) key));
-            dropIndex(document.getDocId(), pendingQName, key -> new QNameValue(collectionId, key.qname, key.value, broker.getBrokerPool().getSymbols()));
         } catch (final LockException e) {
             LOG.warn("Failed to acquire lock for '{}'", FileUtils.fileName(dbValues.getFile()), e);
         } catch (final IOException e) {
@@ -653,347 +528,31 @@ public class NativeValueIndex implements ContentLoadingObserver {
         pending.changes.clear();
     }
 
-    public NodeSet find(final XQueryWatchDog watchDog, final Comparison comparison, final DocumentSet docs, final NodeSet contextSet, final int axis, final QName qname, final Indexable value) throws TerminatedException {
-        return find(watchDog, comparison, docs, contextSet, axis, qname, value, false);
-    }
-
-    public NodeSet find(final XQueryWatchDog watchDog, final Comparison comparison, final DocumentSet docs, final NodeSet contextSet, final int axis, final QName qname, final Indexable value, final boolean mixedIndex) throws TerminatedException {
-        final NodeSet result = new NewArrayNodeSet();
-
-        if (qname == null) {
-            findAll(watchDog, comparison, docs, contextSet, axis, null, value, result);
-        } else {
-            final List<QName> qnames = Collections.singletonList(qname);
-            findAll(watchDog, comparison, docs, contextSet, axis, qnames, value, result);
-            if (mixedIndex) {
-                findAll(watchDog, comparison, docs, contextSet, axis, null, value, result);
-            }
-        }
-        return result;
-    }
-
-    public NodeSet findAll(final XQueryWatchDog watchDog, final Comparison comparison, final DocumentSet docs, final NodeSet contextSet, final int axis, final Indexable value) throws TerminatedException {
-        final NodeSet result = new NewArrayNodeSet();
-        findAll(watchDog, comparison, docs, contextSet, axis, getDefinedIndexes(docs), value, result);
-        findAll(watchDog, comparison, docs, contextSet, axis, null, value, result);
-        return result;
-    }
-
     /**
-     * find.
+     * Finds the nodes (attributes) that carry the given ID or IDREF value.
      *
-     * @param comparison The type of comparison the search is performing
-     * @param docs       The documents to search for matches within
-     * @param contextSet the current context node set.
-     * @param axis       the axis to search on (e.g. child, descendant).
-     * @param qnames     a list of qualified names to search for.
-     * @param value      right hand comparison value
-     * @param result     the node set to store the search results in.
-     * @return the result node set.
-     * @throws TerminatedException if the process is terminated.
+     * @param docs  the documents to search within
+     * @param value the value, typed {@link Type#ID} or {@link Type#IDREF}
+     * @return the matching attribute nodes
+     * @throws TerminatedException if the process is terminated
      */
-    private NodeSet findAll(final XQueryWatchDog watchDog, final Comparison comparison, final DocumentSet docs, final NodeSet contextSet, final int axis, final List<QName> qnames, final Indexable value, final NodeSet result) throws TerminatedException {
-        final SearchCallback cb = new SearchCallback(docs, contextSet, result, axis == NodeSet.ANCESTOR);
-
-        final int idxOp = toIndexQueryOp(comparison);
-
+    public NodeSet find(final XQueryWatchDog watchDog, final DocumentSet docs, final Indexable value) throws TerminatedException {
+        final NodeSet result = new NewArrayNodeSet();
+        final SearchCallback cb = new SearchCallback(docs, null, result, false);
         for (final Iterator<Collection> iter = docs.getCollectionIterator(); iter.hasNext(); ) {
             final int collectionId = iter.next().getId();
-
             watchDog.proceed(null);
-
-            if (qnames == null) {
-                try(final ManagedLock<ReentrantLock> bfileLock = lockManager.acquireBtreeReadLock(dbValues.getLockName())) {
-                    final Value searchKey = new SimpleValue(collectionId, value);
-                    final IndexQuery query = new IndexQuery(idxOp, searchKey);
-
-                    if (idxOp == IndexQuery.EQ) {
-                        dbValues.query(query, cb);
-                    } else {
-                        final Value prefixKey = new SimplePrefixValue(collectionId, value.getType());
-                        dbValues.query(query, prefixKey, cb);
-                    }
-                } catch (final EXistException | BTreeException | IOException e) {
-                    LOG.error(e.getMessage(), e);
-                } catch (final LockException e) {
-                    LOG.warn("Failed to acquire lock for '{}'", FileUtils.fileName(dbValues.getFile()), e);
-                }
-            } else {
-                for (final QName qname : qnames) {
-                    try(final ManagedLock<ReentrantLock> bfileLock = lockManager.acquireBtreeReadLock(dbValues.getLockName())) {
-
-                        //Compute a key for the value in the collection
-                        final Value searchKey = new QNameValue(collectionId, qname, value, broker.getBrokerPool().getSymbols());
-
-                        final IndexQuery query = new IndexQuery(idxOp, searchKey);
-                        if (idxOp == IndexQuery.EQ) {
-                            dbValues.query(query, cb);
-                        } else {
-                            final Value prefixKey = new QNamePrefixValue(collectionId, qname, value.getType(), broker.getBrokerPool().getSymbols());
-                            dbValues.query(query, prefixKey, cb);
-                        }
-                    } catch (final EXistException | BTreeException | IOException e) {
-                        LOG.error(e.getMessage(), e);
-                    } catch (final LockException e) {
-                        LOG.warn("Failed to acquire lock for '{}'", FileUtils.fileName(dbValues.getFile()), e);
-                    }
-                }
-            }
-        }
-        return result;
-    }
-
-    public NodeSet match(final XQueryWatchDog watchDog, final DocumentSet docs, final NodeSet contextSet, final int axis, final String expr, final QName qname, final int type) throws TerminatedException, EXistException {
-        return match(watchDog, docs, contextSet, axis, expr, qname, type, null, StringTruncationOperator.RIGHT);
-    }
-
-    public NodeSet match(final XQueryWatchDog watchDog, final DocumentSet docs, final NodeSet contextSet, final int axis, final String expr, final QName qname, final int type, final Collator collator, final StringTruncationOperator truncation) throws TerminatedException, EXistException {
-        return match(watchDog, docs, contextSet, axis, expr, qname, type, 0, true, collator, truncation);
-    }
-
-    public NodeSet match(final XQueryWatchDog watchDog, final DocumentSet docs, final NodeSet contextSet, final int axis, final String expr, final QName qname, final int type, final int flags, final boolean caseSensitiveQuery) throws TerminatedException, EXistException {
-        return match(watchDog, docs, contextSet, axis, expr, qname, type, flags, caseSensitiveQuery, null, StringTruncationOperator.RIGHT);
-    }
-
-    public NodeSet match(final XQueryWatchDog watchDog, final DocumentSet docs, final NodeSet contextSet, final int axis, final String expr, final QName qname, final int type, final int flags, final boolean caseSensitiveQuery, final Collator collator, final StringTruncationOperator truncation) throws TerminatedException, EXistException {
-        final NodeSet result = new NewArrayNodeSet();
-        if (qname == null) {
-            matchAll(watchDog, docs, contextSet, axis, expr, null, type, flags, caseSensitiveQuery, result, collator, truncation);
-        } else {
-            final List<QName> qnames = Collections.singletonList(qname);
-            matchAll(watchDog, docs, contextSet, axis, expr, qnames, type, flags, caseSensitiveQuery, result, collator, truncation);
-        }
-        return result;
-    }
-
-    public NodeSet matchAll(final XQueryWatchDog watchDog, final DocumentSet docs, final NodeSet contextSet, final int axis, final String expr, final int type, final int flags, final boolean caseSensitiveQuery) throws TerminatedException, EXistException {
-        return matchAll(watchDog, docs, contextSet, axis, expr, type, flags, caseSensitiveQuery, null, StringTruncationOperator.RIGHT);
-    }
-
-    public NodeSet matchAll(final XQueryWatchDog watchDog, final DocumentSet docs, final NodeSet contextSet, final int axis, final String expr, final int type, final int flags, final boolean caseSensitiveQuery, final Collator collator, final StringTruncationOperator truncation) throws TerminatedException, EXistException {
-        final NodeSet result = new NewArrayNodeSet();
-        matchAll(watchDog, docs, contextSet, axis, expr, getDefinedIndexes(docs), type, flags, caseSensitiveQuery, result, collator, truncation);
-        matchAll(watchDog, docs, contextSet, axis, expr, null, type, flags, caseSensitiveQuery, result, collator, truncation);
-        return result;
-    }
-
-    /**
-     * Regular expression search.
-     *
-     * @param docs               the documents to search in.
-     * @param contextSet         the current context node set.
-     * @param axis               the axis to search on.
-     * @param expr               the regular expression to match.
-     * @param qnames             the qualified names to search for.
-     * @param type               like type argument for {@link org.exist.storage.RegexMatcher} constructor
-     * @param flags              like flags argument for {@link org.exist.storage.RegexMatcher} constructor
-     * @param caseSensitiveQuery whether the query is case sensitive.
-     * @param result             the node set to store results in.
-     * @param collator           the collator to use for comparisons.
-     * @param truncation         The type of string truncation to apply
-     * @param watchDog           the watchdog
-     * @return the result node set.
-     * @throws TerminatedException if the process is terminated.
-     * @throws EXistException      if a database error occurs.
-     */
-    public NodeSet matchAll(final XQueryWatchDog watchDog, final DocumentSet docs, final NodeSet contextSet, final int axis, final String expr, final List<QName> qnames, final int type, final int flags, final boolean caseSensitiveQuery, final NodeSet result, final Collator collator, final StringTruncationOperator truncation) throws TerminatedException, EXistException {
-        // if the match expression starts with a char sequence, we restrict the index scan to entries starting with
-        // the same sequence. Otherwise, we have to scan the whole index.
-
-        final StringValue startTerm;
-
-        if (type == DBBroker.MATCH_REGEXP && expr.startsWith("^") && caseSensitiveQuery == caseSensitive) {
-            final StringBuilder term = new StringBuilder();
-            for (int j = 1; j < expr.length(); j++) {
-                if (Character.isLetterOrDigit(expr.charAt(j))) {
-                    term.append(expr.charAt(j));
-                } else {
-                    break;
-                }
-            }
-
-            if (!term.isEmpty()) {
-                startTerm = new StringValue(term.toString());
-                LOG.debug("Match will begin index scan at '{}'", startTerm);
-            } else {
-                startTerm = null;
-            }
-        } else if (collator == null && (type == DBBroker.MATCH_EXACT || type == DBBroker.MATCH_STARTSWITH)) {
-            startTerm = new StringValue(expr);
-            LOG.debug("Match will begin index scan at '{}'", startTerm);
-        } else {
-            startTerm = null;
-        }
-
-        // Select appropriate matcher/comparator
-        final TermMatcher matcher;
-        if (collator == null) {
-            matcher = switch (type) {
-                case DBBroker.MATCH_EXACT -> new ExactMatcher(expr);
-                case DBBroker.MATCH_CONTAINS -> new ContainsMatcher(expr);
-                case DBBroker.MATCH_STARTSWITH -> new StartsWithMatcher(expr);
-                case DBBroker.MATCH_ENDSWITH -> new EndsWithMatcher(expr);
-                default -> new RegexMatcher(expr, flags);
-            };
-        } else {
-            matcher = new CollatorMatcher(expr, truncation, collator);
-        }
-
-        final MatcherCallback cb = new MatcherCallback(docs, contextSet, result, matcher, axis == NodeSet.ANCESTOR);
-
-        for (final Iterator<Collection> iter = docs.getCollectionIterator(); iter.hasNext(); ) {
-            final int collectionId = iter.next().getId();
-
-            watchDog.proceed(null);
-            if (qnames == null) {
-                try(final ManagedLock<ReentrantLock> bfileLock = lockManager.acquireBtreeReadLock(dbValues.getLockName())) {
-
-                    final Value searchKey;
-                    if (startTerm != null) {
-                        //Compute a key for the start term in the collection
-                        searchKey = new SimpleValue(collectionId, startTerm);
-                    } else {
-                        //Compute a key for an arbitrary string in the collection
-                        searchKey = new SimplePrefixValue(collectionId, Type.STRING);
-                    }
-                    final IndexQuery query = new IndexQuery(IndexQuery.TRUNC_RIGHT, searchKey);
-                    dbValues.query(query, cb);
-                } catch (final IOException | BTreeException e) {
-                    LOG.error(e.getMessage(), e);
-                } catch (final LockException e) {
-                    LOG.warn("Failed to acquire lock for '{}'", FileUtils.fileName(dbValues.getFile()), e);
-                }
-            } else {
-                for (final QName qname : qnames) {
-                    try(final ManagedLock<ReentrantLock> bfileLock = lockManager.acquireBtreeReadLock(dbValues.getLockName())) {
-
-                        final Value searchKey;
-                        if (startTerm != null) {
-                            searchKey = new QNameValue(collectionId, qname, startTerm, broker.getBrokerPool().getSymbols());
-                        } else {
-                            LOG.debug("Searching with QName prefix");
-                            searchKey = new QNamePrefixValue(collectionId, qname, Type.STRING, broker.getBrokerPool().getSymbols());
-                        }
-                        final IndexQuery query = new IndexQuery(IndexQuery.TRUNC_RIGHT, searchKey);
-                        dbValues.query(query, cb);
-                    } catch (final IOException | BTreeException e) {
-                        LOG.error(e.getMessage(), e);
-                    } catch (final LockException e) {
-                        LOG.warn("Failed to acquire lock for '{}'", FileUtils.fileName(dbValues.getFile()), e);
-                    }
-                }
-            }
-        }
-        return result;
-    }
-
-    public ValueOccurrences[] scanIndexKeys(final DocumentSet docs, final NodeSet contextSet, final Indexable start) {
-        final int type = start.getType();
-        final boolean stringType = Type.subTypeOf(type, Type.STRING);
-        final IndexScanCallback cb = new IndexScanCallback(docs, contextSet, type, false);
-
-        for (final Iterator<Collection> i = docs.getCollectionIterator(); i.hasNext(); ) {
-
-            try(final ManagedLock<ReentrantLock> bfileLock = lockManager.acquireBtreeReadLock(dbValues.getLockName())) {
-                final Collection c = i.next();
-                final int collectionId = c.getId();
-
-                //Compute a key for the start value in the collection
-                final Value startKey = new SimpleValue(collectionId, start);
-                if (stringType) {
-                    final IndexQuery query = new IndexQuery(IndexQuery.TRUNC_RIGHT, startKey);
-                    dbValues.query(query, cb);
-                } else {
-                    final Value prefixKey = new SimplePrefixValue(collectionId, start.getType());
-                    final IndexQuery query = new IndexQuery(IndexQuery.GEQ, startKey);
-                    dbValues.query(query, prefixKey, cb);
-                }
-            } catch (final EXistException | IOException | TerminatedException | BTreeException e) {
+            try (final ManagedLock<ReentrantLock> bfileLock = lockManager.acquireBtreeReadLock(dbValues.getLockName())) {
+                dbValues.query(new IndexQuery(IndexQuery.EQ, new SimpleValue(collectionId, value)), cb);
+            } catch (final EXistException | BTreeException | IOException e) {
                 LOG.error(e.getMessage(), e);
             } catch (final LockException e) {
                 LOG.warn("Failed to acquire lock for '{}'", FileUtils.fileName(dbValues.getFile()), e);
             }
         }
-        final Map<AtomicValue, ValueOccurrences> map = cb.map;
-        final ValueOccurrences[] result = new ValueOccurrences[map.size()];
-        return map.values().toArray(result);
+        return result;
     }
 
-    /**
-     * Scan all index keys indexed by the given QName. Return {@link org.exist.util.ValueOccurrences} for those index entries pointing to descendants
-     * of the specified context set. The first argument specifies the set of documents to include in the scan. Nodes which are not in this document
-     * set will be ignored.
-     *
-     * @param docs       set of documents to scan
-     * @param contextSet if != null, return only index entries pointing to nodes which are descendants of nodes in the context set
-     * @param qnames     an array of QNames: defines the index entries to be scanned.
-     * @param start      an optional start value: only index keys starting with or being greater than this start value (depends on the type of the
-     *                   index key) will be scanned
-     * @return a list of ValueOccurrences
-     */
-    public ValueOccurrences[] scanIndexKeys(final DocumentSet docs, final NodeSet contextSet, QName[] qnames, final Indexable start) {
-        if (qnames == null) {
-            final List<QName> qnlist = getDefinedIndexes(docs);
-            qnames = new QName[qnlist.size()];
-            qnames = qnlist.toArray(qnames);
-        }
-        final int type = start.getType();
-        final boolean stringType = Type.subTypeOf(type, Type.STRING);
-        final IndexScanCallback cb = new IndexScanCallback(docs, contextSet, type, true);
-
-        for (final QName qname : qnames) {
-
-            for (final Iterator<Collection> i = docs.getCollectionIterator(); i.hasNext(); ) {
-                try(final ManagedLock<ReentrantLock> bfileLock = lockManager.acquireBtreeReadLock(dbValues.getLockName())) {
-                    final int collectionId = i.next().getId();
-
-                    //Compute a key for the start value in the collection
-                    final Value startKey = new QNameValue(collectionId, qname, start, broker.getBrokerPool().getSymbols());
-                    if (stringType) {
-                        final IndexQuery query = new IndexQuery(IndexQuery.TRUNC_RIGHT, startKey);
-                        dbValues.query(query, cb);
-                    } else {
-                        final Value prefixKey = new QNamePrefixValue(collectionId, qname, start.getType(), broker.getBrokerPool().getSymbols());
-                        final IndexQuery query = new IndexQuery(IndexQuery.GEQ, startKey);
-                        dbValues.query(query, prefixKey, cb);
-                    }
-                } catch (final EXistException | BTreeException | IOException | TerminatedException e) {
-                    LOG.error(e.getMessage(), e);
-                } catch (final LockException e) {
-                    LOG.warn("Failed to acquire lock for '{}'", FileUtils.fileName(dbValues.getFile()), e);
-                }
-            }
-        }
-        final Map<AtomicValue, ValueOccurrences> map = cb.map;
-        final ValueOccurrences[] result = new ValueOccurrences[map.size()];
-        return map.values().toArray(result);
-    }
-
-    private List<QName> getDefinedIndexes(final DocumentSet docs) {
-        final List<QName> qnames = new ArrayList<>();
-
-        for (final Iterator<Collection> i = docs.getCollectionIterator(); i.hasNext(); ) {
-            final Collection collection = i.next();
-            final IndexSpec idxConf = collection.getIndexConfiguration(broker);
-            if (idxConf != null) {
-                qnames.addAll(idxConf.getIndexedQNames());
-            }
-        }
-        return qnames;
-    }
-
-    private int toIndexQueryOp(final Comparison comparison) {
-        final int indexOp = switch (comparison) {
-            case LT -> IndexQuery.LT;
-            case LTEQ -> IndexQuery.LEQ;
-            case GT -> IndexQuery.GT;
-            case GTEQ -> IndexQuery.GEQ;
-            case NEQ -> IndexQuery.NEQ;
-            default -> IndexQuery.EQ;
-        };
-
-        return indexOp;
-    }
 
 
     /**
@@ -1055,95 +614,7 @@ public class NativeValueIndex implements ContentLoadingObserver {
 
     @Override
     public String toString() {
-        return this.getClass().getName() + " at " + FileUtils.fileName(dbValues.getFile()) + " owned by " + broker.toString() + " (case sensitive = " + caseSensitive + ")";
-    }
-
-    //***************************************************************************
-    //*
-    //*     Private Matcher Classes
-    //*
-    //***************************************************************************/
-
-    private final static class ExactMatcher implements TermMatcher {
-        private final String expr;
-
-        ExactMatcher(final String expr) throws EXistException {
-            this.expr = expr;
-        }
-
-        @Override
-        public boolean matches(final CharSequence term) {
-            return term != null && term.toString().equals(expr);
-        }
-    }
-
-
-    private final static class ContainsMatcher implements TermMatcher {
-        private final String expr;
-
-        ContainsMatcher(final String expr) throws EXistException {
-            this.expr = expr;
-        }
-
-        @Override
-        public boolean matches(final CharSequence term) {
-            return term != null && term.toString().contains(expr);
-        }
-    }
-
-
-    private final static class StartsWithMatcher implements TermMatcher {
-        private final String expr;
-
-        StartsWithMatcher(final String expr) throws EXistException {
-            this.expr = expr;
-        }
-
-        @Override
-        public boolean matches(final CharSequence term) {
-            return term != null && term.toString().startsWith(expr);
-        }
-    }
-
-    private final static class EndsWithMatcher implements TermMatcher {
-        private final String expr;
-
-        EndsWithMatcher(final String expr) throws EXistException {
-            this.expr = expr;
-        }
-
-        @Override
-        public boolean matches(final CharSequence term) {
-            return term != null && term.toString().endsWith(expr);
-        }
-    }
-
-    private final static class CollatorMatcher implements TermMatcher {
-        private final String expr;
-        private final StringTruncationOperator truncation;
-        private final Collator collator;
-
-        CollatorMatcher(final String expr, final StringTruncationOperator truncation, final Collator collator) throws EXistException {
-            if (collator == null) {
-                throw new EXistException("Collator must be non-null");
-            }
-
-            this.expr = expr;
-            this.truncation = truncation;
-            this.collator = collator;
-        }
-
-        @Override
-        public boolean matches(final CharSequence term) {
-            final boolean matches = switch (truncation) {
-                case LEFT -> Collations.endsWith(collator, term.toString(), expr);
-                case RIGHT -> Collations.startsWith(collator, term.toString(), expr);
-                case BOTH -> Collations.contains(collator, term.toString(), expr);
-                default -> Collations.equals(collator, term.toString(), expr);
-            };
-
-            return matches;
-        }
+        return this.getClass().getName() + " at " + FileUtils.fileName(dbValues.getFile()) + " owned by " + broker.toString();
     }
 
     //***************************************************************************
@@ -1225,166 +696,12 @@ public class NativeValueIndex implements ContentLoadingObserver {
         }
     }
 
-    private final class MatcherCallback extends SearchCallback {
-        private final TermMatcher matcher;
-        private final XMLString key = new XMLString(128);
-
-        MatcherCallback(final DocumentSet docs, final NodeSet contextSet, final NodeSet result, final TermMatcher matcher, final boolean returnAncestor) {
-            super(docs, contextSet, result, returnAncestor);
-            this.matcher = matcher;
-        }
-
-        @Override
-        public boolean indexInfo(final Value value, final long pointer) throws TerminatedException {
-            final int offset;
-            if (value.data()[value.start()] == IndexType.GENERIC.val) {
-                offset = SimpleValue.OFFSET_VALUE + NativeValueIndex.LENGTH_VALUE_TYPE;
-            } else {
-                offset = QNameValue.OFFSET_VALUE + NativeValueIndex.LENGTH_VALUE_TYPE;
-            }
-            UTF8.decode(value.data(), value.start() + offset, value.getLength() - offset, key);
-
-            if (matcher.matches(key)) {
-                super.indexInfo(value, pointer);
-            }
-
-            key.reuse();
-
-            return true;
-        }
-    }
-
-    private final class IndexScanCallback implements BTreeCallback {
-        private final DocumentSet docs;
-        private final NodeSet contextSet;
-        private final int type;
-        private final boolean byQName;
-        private final Map<AtomicValue, ValueOccurrences> map = new TreeMap<>();
-
-        IndexScanCallback(final DocumentSet docs, final NodeSet contextSet, final int type, final boolean byQName) {
-            this.docs = docs;
-            this.contextSet = contextSet;
-            this.type = type;
-            this.byQName = byQName;
-        }
-
-        @Override
-        public boolean indexInfo(final Value key, final long pointer) throws TerminatedException {
-            final AtomicValue atomic;
-            try {
-                if (byQName) {
-                    atomic = (AtomicValue) QNameValue.deserialize(key.data(), key.start(), key.getLength());
-                } else {
-                    atomic = (AtomicValue) SimpleValue.deserialize(key.data(), key.start(), key.getLength());
-                }
-
-                if (atomic.getType() != type) {
-                    return false;
-                }
-            } catch (final EXistException e) {
-                LOG.error(e.getMessage(), e);
-                return true;
-            }
-
-            final VariableByteInput is;
-            try {
-                is = dbValues.getAsStream(pointer);
-            } catch (final IOException e) {
-                LOG.error(e.getMessage(), e);
-                return true;
-            }
-
-            ValueOccurrences oc = map.get(atomic);
-            try {
-                while (is.available() > 0) {
-                    boolean docAdded = false;
-                    final int storedDocId = is.readInt();
-                    final int gidsCount = is.readInt();
-                    final int size = is.readFixedInt();
-                    final DocumentImpl storedDocument = docs.getDoc(storedDocId);
-
-                    //Exit if the document is not concerned
-                    if (storedDocument == null) {
-                        is.skipBytes(size);
-                        continue;
-                    }
-                    NodeId lastParentId = null;
-
-                    NodeId previous = null;
-                    for (int j = 0; j < gidsCount; j++) {
-                        final NodeId nodeId = broker.getBrokerPool().getNodeFactory().createFromStream(previous, is);
-                        previous = nodeId;
-
-                        final NodeProxy parentNode;
-                        if (contextSet != null) {
-                            parentNode = contextSet.get(storedDocument, nodeId);
-                        } else {
-                            parentNode = new NodeProxy(null, storedDocument, nodeId);
-                        }
-
-                        if (parentNode != null) {
-
-                            if (oc == null) {
-                                oc = new ValueOccurrences(atomic);
-                                map.put(atomic, oc);
-                            }
-
-                            //Handle this very special case : /item[foo = "bar"] vs. /item[@foo = "bar"]
-                            //Same value, same parent but different nodes !
-                            //Not sure if we should track the contextSet's parentId... (just like we do)
-                            //... or the way the contextSet is created (thus keeping track of the NodeTest)
-                            if (lastParentId == null || !lastParentId.equals(parentNode.getNodeId())) {
-                                oc.addOccurrences(1);
-                            }
-
-                            if (!docAdded) {
-                                oc.addDocument(storedDocument);
-                                docAdded = true;
-                            }
-                            lastParentId = parentNode.getNodeId();
-                        }
-                        //TODO : what if contextSet == null ? -pb
-                        //See above where we have this behaviour :
-                        //otherwise, we add all nodes without check
-                    }
-                }
-            } catch (final IOException e) {
-                LOG.error(e.getMessage(), e);
-            }
-
-            return true;
-        }
-    }
-
 
     //***************************************************************************
     //*
     //*     Other Private Classes
     //*
     //***************************************************************************/
-
-    private static class QNameKey implements Comparable<QNameKey> {
-        private final static TypedQNameComparator comparator = new TypedQNameComparator();
-
-        private final QName qname;
-        private final AtomicValue value;
-
-        public QNameKey(final QName qname, final AtomicValue atomic) {
-            this.qname = qname;
-            this.value = atomic;
-        }
-
-        @Override
-        public int compareTo(final QNameKey other) {
-            final int cmp = comparator.compare(qname, other.qname);
-
-            if (cmp == 0) {
-                return value.compareTo(other.value);
-            } else {
-                return cmp;
-            }
-        }
-    }
 
     private final static class SimpleValue extends Value {
         static final int OFFSET_IDX_TYPE = 0;
@@ -1413,174 +730,10 @@ public class NativeValueIndex implements ContentLoadingObserver {
         }
     }
 
-    private static class SimplePrefixValue extends Value {
-        static final int LENGTH_VALUE_TYPE = 1; //sizeof byte
-
-        SimplePrefixValue(final int collectionId, final int type) {
-            len = SimpleValue.LENGTH_IDX_TYPE + Collection.LENGTH_COLLECTION_ID + LENGTH_VALUE_TYPE;
-            data = new byte[len];
-            data[SimpleValue.OFFSET_IDX_TYPE] = IndexType.GENERIC.val;
-            ByteConversion.intToByte(collectionId, data, SimpleValue.OFFSET_COLLECTION_ID);
-            data[SimpleValue.OFFSET_VALUE] = (byte) type;  // NOTE(AR) the XDM type from org.exist.xquery.value.Type will always fit within a single byte
-            pos = SimpleValue.OFFSET_IDX_TYPE;
-        }
-    }
-
-    private static class QNameValue extends Value {
-        static final int LENGTH_IDX_TYPE = 1; //sizeof byte
-        static final int LENGTH_QNAME_TYPE = 1; //sizeof byte
-
-        static final int OFFSET_IDX_TYPE = 0;
-        static final int OFFSET_COLLECTION_ID = OFFSET_IDX_TYPE + LENGTH_IDX_TYPE; //1
-        static final int OFFSET_QNAME_TYPE = OFFSET_COLLECTION_ID + Collection.LENGTH_COLLECTION_ID; //3
-        static final int OFFSET_NS_URI = OFFSET_QNAME_TYPE + LENGTH_QNAME_TYPE; //4
-        static final int OFFSET_LOCAL_NAME = OFFSET_NS_URI + SymbolTable.LENGTH_NS_URI; //6
-        static final int OFFSET_VALUE = OFFSET_LOCAL_NAME + SymbolTable.LENGTH_LOCAL_NAME; //8
-
-        public QNameValue(final int collectionId) {
-            len = LENGTH_IDX_TYPE + Collection.LENGTH_COLLECTION_ID;
-            data = new byte[len];
-            data[OFFSET_IDX_TYPE] = IndexType.QNAME.val;
-            ByteConversion.intToByte(collectionId, data, OFFSET_COLLECTION_ID);
-            pos = OFFSET_IDX_TYPE;
-        }
-
-        public QNameValue(final int collectionId, final QName qname, final Indexable atomic, final SymbolTable symbols) throws EXistException {
-            data = atomic.serializeValue(OFFSET_VALUE);
-            len = data.length;
-            pos = OFFSET_IDX_TYPE;
-            final short namespaceId = symbols.getNSSymbol(qname.getNamespaceURI());
-            final short localNameId = symbols.getSymbol(qname.getLocalPart());
-            data[OFFSET_IDX_TYPE] = IndexType.QNAME.val;
-            ByteConversion.intToByte(collectionId, data, OFFSET_COLLECTION_ID);
-            data[OFFSET_QNAME_TYPE] = qname.getNameType();
-            ByteConversion.shortToByte(namespaceId, data, OFFSET_NS_URI);
-            ByteConversion.shortToByte(localNameId, data, OFFSET_LOCAL_NAME);
-        }
-
-        public static Indexable deserialize(final byte[] data, final int start, final int len) throws EXistException {
-            return ValueIndexFactory.deserialize(data, start + OFFSET_VALUE, len - OFFSET_VALUE);
-        }
-
-        public static byte getType(final byte[] data, final int start) {
-            return data[start + OFFSET_QNAME_TYPE];
-        }
-    }
-
-    private static class QNamePrefixValue extends Value {
-        static final int LENGTH_VALUE_TYPE = 1; //sizeof byte
-
-        QNamePrefixValue(final int collectionId, final QName qname, final int type, final SymbolTable symbols) {
-            len = QNameValue.OFFSET_VALUE + LENGTH_VALUE_TYPE;
-            data = new byte[len];
-            data[QNameValue.OFFSET_IDX_TYPE] = IndexType.QNAME.val;
-            ByteConversion.intToByte(collectionId, data, QNameValue.OFFSET_COLLECTION_ID);
-            final short namespaceId = symbols.getNSSymbol(qname.getNamespaceURI());
-            final short localNameId = symbols.getSymbol(qname.getLocalPart());
-            data[QNameValue.OFFSET_QNAME_TYPE] = qname.getNameType();
-            ByteConversion.shortToByte(namespaceId, data, QNameValue.OFFSET_NS_URI);
-            ByteConversion.shortToByte(localNameId, data, QNameValue.OFFSET_LOCAL_NAME);
-            data[QNameValue.OFFSET_VALUE] = (byte) type;  // NOTE(AR) the XDM type from org.exist.xquery.value.Type will always fit within a single byte
-            pos = QNameValue.OFFSET_IDX_TYPE;
-        }
-    }
-
-    private class ValueIndexStreamListener extends AbstractStreamListener {
-        private Deque<XMLString> contentStack = null;
-
-        ValueIndexStreamListener() {
-            super();
-        }
-
-        @Override
-        public void startElement(final Txn transaction, final ElementImpl element, final NodePath path) {
-            final GeneralRangeIndexSpec rSpec = doc.getCollection().getIndexByPathConfiguration(broker, path);
-            final QNameRangeIndexSpec qSpec = doc.getCollection().getIndexByQNameConfiguration(broker, element.getQName());
-
-            if (rSpec != null || qSpec != null) {
-                if (contentStack == null) {
-                    contentStack = new ArrayDeque<>();
-                }
-                final XMLString contentBuf = new XMLString();
-                contentStack.push(contentBuf);
-            }
-            super.startElement(transaction, element, path);
-        }
-
-        @Override
-        public void attribute(final Txn transaction, final AttrImpl attrib, final NodePath path) {
-            final GeneralRangeIndexSpec rSpec = doc.getCollection().getIndexByPathConfiguration(broker, path);
-            final QNameRangeIndexSpec qSpec = doc.getCollection().getIndexByQNameConfiguration(broker, attrib.getQName());
-
-            if (rSpec != null) {
-                storeAttribute(attrib, path, rSpec, false);
-            }
-
-            if (qSpec != null) {
-                storeAttribute(attrib, path, qSpec, false);
-            }
-
-            switch (attrib.getType()) {
-                case AttrImpl.ID:
-                    storeAttribute(attrib, attrib.getValue(), Type.ID, IndexType.GENERIC, false);
-                    break;
-
-                case AttrImpl.IDREF:
-                    storeAttribute(attrib, attrib.getValue(), Type.IDREF, IndexType.GENERIC, false);
-                    break;
-
-                case AttrImpl.IDREFS:
-                    final StringTokenizer tokenizer = new StringTokenizer(attrib.getValue(), " ");
-                    while (tokenizer.hasMoreTokens()) {
-                        storeAttribute(attrib, tokenizer.nextToken(), Type.IDREF, IndexType.GENERIC, false);
-                    }
-                    break;
-
-                default:
-                    // do nothing special
-            }
-            super.attribute(transaction, attrib, path);
-        }
-
-        @Override
-        public void endElement(final Txn transaction, final ElementImpl element, final NodePath path) {
-            final GeneralRangeIndexSpec rSpec = doc.getCollection().getIndexByPathConfiguration(broker, path);
-            final QNameRangeIndexSpec qSpec = doc.getCollection().getIndexByQNameConfiguration(broker, element.getQName());
-
-            if (rSpec != null || qSpec != null) {
-                final XMLString content = contentStack.pop();
-
-                if (rSpec != null) {
-                    storeElement(element, content.toString(), RangeIndexSpec.indexTypeToXPath(rSpec.getIndexType()), IndexType.GENERIC, false);
-                }
-
-                if (qSpec != null) {
-                    storeElement(element, content.toString(), RangeIndexSpec.indexTypeToXPath(qSpec.getIndexType()), IndexType.QNAME, false);
-                }
-
-                content.reset();
-            }
-            super.endElement(transaction, element, path);
-        }
-
-        @Override
-        public void characters(final Txn transaction, final AbstractCharacterData text, final NodePath path) {
-            final XMLString xmlString = text.getXMLString();
-            if (contentStack != null) {
-                contentStack.forEach(next -> next.append(xmlString));
-            }
-            super.characters(transaction, text, path);
-        }
-
-        @Override
-        public IndexWorker getWorker() {
-            return null;
-        }
-    }
 
     public enum IndexType {
         GENERIC((byte)0x0),
-        QNAME((byte)0x1);
+        ;
         final byte val;
 
         IndexType(final byte val) {

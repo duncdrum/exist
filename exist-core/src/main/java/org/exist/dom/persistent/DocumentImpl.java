@@ -1017,19 +1017,14 @@ public class DocumentImpl extends NodeImpl<DocumentImpl> implements Resource, Do
     private void replaceDocumentElement(final Txn transaction, final DBBroker broker, final IStoredNode<?> oldNode,
             final NodePath oldPath, final IStoredNode<?> newNode, final IStoredNode<?> after, final int index) {
         final IndexController indexes = broker.getIndexController();
-        final NativeValueIndex valueIndex = broker.getValueIndex();
         indexes.setDocument(this);
         indexes.setMode(ReindexMode.REMOVE_SOME_NODES);
         indexes.reindex(transaction, oldNode, ReindexMode.REMOVE_SOME_NODES);
-        final IStoredNode<?> valueReindexRoot = valueIndex.getReindexRoot(oldNode, oldPath);
-        valueIndex.reindex(valueReindexRoot);
 
         final NodePath path = replaceStoredChild(transaction, broker, oldNode, oldPath, newNode, after, index);
         broker.endElement(newNode, path, null);
 
         indexes.reindex(transaction, newNode, ReindexMode.STORE);
-        // at the top level, the value index's reindex root can only be the document element itself
-        valueIndex.reindex(valueReindexRoot == null ? null : newNode);
     }
 
     /**

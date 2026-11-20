@@ -161,10 +161,8 @@ public class QNameIndexLookup extends Function {
 
         final AtomicValue comparisonCriterion = args[1].itemAt(0).atomize();
 
-        final NativeValueIndex valueIndex = context.getBroker().getValueIndex();
-        final Sequence result =
-            valueIndex.find(context.getWatchDog(), Comparison.EQ, contextSequence.getDocumentSet(), null, NodeSet.ANCESTOR,
-        qname, comparisonCriterion);
+        // the legacy QName index is gone
+        final Sequence result = Sequence.EMPTY_SEQUENCE;
 
         return result;
     }
