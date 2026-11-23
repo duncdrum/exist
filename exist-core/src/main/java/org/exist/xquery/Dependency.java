@@ -123,18 +123,6 @@ public class Dependency {
 	}
     
     /**
-     * The part of an operand's dependencies that a parent which does not bind the focus hands on: whether the operand reads the
-     * context item, its position or the size. The context item is part of it because the execution mode of a predicate is chosen
-     * from that bit, so a clause whose operand reads the item must report it.
-     *
-     * @param expression an operand, or null
-     * @return {@link #CONTEXT_ITEM}, {@link #CONTEXT_FOCUS} and {@link #CONTEXT_POSITION} as far as the operand has them
-     */
-    public final static int readsOf(final Expression expression) {
-        return expression == null ? NO_DEPENDENCY : expression.getDependencies() & (CONTEXT_ITEM | CONTEXT_FOCUS | CONTEXT_POSITION);
-    }
-
-    /**
      * The part of an operand's dependencies that its parent hands on: whether the operand reads the focus, the position
      * or the size. An expression that holds operands reports this for each of them, next to the bits it reports for itself.
      *

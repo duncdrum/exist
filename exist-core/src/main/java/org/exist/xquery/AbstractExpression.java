@@ -102,12 +102,24 @@ public abstract class AbstractExpression implements Expression {
         return this instanceof Operands ? Dependency.DEFAULT_DEPENDENCIES : Dependency.CONSERVATIVE_DEPENDENCIES;
     }
 
+    /**
+     * The part of an operand's dependencies that this expression hands on. By default what the operand reads of the focus: the
+     * focus, the position and the size; not the context item, which a step reports in its own way and which the optimizer
+     * reads as "evaluate per item". An expression that does not bind the focus and passes everything on, such as a clause of
+     * a FLWOR expression, widens it.
+     *
+     * @return the bits of an operand's dependencies that are part of this expression's own
+     */
+    protected int operandMask() {
+        return Dependency.CONTEXT_FOCUS | Dependency.CONTEXT_POSITION;
+    }
+
     @Override
     public int getDependencies() {
         int dependencies = ownDependencies();
         if (this instanceof final Operands operands) {
             final int[] focus = {Dependency.NO_DEPENDENCY};
-            operands.forEachOperand(operand -> focus[0] |= Dependency.readsOf(operand));
+            operands.forEachOperand(operand -> focus[0] |= operand.getDependencies() & operandMask());
             dependencies |= focus[0];
         }
         return dependencies;
