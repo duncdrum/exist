@@ -104,7 +104,7 @@ public abstract class AbstractFLWORClause extends AbstractExpression implements 
     }
 
     @Override
-    public int getDependencies() {
+    protected int ownDependencies() {
         return returnExpr.getDependencies();
     }
 }

@@ -33,11 +33,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.exist.xquery.functions.map.MapType.newLinearMap;
+import java.util.function.Consumer;
 
 /**
  * Implements the literal syntax for creating maps.
  */
-public class MapExpr extends AbstractExpression {
+public class MapExpr extends AbstractExpression implements Operands {
 
     private final List<Mapping> mappings = new ArrayList<>(13);
 
@@ -105,12 +106,10 @@ public class MapExpr extends AbstractExpression {
     }
 
     @Override
-    public int getDependencies() {
-        int deps = Dependency.DEFAULT_DEPENDENCIES;
+    public void forEachOperand(final Consumer<Expression> action) {
         for (final Mapping mapping : mappings) {
-            deps |= Dependency.focusOf(mapping.key, mapping.value);
+            Operands.each(action, mapping.key, mapping.value);
         }
-        return deps;
     }
 
     @Override

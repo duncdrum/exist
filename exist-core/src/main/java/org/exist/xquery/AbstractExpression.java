@@ -90,9 +90,27 @@ public abstract class AbstractExpression implements Expression {
      *
      * @see org.exist.xquery.Expression#getDependencies()
      */
+    /**
+     * What this expression needs itself, apart from what its {@link Operands operands} read of the focus. The default
+     * for an expression that lists its operands is {@link Dependency#DEFAULT_DEPENDENCIES}; for one that does not it is
+     * {@link Dependency#CONSERVATIVE_DEPENDENCIES}: an expression kind that does not say what it reads is taken to read the
+     * focus, the position and the size.
+     *
+     * @return the dependencies of this expression without its operands
+     */
+    protected int ownDependencies() {
+        return this instanceof Operands ? Dependency.DEFAULT_DEPENDENCIES : Dependency.CONSERVATIVE_DEPENDENCIES;
+    }
+
     @Override
     public int getDependencies() {
-        return Dependency.CONSERVATIVE_DEPENDENCIES;
+        int dependencies = ownDependencies();
+        if (this instanceof final Operands operands) {
+            final int[] focus = {Dependency.NO_DEPENDENCY};
+            operands.forEachOperand(operand -> focus[0] |= Dependency.focusOf(operand));
+            dependencies |= focus[0];
+        }
+        return dependencies;
     }
 
     @Override

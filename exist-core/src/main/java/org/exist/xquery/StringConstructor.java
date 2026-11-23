@@ -27,11 +27,12 @@ import org.exist.xquery.value.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * XQuery 3.1 string constructor.
  */
-public class StringConstructor extends AbstractExpression {
+public class StringConstructor extends AbstractExpression implements Operands {
 
     protected List<StringConstructorPart> content = new ArrayList<>(13);
 
@@ -93,14 +94,12 @@ public class StringConstructor extends AbstractExpression {
     }
 
     @Override
-    public int getDependencies() {
-        int deps = Dependency.DEFAULT_DEPENDENCIES;
+    public void forEachOperand(final Consumer<Expression> action) {
         for (final StringConstructorPart part : content) {
             if (part instanceof final StringConstructorInterpolation interpolation) {
-                deps |= Dependency.focusOf(interpolation.expression);
+                action.accept(interpolation.expression);
             }
         }
-        return deps;
     }
 
     @Override

@@ -197,8 +197,9 @@ public class QuantifiedExpression extends BindingExpression {
 	/* (non-Javadoc)
 	 * @see org.exist.xquery.AbstractExpression#getDependencies()
 	 */
-	public int getDependencies() {
-		return Dependency.CONTEXT_ITEM | Dependency.CONTEXT_SET | Dependency.focusOf(inputSequence, returnExpr);
+	@Override
+	protected int ownDependencies() {
+		return Dependency.CONTEXT_ITEM | Dependency.CONTEXT_SET;
 	}
 
 	@Override
