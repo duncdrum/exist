@@ -51,6 +51,9 @@ ngram--paren-path | ngram:BASIC | ngram:BASIC
 ngram--paren-step | ngram:BASIC | ngram:BASIC
 ngram--parent | ngram:BASIC | ngram:BASIC
 ngram--pi | ngram:BASIC | ngram:BASIC
+ngram--pos-after | ngram:OPTIMIZED | ngram:BASIC
+ngram--pos-first | ngram:BASIC | ngram:BASIC
+ngram--pos-second | ngram:BASIC | ngram:BASIC
 ngram--preceding-sibling | ngram:BASIC | ngram:BASIC
 ngram--pred-after | ngram:BASIC range:NONE | ngram:BASIC range:NONE
 ngram--pred-before | ngram:BASIC range:NONE | ngram:BASIC range:NONE

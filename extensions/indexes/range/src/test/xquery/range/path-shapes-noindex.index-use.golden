@@ -77,6 +77,9 @@ eq--paren-path | range:NONE | range:NONE
 eq--paren-step | range:NONE | range:NONE
 eq--parent | range:NONE | range:NONE
 eq--pi | range:NONE | range:NONE
+eq--pos-after | range:NONE | range:NONE
+eq--pos-first | range:NONE | range:NONE
+eq--pos-second | range:NONE | range:NONE
 eq--preceding-sibling | range:NONE | range:NONE
 eq--pred-after | range:NONE | range:NONE
 eq--pred-before | range:NONE | range:NONE
@@ -242,6 +245,9 @@ matches--paren-path | range:BASIC | range:BASIC
 matches--paren-step | range:BASIC | range:BASIC
 matches--parent | range:BASIC | range:BASIC
 matches--pi | range:BASIC | range:BASIC
+matches--pos-after | range:BASIC | range:BASIC
+matches--pos-first | range:BASIC | range:BASIC
+matches--pos-second | range:BASIC | range:BASIC
 matches--preceding-sibling | range:BASIC | range:BASIC
 matches--pred-after | range:BASIC range:NONE | range:BASIC range:NONE
 matches--pred-before | range:BASIC range:NONE | range:BASIC range:NONE
