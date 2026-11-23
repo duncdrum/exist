@@ -107,7 +107,7 @@ public abstract class AbstractExpression implements Expression {
         int dependencies = ownDependencies();
         if (this instanceof final Operands operands) {
             final int[] focus = {Dependency.NO_DEPENDENCY};
-            operands.forEachOperand(operand -> focus[0] |= Dependency.focusOf(operand));
+            operands.forEachOperand(operand -> focus[0] |= Dependency.readsOf(operand));
             dependencies |= focus[0];
         }
         return dependencies;
