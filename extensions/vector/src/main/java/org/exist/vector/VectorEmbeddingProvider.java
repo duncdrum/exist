@@ -21,6 +21,9 @@
  */
 package org.exist.vector;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Provider of vector embeddings from text. Implementations may use ONNX, HTTP APIs, etc.
  */
@@ -52,6 +55,21 @@ public interface VectorEmbeddingProvider {
    */
   default float[] embed(String text, boolean forQuery) {
     return embed(text);
+  }
+
+  /**
+   * Embeds several texts, as one batch where the provider supports it, which is much faster than
+   * embedding them one at a time.
+   *
+   * @param texts input texts
+   * @return one vector per text, in order, an element being null where embedding that text failed
+   */
+  default List<float[]> embedAll(final List<String> texts) {
+    final List<float[]> vectors = new ArrayList<>(texts.size());
+    for (final String text : texts) {
+      vectors.add(embed(text));
+    }
+    return vectors;
   }
 
   /**
