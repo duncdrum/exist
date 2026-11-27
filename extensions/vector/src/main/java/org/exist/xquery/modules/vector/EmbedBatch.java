@@ -106,20 +106,25 @@ public class EmbedBatch extends BasicFunction {
   }
 
   private ArrayType embedAll(final VectorEmbeddingProvider provider, final Sequence textsSeq) throws XPathException {
-    final List<Sequence> resultArrays = new ArrayList<>();
+    final List<String> texts = new ArrayList<>();
     for (final SequenceIterator it = textsSeq.iterate(); it.hasNext(); ) {
-      final String text = it.nextItem().getStringValue();
-      final long start = System.nanoTime();
-      try {
-        final float[] vec = provider.embed(text, true);
-        if (vec == null || vec.length == 0) {
-          throw new XPathException(this, VectorModule.EXVECTOR0002, "Embedding returned empty result for text: "
-              + (text.length() > 50 ? text.substring(0, 50) + "..." : text));
-        }
-        resultArrays.add(floatsToArray(vec).toSequence());
-      } finally {
-        VectorOperationMetrics.recordEmbed(context, System.nanoTime() - start);
+      texts.add(it.nextItem().getStringValue());
+    }
+    final long start = System.nanoTime();
+    final List<float[]> vectors = provider.embedAll(texts, true);
+    // one embed per text in the metrics, as before batching, each with an equal share of the batch's time
+    final long share = texts.isEmpty() ? 0 : (System.nanoTime() - start) / texts.size();
+    texts.forEach(text -> VectorOperationMetrics.recordEmbed(context, share));
+
+    final List<Sequence> resultArrays = new ArrayList<>(texts.size());
+    for (int i = 0; i < texts.size(); i++) {
+      final float[] vec = vectors.get(i);
+      if (vec == null || vec.length == 0) {
+        final String text = texts.get(i);
+        throw new XPathException(this, VectorModule.EXVECTOR0002, "Embedding returned empty result for text: "
+            + (text.length() > 50 ? text.substring(0, 50) + "..." : text));
       }
+      resultArrays.add(floatsToArray(vec).toSequence());
     }
     return new ArrayType(this, context, resultArrays);
   }

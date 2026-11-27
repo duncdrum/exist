@@ -37,6 +37,7 @@ import ai.onnxruntime.OnnxValue;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -173,11 +174,26 @@ public final class OnnxVectorProvider implements VectorEmbeddingProvider {
     }
   }
 
+  /**
+   * Embeds the texts in batches; the model embeds queries and documents alike. A null or blank text gets null, as
+   * from {@link #embed(String)}, and takes no place in a batch.
+   */
   @Override
-  public List<float[]> embedAll(final List<String> texts) {
-    final List<float[]> vectors = new ArrayList<>(texts.size());
-    for (int from = 0; from < texts.size(); from += BATCH_SIZE) {
-      vectors.addAll(embedBatch(texts.subList(from, Math.min(texts.size(), from + BATCH_SIZE))));
+  public List<float[]> embedAll(final List<String> texts, final boolean forQuery) {
+    final List<float[]> vectors = new ArrayList<>(Collections.nCopies(texts.size(), (float[]) null));
+    final List<Integer> positions = new ArrayList<>(texts.size());
+    for (int i = 0; i < texts.size(); i++) {
+      final String text = texts.get(i);
+      if (text != null && !text.isBlank()) {
+        positions.add(i);
+      }
+    }
+    for (int from = 0; from < positions.size(); from += BATCH_SIZE) {
+      final List<Integer> batch = positions.subList(from, Math.min(positions.size(), from + BATCH_SIZE));
+      final List<float[]> computed = embedBatch(batch.stream().map(texts::get).toList());
+      for (int i = 0; i < batch.size(); i++) {
+        vectors.set(batch.get(i), computed.get(i));
+      }
     }
     return vectors;
   }

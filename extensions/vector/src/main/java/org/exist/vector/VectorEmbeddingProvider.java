@@ -65,9 +65,20 @@ public interface VectorEmbeddingProvider {
    * @return one vector per text, in order, an element being null where embedding that text failed
    */
   default List<float[]> embedAll(final List<String> texts) {
+    return embedAll(texts, false);
+  }
+
+  /**
+   * Embeds several texts, with the hint of {@link #embed(String, boolean)}.
+   *
+   * @param texts input texts
+   * @param forQuery true when the texts are search queries
+   * @return one vector per text, in order, an element being null where embedding that text failed
+   */
+  default List<float[]> embedAll(final List<String> texts, final boolean forQuery) {
     final List<float[]> vectors = new ArrayList<>(texts.size());
     for (final String text : texts) {
-      vectors.add(embed(text));
+      vectors.add(embed(text, forQuery));
     }
     return vectors;
   }
