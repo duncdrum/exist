@@ -28,6 +28,7 @@ import org.exist.dom.persistent.*;
 import org.exist.numbering.NodeId;
 import org.exist.storage.UpdateListener;
 import org.exist.xquery.value.*;
+import org.jspecify.annotations.Nullable;
 import java.util.function.Consumer;
 
 /**
@@ -58,6 +59,11 @@ public abstract class BindingExpression extends AbstractFLWORClause implements R
 
     public QName getVariable() {
         return this.varName;
+    }
+
+    /** @return the declared type of the variable, or null */
+    @Nullable SequenceType getSequenceType() {
+        return sequenceType;
     }
 
     /**
