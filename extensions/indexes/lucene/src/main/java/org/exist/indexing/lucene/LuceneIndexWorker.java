@@ -1142,15 +1142,12 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
                     ? new KnnFloatVectorQuery(luceneField, vector, candidates, filterQuery)
                     : new KnnFloatVectorQuery(luceneField, vector, candidates);
             if (contextSet != null) {
-                // the candidates are known: rank them, by what they own
-                final List<VectorExactSearch.Owner> best = new VectorExactSearch(index.getBrokerPool().getNodeFactory(),
-                        searcher.searcher(), vector, k, List.of(new VectorExactSearch.Probe(luceneField, typedFilter)))
-                        .select(contextSet);
-                returnBest(contextId, best, baseQuery, searcher, configs.facetDimensions(), contextSet, resultSet);
-                return resultSet;
+                rankCandidates(contextId, searcher, vector, k, List.of(new VectorExactSearch.Probe(luceneField, typedFilter)),
+                        baseQuery, configs.facetDimensions(), contextSet, resultSet);
+            } else {
+                searchVectorAndProcess(contextId, null, docs, null, resultSet,
+                        searcher, baseQuery, configs.facetDimensions(), k);
             }
-            searchVectorAndProcess(contextId, null, docs, contextSet, resultSet,
-                    searcher, baseQuery, configs.facetDimensions(), k);
             return resultSet;
         });
     }
@@ -1209,9 +1206,7 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
                                 + namesOf(others.keySet()) + " with " + dimensionsOf(others.keySet()) + " dimensions");
             }
             logSkippedSpaces(others, spaces, vector.length);
-            // with known candidates, one ranking over all of them, whatever the names of the elements that hold the entries
-            final List<VectorExactSearch.Probe> probes = new ArrayList<>();
-            KnnFloatVectorQuery lastQuery = null;
+            final List<FieldSearch> fieldSearches = new ArrayList<>();
             for (final QName qname : definedIndexes) {
                 for (final Map.Entry<String, List<LuceneConfigs.Group>> vectorField : searched.get(qname).entrySet()) {
                     final String field = vectorField.getKey();
@@ -1219,24 +1214,47 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
                     // the index type is part of the filter, so that the candidates are all of this qname's index
                     final Query typedFilter = withIndexType(buildVectorFilterQuery(options, vectorField.getValue()), indexField);
                     final Query filterQuery = inContext(typedFilter, field, docs, within);
-                    final int candidates = vectorCandidates(k, options);
-                    final KnnFloatVectorQuery vectorQuery = new KnnFloatVectorQuery(field, vector, candidates, filterQuery);
-                    if (contextSet != null) {
-                        probes.add(new VectorExactSearch.Probe(field, typedFilter));
-                        lastQuery = vectorQuery;
-                    } else {
-                        searchVectorAndProcess(contextId, qname, docs, contextSet, resultSet,
-                                searcher, vectorQuery, configs.facetDimensions(), k);
-                    }
+                    fieldSearches.add(new FieldSearch(qname, field, typedFilter,
+                            new KnnFloatVectorQuery(field, vector, vectorCandidates(k, options), filterQuery)));
                 }
             }
-            if (contextSet != null && lastQuery != null) {
-                final List<VectorExactSearch.Owner> best = new VectorExactSearch(index.getBrokerPool().getNodeFactory(),
-                        searcher.searcher(), vector, k, probes).select(contextSet);
-                returnBest(contextId, best, lastQuery, searcher, configs.facetDimensions(), contextSet, resultSet);
+            if (contextSet != null) {
+                // with known candidates, one ranking over all of them, whatever the names of the elements that hold the entries
+                if (!fieldSearches.isEmpty()) {
+                    rankCandidates(contextId, searcher, vector, k,
+                            fieldSearches.stream().map(search -> new VectorExactSearch.Probe(search.field(), search.typedFilter())).toList(),
+                            fieldSearches.getLast().query(), configs.facetDimensions(), contextSet, resultSet);
+                }
+            } else {
+                for (final FieldSearch search : fieldSearches) {
+                    searchVectorAndProcess(contextId, search.qname(), docs, null, resultSet,
+                            searcher, search.query(), configs.facetDimensions(), k);
+                }
             }
             return resultSet;
         });
+    }
+
+    /**
+     * A vector field searched on the elements of one name: the Lucene field, the filter of the call with the index type
+     * of the name, and the nearest neighbor query that stands for the search in the matches.
+     */
+    private record FieldSearch(QName qname, String field, Query typedFilter, KnnFloatVectorQuery query) {
+    }
+
+    /**
+     * Ranks known candidates by what they own, one ranking over the entries of all the probes, and puts the k best into
+     * the result with their matches and facets.
+     *
+     * @param query stands for the search in the matches
+     */
+    private void rankCandidates(final int contextId, final SearcherTaxonomyManager.SearcherAndTaxonomy searcher,
+            final float[] vector, final int k, final List<VectorExactSearch.Probe> probes, final Query query,
+            final LuceneConfigs.FacetDimensions dimensions, final NodeSet candidates, final NodeSet resultSet)
+            throws IOException {
+        final List<VectorExactSearch.Owner> best = new VectorExactSearch(index.getBrokerPool().getNodeFactory(),
+                searcher.searcher(), vector, k, probes).select(candidates);
+        returnBest(contextId, best, query, searcher, dimensions, candidates, resultSet);
     }
 
     /**
