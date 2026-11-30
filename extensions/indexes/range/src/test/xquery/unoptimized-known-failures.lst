@@ -65,6 +65,15 @@ variable-filter.xqm: attribute-uses-index
 variable-filter.xqm: number-uses-index
 variable-filter.xqm: child-uses-index
 variable-filter.xqm: in-function-call-uses-index
+where-filter.xqm: attribute-uses-index
+where-filter.xqm: number-uses-index
+where-filter.xqm: child-uses-index
+where-filter.xqm: and-uses-index
+where-filter.xqm: clause-after-uses-index
+where-filter.xqm: value-comparison-uses-index
+where-filter.xqm: mixed-condition-uses-index
+where-filter.xqm: function-body-uses-index
+where-filter.xqm: function-item-uses-index
 variable-filter.xqm: function-parameter-uses-index
 variable-filter.xqm: untyped-parameter-uses-index
 variable-filter.xqm: child-parameter-uses-index
