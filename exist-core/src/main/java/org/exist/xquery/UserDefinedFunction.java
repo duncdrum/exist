@@ -39,7 +39,8 @@ public class UserDefinedFunction extends Function implements Cloneable {
 
     private final List<QName> parameters = new ArrayList<>(5);
     private final Set<QName> parameterNames = new HashSet<>();
-    protected boolean visited = false;
+    /** The kinds of visitor that have entered this function, so that each kind enters it once, however it is reached. */
+    private Set<Class<? extends ExpressionVisitor>> visitedBy = new HashSet<>(3);
     private Expression body;
     private Sequence[] currentArguments = null;
     private DocumentSet[] contextDocs = null;
@@ -252,10 +253,9 @@ public class UserDefinedFunction extends Function implements Cloneable {
 
     @Override
     public void accept(ExpressionVisitor visitor) {
-        if (visited) {
+        if (!visitedBy.add(visitor.getClass())) {
             return;
         }
-        visited = true;
         visitor.visitUserFunction(this);
     }
 
@@ -273,6 +273,8 @@ public class UserDefinedFunction extends Function implements Cloneable {
         try {
             final UserDefinedFunction clone = (UserDefinedFunction) super.clone();
 
+            // a clone starts with what has visited the original so far, as the flag it replaces did, and not with its set
+            clone.visitedBy = new HashSet<>(visitedBy);
             clone.currentArguments = null;
             clone.contextDocs = null;
 
