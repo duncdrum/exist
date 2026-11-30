@@ -57,10 +57,7 @@ public abstract class JUnitIntegrationFunction extends UserDefinedFunction {
 
     @Override
     public void accept(final ExpressionVisitor visitor) {
-        if (visited) {
-            return;
-        }
-        visited = true;
+        // a function without a body: nothing to visit
     }
 
 }
