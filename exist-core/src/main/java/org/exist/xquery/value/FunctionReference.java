@@ -151,6 +151,12 @@ public class FunctionReference extends AtomicValue implements AutoCloseable {
         functionCall.clearRecursive();
         functionCall.analyze(contextInfo);
         if (functionCall.getContext().optimizationsEnabled()) {
+            final WhereFilterRewriter whereRewriter = new WhereFilterRewriter();
+            functionCall.accept(whereRewriter);
+            if (whereRewriter.hasRewritten()) {
+                functionCall.resetState(true);
+                functionCall.analyze(contextInfo);
+            }
             final Optimizer optimizer = new Optimizer(functionCall.getContext());
             functionCall.accept(optimizer);
             if (optimizer.hasOptimized()) {

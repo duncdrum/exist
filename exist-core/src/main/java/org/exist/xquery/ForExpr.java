@@ -80,6 +80,11 @@ public class ForExpr extends BindingExpression {
         return isOuterFor;
     }
 
+    /** @return true if the clause is {@code for ... allowing empty} */
+    boolean allowsEmpty() {
+        return allowEmpty;
+    }
+
 	/* (non-Javadoc)
      * @see org.exist.xquery.Expression#analyze(org.exist.xquery.Expression)
      */
