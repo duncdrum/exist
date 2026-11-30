@@ -140,10 +140,7 @@ public class FnRandomNumberGenerator extends BasicFunction {
 
         @Override
         public void accept(final ExpressionVisitor visitor) {
-            if (visited) {
-                return;
-            }
-            visited = true;
+            // a function without a body: nothing to visit
         }
     }
 
@@ -193,10 +190,7 @@ public class FnRandomNumberGenerator extends BasicFunction {
 
         @Override
         public void accept(final ExpressionVisitor visitor) {
-            if (visited) {
-                return;
-            }
-            visited = true;
+            // a function without a body: nothing to visit
         }
     }
 
