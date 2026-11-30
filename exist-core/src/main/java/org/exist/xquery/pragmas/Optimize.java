@@ -51,7 +51,8 @@ public class Optimize extends AbstractPragma {
     private Optimizable[] optimizables;
     private Expression innerExpr = null;
     private LocationStep contextStep = null;
-    private VariableReference contextVar = null;
+    /** The base of a filtered expression, a variable or a union, which is evaluated once, before the pragma decides. */
+    private Expression filterBase = null;
     private int contextId = Expression.NO_CONTEXT_ID;
 
     private NodeSet cachedContext = null;
@@ -105,6 +106,8 @@ public class Optimize extends AbstractPragma {
         boolean useCached = false;
         boolean optimize = false;
         NodeSet originalContext = null;
+        Sequence outerContext = null;
+        Sequence evaluatedBase = null;
 
         // don't try to optimize in-memory node sets!
         if (contextSequence == null || contextSequence.isPersistentSet()) {
@@ -113,8 +116,9 @@ public class Optimize extends AbstractPragma {
             if (cachedContext != null && cachedContext == originalContext) {
                 useCached = !originalContext.hasChanged(cachedTimestamp);
             }
-            if (contextVar != null) {
-                contextSequence = contextVar.eval(contextSequence, null);
+            if (filterBase != null) {
+                outerContext = contextSequence;
+                contextSequence = evaluatedBase = filterBase.eval(contextSequence, null);
             }
             // check if all Optimizable expressions signal that they can indeed optimize
             // in the current context. Every Optimizable trivially can for an empty context,
@@ -157,8 +161,21 @@ public class Optimize extends AbstractPragma {
             if (originalContext != null) {
                 contextSequence = originalContext;
             }
-            return innerExpr.eval(contextSequence, contextItem);
+            return evalAsWritten(contextSequence, contextItem, outerContext, evaluatedBase);
         }
+    }
+
+    /**
+     * Evaluates the expression without the index. A base that is not a variable has been evaluated to decide, and is
+     * filtered as it is, so that it is not evaluated a second time.
+     */
+    private Sequence evalAsWritten(final Sequence contextSequence, final Item contextItem,
+            @Nullable final Sequence outerContext, @Nullable final Sequence evaluatedBase) throws XPathException {
+        if (evaluatedBase != null && !(filterBase instanceof VariableReference)
+                && innerExpr instanceof final FilteredExpression filteredExpr) {
+            return filteredExpr.evalOnPreselected(outerContext, evaluatedBase);
+        }
+        return innerExpr.eval(contextSequence, contextItem);
     }
 
     private NodeSet selectAncestors(final Optimizable optimizable, final int current, final NodeSet selection,
@@ -211,7 +228,7 @@ public class Optimize extends AbstractPragma {
             result = ancestors;
             contextSequence = result;
         }
-        if (contextVar != null && innerExpr instanceof final FilteredExpression filteredExpr) {
+        if (filterBase != null && innerExpr instanceof final FilteredExpression filteredExpr) {
             // innerExpr's source is a plain variable reference (e.g. `let $a := //SPEECH
             // return $a[ft:query(., ...)]`). VariableReference#eval ignores whatever
             // contextSequence it is passed and always returns the variable's full,
@@ -272,8 +289,8 @@ public class Optimize extends AbstractPragma {
             @Override
             public void visitFilteredExpr(final FilteredExpression filtered) {
                 final Expression filteredExpr = filtered.getExpression();
-                if (filteredExpr instanceof VariableReference reference) {
-                    contextVar = reference;
+                if (isEvaluatedOnce(filteredExpr)) {
+                    filterBase = filteredExpr;
                 }
 
                 final List<Predicate> predicates = filtered.getPredicates();
@@ -312,14 +329,27 @@ public class Optimize extends AbstractPragma {
             }
         });
 
-        contextStep = BasicExpressionVisitor.findFirstStep(innerExpr);
+        contextStep = contextStepOf(innerExpr);
         if (contextStep != null && contextStep.getTest().isWildcardTest()) {
             contextStep = null;
         }
         if (LOG.isTraceEnabled()) {
             LOG.trace("exist:optimize: context step: {}", contextStep);
-            LOG.trace("exist:optimize: context var: {}", contextVar);
+            LOG.trace("exist:optimize: filter base: {}", filterBase);
         }
+    }
+
+    /** Whether the base of a filtered expression is evaluated once, before the pragma decides: a variable or a union. */
+    private static boolean isEvaluatedOnce(final Expression base) {
+        return base instanceof VariableReference || ExpressionUnwrap.unwrapOperand(base) instanceof Union;
+    }
+
+    /**
+     * The step whose nodes the predicates filter, which the ancestors of the index hits are looked up for. A filter on a
+     * variable or on a union has none: its nodes are the base's.
+     */
+    private LocationStep contextStepOf(final Expression expression) {
+        return filterBase != null ? null : BasicExpressionVisitor.findFirstStep(expression);
     }
 
     @Override
