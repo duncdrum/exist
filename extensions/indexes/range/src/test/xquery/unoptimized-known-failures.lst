@@ -191,3 +191,5 @@ path-shapes.xqm: fast--anchored-matches-of-self
 path-shapes.xqm: fast--anchored-matches-of-a-child
 path-shapes.xqm: fast--anchored-matches-of-an-attribute
 path-shapes.xqm: fast--anchored-matches-ignoring-case
+union-filter.xqm: attribute-uses-index
+union-filter.xqm: number-uses-index
