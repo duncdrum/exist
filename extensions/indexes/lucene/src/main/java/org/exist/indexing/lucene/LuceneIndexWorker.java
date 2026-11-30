@@ -877,7 +877,13 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
             final SearcherTaxonomyManager.SearcherAndTaxonomy searcher, final LuceneConfigs.FacetDimensions dimensions,
             final NodeSet candidates, final NodeSet resultSet) throws IOException {
         final LuceneFacets facets = new LuceneFacets();
-        final FacetsCollector facetsCollector = new FacetsCollector();
+        addBestToResult(contextId, best, query, facets, candidates, resultSet);
+        countFacets(searcher, best, facets, dimensions);
+    }
+
+    /** Adds each of the best candidates to the result, as a copy of the candidate with the match of its best entry. */
+    private static void addBestToResult(final int contextId, final List<VectorExactSearch.Owner> best, final Query query,
+            final LuceneFacets facets, final NodeSet candidates, final NodeSet resultSet) {
         for (final VectorExactSearch.Owner owner : best) {
             final VectorExactSearch.Entry entry = owner.entry();
             final LuceneMatch match = new LuceneMatch(contextId, entry.luceneDoc(), entry.node(), query, facets);
@@ -889,7 +895,16 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
             final NodeProxy hit = contextId == Expression.NO_CONTEXT_ID ? candidate : candidate.withContextNode(contextId, candidate);
             resultSet.add(hit.withMatch(match), candidates.getSizeHint(candidate.getOwnerDocument()));
         }
-        // the entries that gave the scores, one leaf at a time in index order, as a search would collect them
+    }
+
+    /**
+     * Counts the entries that gave the scores in the facets, one leaf at a time in index order, as a search would
+     * collect them.
+     */
+    private static void countFacets(final SearcherTaxonomyManager.SearcherAndTaxonomy searcher,
+            final List<VectorExactSearch.Owner> best, final LuceneFacets facets,
+            final LuceneConfigs.FacetDimensions dimensions) throws IOException {
+        final FacetsCollector facetsCollector = new FacetsCollector();
         final int[] docs = best.stream().mapToInt(owner -> owner.entry().luceneDoc()).sorted().toArray();
         final List<LeafReaderContext> leaves = searcher.searcher().getIndexReader().leaves();
         final FixedScore score = new FixedScore();
