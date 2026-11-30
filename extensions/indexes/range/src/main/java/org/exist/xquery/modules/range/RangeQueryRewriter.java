@@ -104,7 +104,8 @@ public class RangeQueryRewriter extends QueryRewriter {
      */
     @Override
     public Pragma rewriteFilteredExpression(final FilteredExpression filtered) throws XPathException {
-        if (filtered.getExpression() instanceof VariableReference) {
+        if (filtered.getExpression() instanceof VariableReference
+                || ExpressionUnwrap.unwrapOperand(filtered.getExpression()) instanceof Union) {
             rewritePredicates(filtered.getPredicates().toArray(new Predicate[0]), null, true);
         }
         return null;
