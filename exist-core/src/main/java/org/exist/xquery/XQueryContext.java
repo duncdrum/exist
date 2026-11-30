@@ -1953,6 +1953,16 @@ public class XQueryContext implements BinaryValueManager, Context {
         expr.analyze(new AnalyzeContextInfo());
 
         if (optimizationsEnabled()) {
+            // a where clause that is a filter in disguise becomes a predicate, and the whole expression is analyzed
+            // again, so that the optimizer sees it as it sees any predicate
+            final WhereFilterRewriter whereRewriter = new WhereFilterRewriter();
+            expr.accept(whereRewriter);
+            if (whereRewriter.hasRewritten()) {
+                reset(true);
+                expr.resetState(true);
+                expr.analyze(new AnalyzeContextInfo());
+            }
+
             final Optimizer optimizer = new Optimizer(this);
             expr.accept(optimizer);
 
