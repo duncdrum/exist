@@ -24,6 +24,7 @@ package org.exist.xquery;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.exist.dom.QName;
+import javax.annotation.Nullable;
 import org.exist.dom.persistent.*;
 import org.exist.numbering.NodeId;
 import org.exist.storage.UpdateListener;
@@ -58,6 +59,11 @@ public abstract class BindingExpression extends AbstractFLWORClause implements R
 
     public QName getVariable() {
         return this.varName;
+    }
+
+    /** @return the declared type of the variable, or null */
+    @Nullable SequenceType getSequenceType() {
+        return sequenceType;
     }
 
     /**

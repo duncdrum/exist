@@ -194,7 +194,7 @@ public class WhereClause extends AbstractFLWORClause implements Operands {
      *
      * @return true if the variable is only referenced in navigating positions.
      */
-    private static boolean onlyNavigatesFrom(final Expression expr, final QName var, final Set<QName> unboundVars, final boolean navigating) {
+    static boolean onlyNavigatesFrom(final Expression expr, final QName var, final Set<QName> unboundVars, final boolean navigating) {
         if (expr instanceof VariableReference ref) {
             if (ref.getName().equals(var)) {
                 return navigating;
