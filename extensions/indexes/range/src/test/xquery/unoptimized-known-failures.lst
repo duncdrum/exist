@@ -74,6 +74,11 @@ where-filter.xqm: value-comparison-uses-index
 where-filter.xqm: mixed-condition-uses-index
 where-filter.xqm: function-body-uses-index
 where-filter.xqm: function-item-uses-index
+quantified-filter.xqm: child-uses-index
+quantified-filter.xqm: attribute-uses-index
+quantified-filter.xqm: flags-use-index
+quantified-filter.xqm: variable-pattern-uses-index
+quantified-filter.xqm: function-body-uses-index
 variable-filter.xqm: function-parameter-uses-index
 variable-filter.xqm: untyped-parameter-uses-index
 variable-filter.xqm: child-parameter-uses-index
