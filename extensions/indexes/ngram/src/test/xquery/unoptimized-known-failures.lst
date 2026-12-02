@@ -7,3 +7,5 @@ reference-ngram.xqm: case-mapping-like-fn-lower-case
 # Pre-selection itself
 path-shapes.xqm: fast--ngram-desc
 path-shapes.xqm: fast--ngram-child
+positional-lookup.xqm: lookup-then-first-uses-index
+positional-lookup.xqm: plain-lookup-uses-index
