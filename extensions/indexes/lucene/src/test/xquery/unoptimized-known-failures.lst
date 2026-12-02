@@ -3,4 +3,3 @@
 
 # A nested context node is dropped without the optimizer, see https://github.com/eXist-db/exist/issues/6935
 path-shapes.xqm: query-desc--nested-desc
-

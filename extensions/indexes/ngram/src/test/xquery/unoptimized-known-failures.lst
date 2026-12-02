@@ -3,4 +3,3 @@
 
 # The ngram index lower-cases one code point at a time (İ becomes i), fn:lower-case uses the full case mapping
 reference-ngram.xqm: case-mapping-like-fn-lower-case
-
