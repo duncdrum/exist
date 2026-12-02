@@ -434,7 +434,7 @@ public final class FunMatches extends Function implements BoundSequenceOptimizab
         }
 
         final Sequence result;
-        if (contextStep == null || preselectResult == null) {
+        if (contextStep == null || preselectResult == null || !LocationStep.mayTakePreloadedData(contextStep)) {
             final Sequence input = getArgument(0).eval(contextSequence, contextItem);
 
             if (input.isPersistentSet() && inPredicate && !Dependency.dependsOn(this, Dependency.CONTEXT_ITEM)) {
