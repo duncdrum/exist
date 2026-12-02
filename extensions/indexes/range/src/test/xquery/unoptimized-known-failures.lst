@@ -78,6 +78,14 @@ quantified-filter.xqm: attribute-uses-index
 quantified-filter.xqm: flags-use-index
 quantified-filter.xqm: variable-pattern-uses-index
 quantified-filter.xqm: function-body-uses-index
+or-filter.xqm: attributes-use-index
+or-filter.xqm: child-and-attribute-use-index
+or-filter.xqm: matches-and-comparison-use-index
+or-filter.xqm: three-conditions-use-index
+or-filter.xqm: step-in-the-middle-uses-index
+or-filter.xqm: child-axis-uses-index
+or-filter.xqm: variable-key-uses-index
+or-filter.xqm: function-body-uses-index
 variable-filter.xqm: function-parameter-uses-index
 variable-filter.xqm: untyped-parameter-uses-index
 variable-filter.xqm: child-parameter-uses-index
