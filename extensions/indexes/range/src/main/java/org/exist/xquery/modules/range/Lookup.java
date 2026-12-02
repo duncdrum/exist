@@ -424,7 +424,7 @@ public class Lookup extends Function implements Optimizable, IndexUseReporter {
             }
         }
         NodeSet result;
-        if (preselectResult == null) {
+        if (preselectResult == null || !LocationStep.mayTakePreloadedData(contextStep)) {
             long start = System.currentTimeMillis();
             Sequence input = getArgument(0).eval(effectiveContextSequence, null);
             if (!(input instanceof VirtualNodeSet) && input.isEmpty())
