@@ -87,6 +87,8 @@ or-filter.xqm: step-in-the-middle-uses-index
 or-filter.xqm: child-axis-uses-index
 or-filter.xqm: variable-key-uses-index
 or-filter.xqm: function-body-uses-index
+positional-lookup.xqm: eq-then-first-uses-index
+positional-lookup.xqm: plain-comparison-uses-index
 variable-filter.xqm: function-parameter-uses-index
 variable-filter.xqm: untyped-parameter-uses-index
 variable-filter.xqm: child-parameter-uses-index
@@ -207,3 +209,5 @@ path-shapes.xqm: fast--anchored-matches-of-an-attribute
 path-shapes.xqm: fast--anchored-matches-ignoring-case
 union-filter.xqm: attribute-uses-index
 union-filter.xqm: number-uses-index
+positional-lookup-legacy.xqm: lookup-then-first-uses-index
+positional-lookup-legacy.xqm: plain-lookup-uses-index
