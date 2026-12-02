@@ -600,6 +600,23 @@ public class PathExpr extends AbstractExpression implements CompiledXQuery,
         steps.add(newSingleStep);
     }
 
+    /**
+     * Replaces one step of this path with another expression. Unlike {@link #replace(Expression, Expression)}, which
+     * does nothing when the old expression is not a step of this path, it fails, so that a rewrite cannot silently leave
+     * the path as it was.
+     *
+     * @param step a step of this path
+     * @param replacement the expression that takes its place
+     * @throws IllegalStateException if the step is not a step of this path
+     */
+    public void replaceStep(final Expression step, final Expression replacement) {
+        final int idx = steps.indexOf(step);
+        if (idx < 0) {
+            throw new IllegalStateException("Not a step of this path: " + ExpressionDumper.dump(step));
+        }
+        steps.set(idx, replacement);
+    }
+
     public String getLiteralValue() {
         if (steps.isEmpty()) {
             return "";
