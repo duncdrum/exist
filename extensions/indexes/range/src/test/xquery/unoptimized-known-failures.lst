@@ -210,3 +210,16 @@ union-filter.xqm: attribute-uses-index
 union-filter.xqm: number-uses-index
 positional-lookup-legacy.xqm: lookup-then-first-uses-index
 positional-lookup-legacy.xqm: plain-lookup-uses-index
+raw-text-key.xqm: range-answers-a-string-key-on-a-date
+raw-text-key.xqm: range-answers-a-value-comparison-on-a-date
+raw-text-key.xqm: range-answers-a-text-that-is-no-date
+raw-text-key.xqm: range-answers-a-string-key-on-an-integer
+raw-text-key.xqm: range-answers-not-equal-text
+raw-text-key.xqm: range-answers-less-than-text
+raw-text-key.xqm: range-answers-starts-with-text
+raw-text-key.xqm: range-answers-contains-text
+raw-text-key.xqm: range-answers-the-untrimmed-text
+raw-text-key.xqm: field-answers-a-string-key-on-a-date
+raw-text-key.xqm: field-answers-a-text-that-is-no-date
+raw-text-key.xqm: field-answers-the-untrimmed-text
+raw-text-key.xqm: field-answers-starts-with-text
