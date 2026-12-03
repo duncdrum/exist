@@ -172,11 +172,11 @@ function tt:eq-date-type-conversion-optimize($date as xs:string) {
     collection($tt:COLLECTION)//entry[date = xs:date($date)]
 };
 
-(: a string key compares strings, which the index of dates does not: the comparison is evaluated as written :)
+(: a string key compares strings, which the index of dates does not: the index answers from the text as written (plan decision 32) :)
 declare 
     %test:stats
     %test:args("2012-01-20")
-    %test:assertXPath("empty($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])")
+    %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])")
 function tt:eq-date-string-key-is-compared-as-written($date as xs:string) {
     collection($tt:COLLECTION)//entry[date = $date]
 };
@@ -215,11 +215,11 @@ function tt:eq-date-field-type-conversion-optimize($date as xs:string) {
     collection($tt:COLLECTION)//entry[date2 = xs:date($date)]
 };
 
-(: a string key compares strings, which the field of dates does not: the comparison is evaluated as written :)
+(: a string key compares strings, which the field of dates does not: the field answers from the text as written (plan decision 32) :)
 declare 
     %test:stats
     %test:args("2012-01-20")
-    %test:assertXPath("empty($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])")
+    %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])")
 function tt:eq-date-field-string-key-is-compared-as-written($date as xs:string) {
     collection($tt:COLLECTION)//entry[date2 = $date]
 };
