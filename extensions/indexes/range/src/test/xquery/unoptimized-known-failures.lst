@@ -226,3 +226,5 @@ raw-text-key.xqm: field-answers-the-untrimmed-text
 raw-text-key.xqm: field-answers-starts-with-text
 types.xql: eq-date-string-key-is-compared-as-written
 types.xql: eq-date-field-string-key-is-compared-as-written
+context-per-document.xqm: range-answers-for-whole-documents
+context-per-document.xqm: range-answers-for-part-of-the-documents
