@@ -89,11 +89,46 @@ public final class IndexKeyTyping {
      * @return true if the index may answer the comparison, false if the comparison has to be evaluated as written
      */
     public static boolean answers(final Kind kind, final int indexType, final Sequence keys) {
+        return answers(kind, indexType, keyTypes(keys));
+    }
+
+    private static int[] keyTypes(final Sequence keys) {
         final int[] keyTypes = new int[keys.getItemCount()];
         for (int i = 0; i < keyTypes.length; i++) {
             keyTypes[i] = keys.itemAt(i).getType();
         }
-        return answers(kind, indexType, keyTypes);
+        return keyTypes;
+    }
+
+    /**
+     * Whether a typed index can answer a comparison it does not answer by its type from the text it keeps as written:
+     * the comparison compares the text with string keys, so the text as written answers it, not the typed value. The
+     * caller also checks that the index keeps the text and that the comparison compares by codepoint.
+     *
+     * @param kind how the comparison compares untyped text
+     * @param indexType the type the index was configured with
+     * @param keyTypes the types of the atomized keys, one per item of the key sequence
+     * @return true if the text as written answers the comparison
+     */
+    public static boolean answersFromText(final Kind kind, final int indexType, final int[] keyTypes) {
+        if (indexType == Type.ITEM || isStringLike(indexType) || keyTypes.length == 0) {
+            return false;
+        }
+        // a value comparison with more than one key raises an error, which only the comparison as written reports
+        return (kind != Kind.VALUE || keyTypes.length == 1) && allStringLike(keyTypes);
+    }
+
+    /**
+     * Whether a typed index can answer a comparison from the text it keeps as written, see
+     * {@link #answersFromText(Kind, int, int[])}.
+     *
+     * @param kind how the comparison compares untyped text
+     * @param indexType the type the index was configured with
+     * @param keys the atomized keys
+     * @return true if the text as written answers the comparison
+     */
+    public static boolean answersFromText(final Kind kind, final int indexType, final Sequence keys) {
+        return answersFromText(kind, indexType, keyTypes(keys));
     }
 
     /**

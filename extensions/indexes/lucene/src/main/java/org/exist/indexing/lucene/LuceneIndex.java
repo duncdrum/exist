@@ -94,9 +94,10 @@ public class LuceneIndex extends AbstractIndex implements RawBackupSupport {
      * use their own collected text (#7226).</li>
      * <li value="8">A range index holds a text that is too long for a term in a field of its own, see
      * {@link LuceneFieldNames#longTextField} (#7227).</li>
+     * <li>A typed range index also writes the text as written, in the field {@link LuceneFieldNames#rawTextField}.</li>
      * </ol>
      */
-    public static final String FORMAT = "8";
+    public static final String FORMAT = "9";
 
     /**
      * The key in the user data of a commit that marks an index emptied because it was too old to open: it is rebuilt at
