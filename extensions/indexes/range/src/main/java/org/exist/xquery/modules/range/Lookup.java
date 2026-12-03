@@ -57,6 +57,9 @@ public class Lookup extends Function implements Optimizable, IndexUseReporter {
     /** Whether the step whose predicate holds the call selects at or below its input, see {@link #analyze}. */
     private boolean stepSelectsDownwards = true;
 
+    /** Whether the keys are compared with the text the typed index keeps as written, see {@link #keyTypesAgree}. */
+    private boolean fromRawText = false;
+
     private static final Logger LOG = LogManager.getLogger(Lookup.class);
 
     private final static SequenceType[] PARAMETER_TYPE = new SequenceType[] {
@@ -333,7 +336,7 @@ public class Lookup extends Function implements Optimizable, IndexUseReporter {
         }
 
         try {
-            preselectResult = index.query(getExpressionId(), docs, contextSequence.toNodeSet(), qnames, keys, operator, NodeSet.DESCENDANT, matchFlags, isRewrittenMatches());
+            preselectResult = queryIndex(index, docs, contextSequence.toNodeSet(), qnames, keys, operator, NodeSet.DESCENDANT, matchFlags);
         } catch (XPathException | IOException e) {
             throw new XPathException(this, "Error while querying full text index: " + e.getMessage(), e);
         }
@@ -346,6 +349,18 @@ public class Lookup extends Function implements Optimizable, IndexUseReporter {
             preselectResult = NodeSet.EMPTY_SET;
         }
         return preselectResult;
+    }
+
+    /**
+     * Asks the index: the typed value, or the text as written when the keys compare with it (see {@link #keyTypesAgree}).
+     */
+    private NodeSet queryIndex(final RangeIndexWorker index, final DocumentSet docs, final NodeSet nodes,
+            @Nullable final List<QName> qnames, final AtomicValue[] keys, final RangeIndex.Operator operator, final int axis,
+            final int matchFlags) throws IOException, XPathException {
+        if (fromRawText) {
+            return index.queryRawText(getExpressionId(), docs, nodes, qnames, keys, operator, axis);
+        }
+        return index.query(getExpressionId(), docs, nodes, qnames, keys, operator, axis, matchFlags, isRewrittenMatches());
     }
 
     private RangeIndex.Operator getOperator() {
@@ -395,7 +410,8 @@ public class Lookup extends Function implements Optimizable, IndexUseReporter {
 
     private AtomicValue[] getKeys(Sequence contextSequence) throws XPathException {
         RangeIndexConfigElement config = findConfiguration(contextSequence);
-        int targetType = config != null ? config.getType() : Type.ITEM;
+        // the text as written is compared with the keys as they are
+        int targetType = config != null && !fromRawText ? config.getType() : Type.ITEM;
         Sequence keySeq = Atomize.atomize(getArgument(1).eval(contextSequence, null));
         AtomicValue[] keys = new AtomicValue[keySeq.getItemCount()];
         for (int i = 0; i < keys.length; i++) {
@@ -455,7 +471,7 @@ public class Lookup extends Function implements Optimizable, IndexUseReporter {
                 try {
                     NodeSet inNodes = input.toNodeSet();
                     DocumentSet docs = inNodes.getDocumentSet();
-                    result = index.query(getExpressionId(), docs, inNodes, qnames, keys, operator, RangeIndexWorker.SELF, matchFlags, isRewrittenMatches());
+                    result = queryIndex(index, docs, inNodes, qnames, keys, operator, RangeIndexWorker.SELF, matchFlags);
                 } catch (IOException e) {
                     throw new XPathException(this, e.getMessage());
                 }
@@ -484,6 +500,7 @@ public class Lookup extends Function implements Optimizable, IndexUseReporter {
         if (!postOptimization) {
             preselectResult = null;
             canOptimize = false;
+            fromRawText = false;
         }
     }
 
@@ -578,7 +595,8 @@ public class Lookup extends Function implements Optimizable, IndexUseReporter {
 
     /**
      * Whether every index found compares in the type the comparison this lookup replaced compares in, for the keys it
-     * has now. An explicit {@code range:} function has no such comparison: it types its key by the index, by design.
+     * has now, or else keeps the text as written that the comparison compares (then {@link #fromRawText} is set). An
+     * explicit {@code range:} function has no such comparison: it types its key by the index, by design.
      *
      * @param contextSequence the context, to evaluate the keys against
      * @param configs the index configurations found for the context's collections
@@ -586,6 +604,7 @@ public class Lookup extends Function implements Optimizable, IndexUseReporter {
      */
     private boolean keyTypesAgree(final Sequence contextSequence,
             final Iterable<Optional<RangeIndexConfigElement>> configs) {
+        fromRawText = false;
         final IndexKeyTyping.Kind kind = fallback instanceof final GeneralComparison comparison
                 ? comparison.indexKeyKind() : null;
         if (kind == null) {
@@ -598,9 +617,45 @@ public class Lookup extends Function implements Optimizable, IndexUseReporter {
             // the comparison reports the error when it is evaluated; the index is no reason to say so here
             return false;
         }
+        if (allAnswer(kind, configs, keys)) {
+            return true;
+        }
+        if (answersFromText(kind, configs, keys, contextSequence)) {
+            fromRawText = true;
+            return true;
+        }
+        IndexKeyTyping.reportDeclined(this, "New range index");
+        return false;
+    }
+
+    private static boolean allAnswer(final IndexKeyTyping.Kind kind, final Iterable<Optional<RangeIndexConfigElement>> configs,
+            final Sequence keys) {
         for (final Optional<RangeIndexConfigElement> config : configs) {
             if (config.isPresent() && !IndexKeyTyping.answers(kind, config.get().getType(), keys)) {
-                IndexKeyTyping.reportDeclined(this, "New range index");
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether every index found keeps the text as written and the comparison compares it with these keys by codepoint:
+     * the raw text then answers the comparison (plan decision 32). Under another collation a text equal by the collation
+     * need not be equal as text, so the comparison is evaluated as written.
+     */
+    private boolean answersFromText(final IndexKeyTyping.Kind kind, final Iterable<Optional<RangeIndexConfigElement>> configs,
+            final Sequence keys, final Sequence contextSequence) {
+        try {
+            if (((GeneralComparison) fallback).getCollator(contextSequence) != null) {
+                return false;
+            }
+        } catch (final XPathException e) {
+            // the comparison reports the error when it is evaluated
+            return false;
+        }
+        for (final Optional<RangeIndexConfigElement> config : configs) {
+            if (config.isPresent() && !(config.get().keepsRawText(null)
+                    && IndexKeyTyping.answersFromText(kind, config.get().getType(), keys))) {
                 return false;
             }
         }
