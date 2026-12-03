@@ -33,6 +33,7 @@ import org.exist.dom.persistent.DocumentSet;
 import org.exist.dom.QName;
 import org.exist.dom.persistent.AbstractCharacterData;
 import org.exist.dom.persistent.NodeProxy;
+import org.exist.dom.persistent.VirtualNodeSet;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.lucene.analysis.Analyzer;
@@ -755,6 +756,8 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         private final int axis;
         private final int contextId;
         private final DocumentSet docs;
+        /** The documents of a context that holds only document nodes, see {@link #onlyDocumentNodes}; otherwise null. */
+        private final @Nullable DocumentSet contextDocuments;
 
         public SearchCollector(DocumentSet docs, NodeSet contextSet, short nodeType, int axis, int contextId) {
             this.resultSet = new NewArrayNodeSet();
@@ -763,6 +766,23 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
             this.nodeType = nodeType;
             this.axis = axis;
             this.contextId = contextId;
+            this.contextDocuments = axis == NodeSet.DESCENDANT && onlyDocumentNodes(contextSet) ? contextSet.getDocumentSet() : null;
+        }
+
+        /**
+         * Whether every node of the context is a document node, so that a hit is below the context exactly when its document
+         * is in the context. A virtual set is not realized to find out.
+         */
+        private static boolean onlyDocumentNodes(@Nullable final NodeSet contextSet) {
+            if (contextSet == null || contextSet instanceof VirtualNodeSet) {
+                return false;
+            }
+            for (final NodeProxy node : contextSet) {
+                if (node.getNodeId() != NodeId.DOCUMENT_NODE) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         public NodeSet getResultSet() {
@@ -785,6 +805,8 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
             private final NumericDocValues numericDocIdValues;
             private final BinaryDocValues nodeIdValues;
             private final BinaryDocValues addressValues;
+            private int lastDocId = -1;
+            private boolean lastDocumentInContext = false;
 
             public SearchLeafCollector(LeafReaderContext context) throws IOException {
                 this.reader = context.reader();
@@ -826,27 +848,54 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
                 // matching node is a descendant of one of the nodes
                 // in the context set.
                 if (contextSet != null) {
-                    int sizeHint = contextSet.getSizeHint(storedDocument);
-                    // for SELF, a match below a context node is not that node's
-                    NodeProxy parentNode = (axis == SELF) ? contextSet.get(storedDocument, nodeId)
-                            : contextSet.parentWithChild(storedDocument, nodeId, false, true);
-                    if (parentNode != null) {
-                        NodeProxy storedNode = new NodeProxy(parentNode.getExpression(), storedDocument, nodeId);
-                        storedNode.setNodeType(nodeType);
-                        getAddress(doc, storedNode);
-                        if (axis == NodeSet.ANCESTOR || axis == SELF) {
-                            resultSet.add(parentNode, sizeHint);
-                            NodeProxy.propagatePredicateContextFrom(parentNode, storedNode, contextId);
-                        } else {
-                            resultSet.add(storedNode, sizeHint);
-                        }
-                    }
+                    addBelowContext(doc, storedDocument, nodeId);
                 } else {
                     NodeProxy storedNode = new NodeProxy(null, storedDocument, nodeId);
                     storedNode.setNodeType(nodeType);
                     getAddress(doc, storedNode);
                     resultSet.add(storedNode);
                 }
+            }
+
+            /**
+             * Adds a hit if it is below the context. For the descendant axis the test is made once per document when the
+             * document node is in the context (all its nodes are below it), and per hit otherwise: the walk up to a context
+             * node is the cost of a hit, and a context that is part of the documents is where it saves the most.
+             */
+            private void addBelowContext(final int doc, final DocumentImpl storedDocument, final NodeId nodeId) throws IOException {
+                int sizeHint = contextSet.getSizeHint(storedDocument);
+                if (axis == NodeSet.DESCENDANT && documentInContext(storedDocument)) {
+                    final NodeProxy storedNode = new NodeProxy(null, storedDocument, nodeId);
+                    storedNode.setNodeType(nodeType);
+                    getAddress(doc, storedNode);
+                    resultSet.add(storedNode, sizeHint);
+                    return;
+                }
+                // for SELF, a match below a context node is not that node's
+                NodeProxy parentNode = (axis == SELF) ? contextSet.get(storedDocument, nodeId)
+                        : contextSet.parentWithChild(storedDocument, nodeId, false, true);
+                if (parentNode != null) {
+                    NodeProxy storedNode = new NodeProxy(parentNode.getExpression(), storedDocument, nodeId);
+                    storedNode.setNodeType(nodeType);
+                    getAddress(doc, storedNode);
+                    if (axis == NodeSet.ANCESTOR || axis == SELF) {
+                        resultSet.add(parentNode, sizeHint);
+                        NodeProxy.propagatePredicateContextFrom(parentNode, storedNode, contextId);
+                    } else {
+                        resultSet.add(storedNode, sizeHint);
+                    }
+                }
+            }
+
+            /** Whether the document node of a hit's document is in the context, decided once per document. */
+            private boolean documentInContext(final DocumentImpl document) {
+                if (document.getDocId() != lastDocId) {
+                    lastDocId = document.getDocId();
+                    lastDocumentInContext = contextDocuments != null
+                            ? contextDocuments.contains(lastDocId)
+                            : contextSet.get(document, NodeId.DOCUMENT_NODE) != null;
+                }
+                return lastDocumentInContext;
             }
 
             private void getAddress(int doc, NodeHandle storedNode) throws IOException {
