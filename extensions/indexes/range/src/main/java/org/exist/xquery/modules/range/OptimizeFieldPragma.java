@@ -24,6 +24,7 @@ package org.exist.xquery.modules.range;
 import org.exist.Namespaces;
 import org.exist.collections.Collection;
 import org.exist.dom.QName;
+import org.exist.indexing.lucene.LuceneFieldNames;
 import org.exist.indexing.range.*;
 import org.exist.storage.IndexSpec;
 import org.exist.storage.NodePath;
@@ -206,7 +207,7 @@ public class OptimizeFieldPragma extends AbstractPragma {
 
                     if (rice != null && rice.getNodePath().match(contextPath)) {
                         // check for a matching sub-path and retrieve field information
-                        final RangeIndexConfigField field = answeringField(rice, path, innerExpr, contextSequence);
+                        @Nullable final String field = answeringField(rice, path, innerExpr, contextSequence);
                         // fn:matches has no key to compare with a field, and keeps its own flags and regex syntax
                         @Nullable final Expression keyArg = getKeyArg(innerExpr);
                         if (field != null && keyArg != null) {
@@ -219,7 +220,7 @@ public class OptimizeFieldPragma extends AbstractPragma {
                                 args.add(arg1);
                             }
                             // field is added to the sequence in first parameter
-                            arg0.add(new LiteralValue(context, new StringValue(field.getName())));
+                            arg0.add(new LiteralValue(context, new StringValue(field)));
                             // operator
                             arg1.add(new LiteralValue(context, new StringValue(RangeQueryRewriter.getOperator(innerExpr).toString())));
                             // append right hand expression as additional parameter
@@ -294,25 +295,55 @@ public class OptimizeFieldPragma extends AbstractPragma {
      * @param path the predicate's path
      * @param expression the predicate's expression
      * @param contextSequence the context, to evaluate a collation argument against
-     * @return the field, or null if no field matches or the matching one cannot answer
+     * @return the name of the field to query, the field of its raw text for a string key on a typed field (plan decision
+     *     32), or null if no field matches or the matching one cannot answer
      */
-    private @Nullable RangeIndexConfigField answeringField(final ComplexRangeIndexConfigElement config,
+    private @Nullable String answeringField(final ComplexRangeIndexConfigElement config,
             final NodePath path, final Expression expression, final Sequence contextSequence) {
         final RangeIndexConfigField field = config.getField(path);
         if (field == null) {
             return null;
         }
         if (!keyTypeAgrees(field, expression, contextSequence)) {
+            if (textAnswers(config, field, expression, contextSequence)) {
+                return LuceneFieldNames.rawTextField(field.getName());
+            }
             IndexKeyTyping.reportDeclined(expression, "Range index field " + field.getName());
             return null;
         }
         final GeneralComparison comparison = IndexCollation.namingCollation(expression);
         if (comparison == null || IndexCollation.answers(comparison, contextSequence, config.getCollator(),
                 field.isCaseSensitive(), config.hasFilters(), RangeQueryRewriter.getOperator(expression))) {
-            return field;
+            return field.getName();
         }
         IndexCollation.reportDeclined(expression, "Range index field " + field.getName());
         return null;
+    }
+
+    /**
+     * Whether a typed field keeps the text as written and the comparison compares it with string keys by codepoint, so
+     * that the raw text answers the comparison the typed value does not (plan decision 32).
+     *
+     * @param config the configuration of the field
+     * @param field the field that matches the predicate's path
+     * @param expression the predicate's expression
+     * @param contextSequence the context, to evaluate the key and a collation argument against
+     * @return true if the field's raw text may answer the comparison
+     */
+    private static boolean textAnswers(final ComplexRangeIndexConfigElement config, final RangeIndexConfigField field,
+            final Expression expression, final Sequence contextSequence) {
+        final GeneralComparison comparison = RangeQueryRewriter.comparisonOf(expression);
+        if (comparison == null || !config.keepsRawText(field.getName())) {
+            return false;
+        }
+        try {
+            return comparison.getCollator(contextSequence) == null
+                    && IndexKeyTyping.answersFromText(comparison.indexKeyKind(), field.getType(),
+                            Atomize.atomize(comparison.getRight().eval(contextSequence, null)));
+        } catch (final XPathException e) {
+            // the comparison reports the error when it is evaluated
+            return false;
+        }
     }
 
     /**

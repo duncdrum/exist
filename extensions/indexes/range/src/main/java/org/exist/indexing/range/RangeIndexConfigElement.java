@@ -363,6 +363,20 @@ public class RangeIndexConfigElement {
         return typeConverter;
     }
 
+    /**
+     * Whether the index keeps the text of a field as it was written, beside the typed value: for a type other than a
+     * string and no converter. A comparison with a string key compares that text, which the typed value cannot answer
+     * (plan decision 32); a converter defines what the index holds for a text, so its keys go through it instead.
+     *
+     * @param fieldName the field, or null for the configuration's own
+     * @return true if the index writes the raw text of the field
+     */
+    public boolean keepsRawText(final String fieldName) {
+        final int fieldType = getType(fieldName);
+        return getTypeConverter(fieldName) == null && fieldType != Type.ITEM && !Type.subTypeOf(fieldType, Type.STRING)
+                && !Type.subTypeOf(fieldType, Type.ANY_URI) && fieldType != Type.UNTYPED_ATOMIC;
+    }
+
     public NodePath getNodePath() {
         return path;
     }

@@ -162,6 +162,10 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
      */
     private IndexedKey indexedKey(String field, QName qname, AtomicValue content, RangeIndex.Operator operator, DocumentSet docs,
             int matchFlags, boolean xpathSyntax) throws XPathException {
+        if (LuceneFieldNames.isRawTextField(field)) {
+            // the text as written: no converter, no case or whitespace treatment, no analyzer of a configuration
+            return rawTextKey(field, content, operator);
+        }
         // a converter defines what the index holds for a text, so the key goes through it as the stored text did;
         // a pattern is not text
         final TypeConverter converter = operator == RangeIndex.Operator.MATCH ? null : getTypeConverter(qname, field, docs);
@@ -530,6 +534,7 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
                         contentField = field.getName();
                     else
                         contentField = LuceneFieldNames.encodeQName(pending.getQName(), index.getBrokerPool().getSymbols());
+                    addRawText(doc, pending.getConfig(), field, contentField);
                     Field fld = pending.getConfig().convertToField(contentField, field.getContent().toString());
                     if (fld != null) {
                         // Register field analyzer so TextField tokenization at index time matches query-time analyzeContent.
@@ -565,6 +570,17 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         }
     }
 
+    /**
+     * Adds the text as written of a typed field, which a comparison with a string key compares
+     * ({@link RangeIndexConfigElement#keepsRawText}); also a text the type cannot read.
+     */
+    private static void addRawText(final Document doc, final RangeIndexConfigElement config, final TextCollector.Field field,
+            final String contentField) {
+        if (config.keepsRawText(field.isNamed() ? contentField : null)) {
+            doc.add(new StringField(LuceneFieldNames.rawTextField(contentField), field.getRawContent(), Field.Store.NO));
+        }
+    }
+
     public NodeSet query(int contextId, DocumentSet docs, NodeSet contextSet, List<QName> qnames, AtomicValue[] keys, RangeIndex.Operator operator, int axis) throws IOException, XPathException {
         return query(contextId, docs, contextSet, qnames, keys, operator, axis, 0, false);
     }
@@ -574,23 +590,77 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
      */
     public NodeSet query(int contextId, DocumentSet docs, NodeSet contextSet, List<QName> qnames, AtomicValue[] keys, RangeIndex.Operator operator, int axis,
             int matchFlags, boolean xpathSyntax) throws IOException, XPathException {
-        return index.withSearcher(searcher -> {
-            List<QName> definedIndexes = getDefinedIndexes(qnames);
-            NodeSet resultSet = new NewArrayNodeSet();
-            for (QName qname : definedIndexes) {
-                String field = LuceneFieldNames.encodeQName(qname, index.getBrokerPool().getSymbols());
-                final List<Query> queries = keys.length > 1
-                        ? keysQueries(field, qname, keys, operator, docs, matchFlags, xpathSyntax)
-                        : List.of(toQuery(field, qname, keys[0], operator, docs, matchFlags, xpathSyntax));
-                final short nodeType = qname.getNameType() == ElementValue.ATTRIBUTE ? Node.ATTRIBUTE_NODE : Node
-                        .ELEMENT_NODE;
+        return queryNames(contextId, docs, contextSet, qnames, axis, (field, qname) -> keys.length > 1
+                ? keysQueries(field, qname, keys, operator, docs, matchFlags, xpathSyntax)
+                : List.of(toQuery(field, qname, keys[0], operator, docs, matchFlags, xpathSyntax)));
+    }
 
-                for (final Query query : queries) {
+    /**
+     * The nodes whose text as written compares with a string key as the operator says: the comparison of a string key
+     * with the text of a typed index, which keeps that text beside the typed value
+     * ({@link RangeIndexConfigElement#keepsRawText}). The keys are compared as they are, by codepoint, with no conversion
+     * to the index's type, no case or whitespace treatment and no analyzer: as the comparison compares the string value
+     * of the node.
+     *
+     * @param contextId the id of the expression that asks
+     * @param docs the documents to search
+     * @param contextSet the context nodes, or null
+     * @param qnames the names of the compared nodes
+     * @param keys the keys, each compared by its string value
+     * @param operator the operator; not {@link RangeIndex.Operator#MATCH}, which is no comparison
+     * @param axis the axis from the context to the compared nodes
+     * @return the nodes found
+     * @throws IOException if the index cannot be read
+     * @throws XPathException if a query cannot be built
+     */
+    public NodeSet queryRawText(final int contextId, final DocumentSet docs, final NodeSet contextSet, final List<QName> qnames,
+            final AtomicValue[] keys, final RangeIndex.Operator operator, final int axis) throws IOException, XPathException {
+        return queryNames(contextId, docs, contextSet, qnames, axis, (field, qname) -> {
+            final String rawField = LuceneFieldNames.rawTextField(field);
+            final List<IndexedKey> rawKeys = new ArrayList<>(keys.length);
+            for (final AtomicValue key : keys) {
+                rawKeys.add(rawTextKey(rawField, key, operator));
+            }
+            return IndexedKey.anyOfInParts(rawField, rawKeys, operator);
+        });
+    }
+
+    /** How the queries of the keys on the field of one name are built: one, or several whose nodes together are the answer. */
+    @FunctionalInterface
+    private interface KeyQueries {
+        List<Query> build(String field, QName qname) throws XPathException;
+    }
+
+    private NodeSet queryNames(final int contextId, final DocumentSet docs, final NodeSet contextSet, final List<QName> qnames,
+            final int axis, final KeyQueries keyQueries) throws IOException, XPathException {
+        return index.withSearcher(searcher -> {
+            final NodeSet resultSet = new NewArrayNodeSet();
+            for (final QName qname : getDefinedIndexes(qnames)) {
+                final String field = LuceneFieldNames.encodeQName(qname, index.getBrokerPool().getSymbols());
+                final short nodeType = qname.getNameType() == ElementValue.ATTRIBUTE ? Node.ATTRIBUTE_NODE : Node.ELEMENT_NODE;
+                for (final Query query : keyQueries.build(field, qname)) {
                     resultSet.addAll(doQuery(contextId, docs, contextSet, axis, searcher.searcher(), nodeType, query));
                 }
             }
             return resultSet;
         });
+    }
+
+    /**
+     * The key of a string on the raw text of a typed index: the string branch, with the key as it is.
+     *
+     * @param rawField the field of the raw text
+     * @param key the key, compared by its string value
+     * @param operator the operator
+     * @return the key
+     * @throws XPathException if the query of a pattern cannot be built
+     */
+    private static IndexedKey rawTextKey(final String rawField, final AtomicValue key, final RangeIndex.Operator operator)
+            throws XPathException {
+        final StringValue text = new StringValue(key.getStringValue());
+        final BytesRef bytes = new BytesRef(text.getStringValue());
+        final IndexedKey stringKey = stringKey(rawField, text, bytes, operator, 0, true);
+        return stringKey != null ? stringKey : pointOrTermKey(text, bytes, operator);
     }
 
     private static AtomicValue[] atomized(final Sequence keys) throws XPathException {
