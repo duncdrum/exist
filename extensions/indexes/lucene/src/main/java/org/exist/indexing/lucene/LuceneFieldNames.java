@@ -59,6 +59,8 @@ public final class LuceneFieldNames {
 
     private static final String VECTOR_PREFIX = "vec:";
 
+    private static final String RAW_TEXT_PREFIX = "raw:";
+
     private LuceneFieldNames() {
     }
 
@@ -137,6 +139,28 @@ public final class LuceneFieldNames {
      */
     public static int vectorFieldDimension(final String field) {
         return Integer.parseInt(field.substring(field.lastIndexOf(':') + 1));
+    }
+
+    /**
+     * The field that holds the text of a typed range index's entries as it was written, before the conversion to the
+     * index's type and before any case or whitespace treatment: the field name after the prefix {@code raw:}. A
+     * comparison with a string key compares that text, not the typed value.
+     *
+     * @param field the field of the typed entries
+     * @return the field name
+     */
+    public static String rawTextField(final String field) {
+        return RAW_TEXT_PREFIX + field;
+    }
+
+    /**
+     * Whether a field holds the text of a typed range index as written, see {@link #rawTextField}.
+     *
+     * @param name the field name
+     * @return true for the field of the raw text
+     */
+    public static boolean isRawTextField(final String name) {
+        return name.startsWith(RAW_TEXT_PREFIX);
     }
 
     /**

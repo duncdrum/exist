@@ -134,4 +134,39 @@ public class IndexKeyTypingTest {
         assertFalse(answers(Kind.TRUNCATION, Type.DATE_TIME, Type.STRING));
         assertFalse(answers(Kind.TRUNCATION, Type.INTEGER, Type.STRING));
     }
+
+    private static boolean answersFromText(final Kind kind, final int indexType, final int... keyTypes) {
+        return IndexKeyTyping.answersFromText(kind, indexType, keyTypes);
+    }
+
+    @Test
+    void stringKeyOnTypedIndexIsAnsweredFromTheText() {
+        for (final Kind kind : Kind.values()) {
+            assertTrue(answersFromText(kind, Type.DATE, Type.STRING), kind.name());
+            assertTrue(answersFromText(kind, Type.INTEGER, Type.UNTYPED_ATOMIC), kind.name());
+            assertTrue(answersFromText(kind, Type.DOUBLE, Type.ANY_URI), kind.name());
+        }
+        assertTrue(answersFromText(Kind.GENERAL, Type.DATE, Type.STRING, Type.UNTYPED_ATOMIC));
+    }
+
+    @Test
+    void typedKeyIsNotAnsweredFromTheText() {
+        assertFalse(answersFromText(Kind.GENERAL, Type.DATE, Type.DATE));
+        assertFalse(answersFromText(Kind.GENERAL, Type.INTEGER, Type.STRING, Type.INTEGER), "every key must be text");
+        assertFalse(answersFromText(Kind.VALUE, Type.INTEGER, Type.INTEGER));
+    }
+
+    @Test
+    void indexThatComparesTextKeepsNoSecondText() {
+        assertFalse(answersFromText(Kind.GENERAL, Type.STRING, Type.STRING));
+        assertFalse(answersFromText(Kind.GENERAL, Type.ITEM, Type.STRING));
+        assertFalse(answersFromText(Kind.GENERAL, Type.ANY_URI, Type.STRING));
+        assertFalse(answersFromText(Kind.GENERAL, Type.UNTYPED_ATOMIC, Type.STRING));
+    }
+
+    @Test
+    void valueComparisonFromTheTextTakesOneItem() {
+        assertFalse(answersFromText(Kind.VALUE, Type.DATE, Type.STRING, Type.STRING));
+        assertFalse(answersFromText(Kind.GENERAL, Type.DATE), "no key, nothing to find");
+    }
 }
