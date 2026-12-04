@@ -264,6 +264,11 @@ public class SpikeIndexScanTest {
         }
 
         if (mode.equals("timing")) {
+            // the A/A cell is the first query after the stores: warm the query code first (added 2026-12-04, R1 attempt 1
+            // had a noise floor of 22%)
+            for (int i = 0; i < 20; i++) {
+                run(optimizer("indexed-on"), "count(" + query("S3", collection("small", scales[0], 1, "indexed-on")) + ")");
+            }
             out.add(timeCell("AA-start", "small", scales[0], 1, "S3", "indexed-on"));
         }
         for (final int scale : scales) {
@@ -360,6 +365,10 @@ public class SpikeIndexScanTest {
     private static String timeCell(final String tag, final String layout, final int scale, final int hits, final String shape, final String variant) throws Exception {
         final String q = "count(" + query(shape, collection(layout, scale, hits, variant)) + ")";
         final String optimize = optimizer(variant);
+        // garbage of the cells before does not land in this one (protocol change of 2026-12-04, Duncan); the cell's own
+        // collections are still measured. The GC log (-Xlog:gc) of the run ties a slow iteration to a pause or not.
+        System.gc();
+        Thread.sleep(200);
         final long[] times = new long[RUNS];
         String count;
         try {
