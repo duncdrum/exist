@@ -187,6 +187,17 @@ public class SpikeIndexScanTest {
         }
     }
 
+    /** spike.only=layout:scale:hits restricts storing and querying to one block (a rerun of part of a run). */
+    private static boolean inBlock(final String layout, final int scale, final int hits) {
+        final String only = System.getProperty("spike.only", "");
+        return only.isEmpty() || only.equals(layout + ":" + scale + ":" + hits);
+    }
+
+    /** spike.skip=layout:scale:hits:shape:variant,... leaves cells out that did not finish in an earlier attempt. */
+    private static boolean skipped(final String layout, final int scale, final int hits, final String shape, final String variant) {
+        return Arrays.asList(System.getProperty("spike.skip", "").split(",")).contains(layout + ":" + scale + ":" + hits + ":" + shape + ":" + variant);
+    }
+
     private static String collection(final String layout, final int scale, final int hits, final String variant) {
         return "/db/sp-" + layout + "-" + scale + "x-h" + hits + "-" + (variant.startsWith("indexed") ? "idx" : "none");
     }
@@ -214,7 +225,8 @@ public class SpikeIndexScanTest {
         final int[] hitsPerCandidate = {1, 10};
         final List<String> out = new ArrayList<>();
         out.add("# mode=" + mode + " java=" + System.getProperty("java.version") + " maxHeap=" + Runtime.getRuntime().maxMemory() / (1024 * 1024) + "MB"
-                + " scales=" + Arrays.toString(scales) + " warmup=" + WARMUP + " runs=" + RUNS);
+                + " scales=" + Arrays.toString(scales) + " warmup=" + WARMUP + " runs=" + RUNS
+                + " only=" + System.getProperty("spike.only", "-") + " skip=" + System.getProperty("spike.skip", "-"));
         final Path file = Path.of("target/spike-" + mode + ".txt");
 
         for (final int scale : scales) {
@@ -222,6 +234,9 @@ public class SpikeIndexScanTest {
                 for (final String layout : new String[] {"small", "large"}) {
                     final boolean small = layout.equals("small");
                     final int items = (small ? 4000 : 40000) * scale;
+                    if (!inBlock(layout, scale, hits)) {
+                        continue;
+                    }
                     for (final boolean indexed : new boolean[] {true, false}) {
                         final long t0 = System.nanoTime();
                         store(collection(layout, scale, hits, indexed ? "indexed-on" : "none-on").substring(4), indexed, small, items, hits);
@@ -238,9 +253,16 @@ public class SpikeIndexScanTest {
         for (final int scale : scales) {
             for (final int hits : hitsPerCandidate) {
                 for (final String layout : new String[] {"small", "large"}) {
+                    if (!inBlock(layout, scale, hits)) {
+                        continue;
+                    }
                     for (final String shape : SHAPES.keySet()) {
                         if (mode.equals("timing")) {
                             for (final String variant : VARIANTS) {
+                                if (skipped(layout, scale, hits, shape, variant)) {
+                                    out.add("SKIP " + layout + " " + scale + "x h" + hits + " " + shape + " " + variant);
+                                    continue;
+                                }
                                 out.add(timeCell("CELL", layout, scale, hits, shape, variant));
                             }
                         } else {
@@ -287,6 +309,11 @@ public class SpikeIndexScanTest {
                 + (reference.size() == expected ? " OK" : " ORACLE-WRONG") + " " + check);
         for (final String variant : VARIANTS) {
             final String q = query(shape, collection(layout, scale, hits, variant));
+            if (skipped(layout, scale, hits, shape, variant)) {
+                ids.put(variant, Set.of("SKIPPED"));
+                lines.add("SKIP " + layout + " " + scale + "x h" + hits + " " + shape + " " + variant + " (did not finish in an earlier attempt)");
+                continue;
+            }
             final long t0 = System.nanoTime();
             try {
                 // a variant that is quadratic on the large 10x layout must not stop the run: 300 s per query
@@ -299,6 +326,10 @@ public class SpikeIndexScanTest {
                     + " route=" + route(optimizer(variant), "declare option exist:timeout '300000'; count(" + q + ")"));
         }
         for (final String variant : VARIANTS) {
+            if (ids.get(variant).equals(Set.of("SKIPPED"))) {
+                lines.add("CMP " + layout + " " + scale + "x h" + hits + " " + shape + " " + variant + " vs oracle: SKIPPED");
+                continue;
+            }
             final Set<String> missing = new HashSet<>(reference);
             missing.removeAll(ids.get(variant));
             final Set<String> extra = new HashSet<>(ids.get(variant));
