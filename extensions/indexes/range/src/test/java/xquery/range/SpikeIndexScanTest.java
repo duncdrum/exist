@@ -263,7 +263,11 @@ public class SpikeIndexScanTest {
     }
 
     private static Set<String> ids(final String optimize, final String q) throws Exception {
-        final String idq = "string-join(for $n in (" + q + ") return util:document-name($n) || '#' || util:node-id($n), ' ')";
+        return ids(optimize, "", q);
+    }
+
+    private static Set<String> ids(final String optimize, final String prolog, final String q) throws Exception {
+        final String idq = prolog + "string-join(for $n in (" + q + ") return util:document-name($n) || '#' || util:node-id($n), ' ')";
         final String result = run(optimize, idq);
         return new HashSet<>(result.isEmpty() ? List.of() : Arrays.asList(result.split(" ")));
     }
@@ -283,9 +287,16 @@ public class SpikeIndexScanTest {
                 + (reference.size() == expected ? " OK" : " ORACLE-WRONG") + " " + check);
         for (final String variant : VARIANTS) {
             final String q = query(shape, collection(layout, scale, hits, variant));
-            ids.put(variant, ids(optimizer(variant), q));
+            final long t0 = System.nanoTime();
+            try {
+                // a variant that is quadratic on the large 10x layout must not stop the run: 300 s per query
+                ids.put(variant, ids(optimizer(variant), "declare option exist:timeout '300000'; ", q));
+            } catch (final Exception e) {
+                ids.put(variant, Set.of("ERROR:" + String.valueOf(e.getMessage()).replace('\n', ' ').replace(' ', '_')));
+            }
+            lines.add("TIME " + layout + " " + scale + "x h" + hits + " " + shape + " " + variant + " ms=" + (System.nanoTime() - t0) / 1_000_000);
             lines.add("CELL " + layout + " " + scale + "x h" + hits + " " + shape + " " + variant + " count=" + ids.get(variant).size()
-                    + " route=" + route(optimizer(variant), "count(" + q + ")"));
+                    + " route=" + route(optimizer(variant), "declare option exist:timeout '300000'; count(" + q + ")"));
         }
         for (final String variant : VARIANTS) {
             final Set<String> missing = new HashSet<>(reference);
