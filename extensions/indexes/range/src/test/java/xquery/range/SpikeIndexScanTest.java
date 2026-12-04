@@ -86,6 +86,56 @@ public class SpikeIndexScanTest {
 
     private static final String[] VARIANTS = {"indexed-on", "indexed-off", "none-on"};
 
+    /**
+     * The node ids of each answer by construction (R0 attempt 3, 2026-12-04: the query oracle's ancestor step is
+     * quadratic on the large 10x layout, LocationStep.getAncestors sorts its set on every lookup). Every fifth item
+     * matches. Small layout: d{i}.xml holds item 1 (@n 1.1), the outer div 1.2, the inner div 1.2.1 with p at
+     * 1.2.1.(2h-1) and t at 1.2.1.(2h), the note 1.3. Large layout: big{d}.xml holds the doc element 1 and item k of
+     * the file at 1.k, the rest below it alike. At 1x the query oracle runs too and must give the same set.
+     */
+    private static Set<String> constructed(final String shape, final String layout, final int items, final int hits) {
+        final Set<String> ids = new HashSet<>();
+        final boolean small = layout.equals("small");
+        final int perFile = small ? 1 : items / 2;
+        for (int i = 1; i <= items; i++) {
+            final String file = small ? "d" + i + ".xml" : "big" + ((i - 1) / perFile) + ".xml";
+            final String item = small ? "1" : "1." + ((i - 1) % perFile + 1);
+            final boolean matching = i % 5 == 0;
+            switch (shape) {
+                case "S1" -> {
+                    if (matching) {
+                        ids.add(file + "#" + item);
+                        ids.add(file + "#" + item + ".2");
+                        ids.add(file + "#" + item + ".2.1");
+                        if (!small) {
+                            ids.add(file + "#1");
+                        }
+                    }
+                }
+                case "S2" -> {
+                    if (matching) {
+                        ids.add(file + "#" + item + ".2");
+                        ids.add(file + "#" + item + ".2.1");
+                    }
+                }
+                case "S3" -> {
+                    if (i > 1) {
+                        ids.add(file + "#" + item);
+                    }
+                }
+                case "S4" -> {
+                    if (matching) {
+                        for (int h = 1; h <= hits; h++) {
+                            ids.add(file + "#" + item + ".2.1." + (2 * h - 1));
+                        }
+                    }
+                }
+                default -> throw new IllegalArgumentException(shape);
+            }
+        }
+        return ids;
+    }
+
     /** The size of each answer by construction: every fifth item matches, with hits p and t each. */
     private static long expected(final String shape, final String layout, final int items, final int hits) {
         final long matching = items / 5;
@@ -221,10 +271,16 @@ public class SpikeIndexScanTest {
     private static List<String> correctnessCell(final String layout, final int scale, final int hits, final String shape) throws Exception {
         final List<String> lines = new ArrayList<>();
         final Map<String, Set<String>> ids = new LinkedHashMap<>();
-        final Set<String> reference = ids("enable=no", ORACLES.get(shape).replace("$C", "'" + collection(layout, scale, hits, "none-on") + "'"));
-        final long expected = expected(shape, layout, (layout.equals("small") ? 4000 : 40000) * scale, hits);
+        final int items = (layout.equals("small") ? 4000 : 40000) * scale;
+        final Set<String> reference = constructed(shape, layout, items, hits);
+        final long expected = expected(shape, layout, items, hits);
+        String check = "query oracle not run at " + scale + "x";
+        if (scale == 1) {
+            final Set<String> query = ids("enable=no", ORACLES.get(shape).replace("$C", "'" + collection(layout, scale, hits, "none-on") + "'"));
+            check = query.equals(reference) ? "query oracle SAME" : "query oracle DIFFERS (" + query.size() + ")";
+        }
         lines.add("ORACLE " + layout + " " + scale + "x h" + hits + " " + shape + " count=" + reference.size() + " expected=" + expected
-                + (reference.size() == expected ? " OK" : " ORACLE-WRONG"));
+                + (reference.size() == expected ? " OK" : " ORACLE-WRONG") + " " + check);
         for (final String variant : VARIANTS) {
             final String q = query(shape, collection(layout, scale, hits, variant));
             ids.put(variant, ids(optimizer(variant), q));
