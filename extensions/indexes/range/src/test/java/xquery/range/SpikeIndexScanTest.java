@@ -131,7 +131,8 @@ public class SpikeIndexScanTest {
             for (int d = 0; d < 2; d++) {
                 final int from = d * items / 2 + 1;
                 final int to = (d + 1) * items / 2;
-                run(null, "xmldb:store('/db/" + name + "', 'big" + d + ".xml', <doc>{for $i in " + from + " to " + to + " return " + item(hits) + "}</doc>)[false()]");
+                // a 10x document has more nodes than the default output-size-limit allows a constructed fragment (setup only)
+                run(null, "declare option exist:output-size-limit '-1'; xmldb:store('/db/" + name + "', 'big" + d + ".xml', <doc>{for $i in " + from + " to " + to + " return " + item(hits) + "}</doc>)[false()]");
             }
         }
     }
