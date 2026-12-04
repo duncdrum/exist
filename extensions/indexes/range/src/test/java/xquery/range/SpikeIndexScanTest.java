@@ -99,7 +99,12 @@ public class SpikeIndexScanTest {
         ORACLES.put("S4", "for $p in collection($C)//p where string($p) = 'y' return $p");
     }
 
-    private static final String[] VARIANTS = {"indexed-on", "indexed-off", "none-on"};
+    private static final String[] VARIANTS = variants();
+
+    /** spike.variants=none-on,... chooses the routes of a run (default: all three). */
+    private static String[] variants() {
+        return System.getProperty("spike.variants", "indexed-on,indexed-off,none-on").split(",");
+    }
 
     /**
      * The node ids of each answer by construction (R0 attempt 3, 2026-12-04: the query oracle's ancestor step is
@@ -242,7 +247,7 @@ public class SpikeIndexScanTest {
         out.add("# mode=" + mode + " java=" + System.getProperty("java.version") + " maxHeap=" + Runtime.getRuntime().maxMemory() / (1024 * 1024) + "MB"
                 + " scales=" + Arrays.toString(scales) + " warmup=" + WARMUP + " runs=" + RUNS
                 + " only=" + System.getProperty("spike.only", "-") + " skip=" + System.getProperty("spike.skip", "-")
-                + " shapes=" + shapes());
+                + " shapes=" + shapes() + " variants=" + Arrays.toString(VARIANTS));
         final Path file = Path.of("target/spike-" + mode + ".txt");
 
         for (final int scale : scales) {
