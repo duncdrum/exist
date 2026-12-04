@@ -1,0 +1,268 @@
+/*
+ * eXist-db Open Source Native XML Database
+ * Copyright (C) 2001 The eXist-db Authors
+ *
+ * info@exist-db.org
+ * http://www.exist-db.org
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ */
+package xquery.range;
+
+import org.exist.storage.BrokerPool;
+import org.exist.storage.DBBroker;
+import org.exist.test.ExistEmbeddedServer;
+import org.exist.xquery.XQuery;
+import org.exist.xquery.XQueryContext;
+import org.exist.xquery.value.Sequence;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Spike probe, never for merge (plans/spike-indexscan-design.md, runs R0 and R1): the four shapes of the spike over an
+ * indexed collection (Lucene on t, new range on p, @n nowhere) with the optimizer on and off, and over a collection
+ * with no index. Mode "correctness" (R0) compares the node ids of the three variants per cell; mode "timing" (R1)
+ * times every cell, 3 warm-up and 7 measured iterations, with the A/A control (S3 timed at the start and the end).
+ * Output: target/spike-{mode}.txt.
+ */
+public class SpikeIndexScanTest {
+
+    @RegisterExtension
+    public static final ExistEmbeddedServer existEmbeddedServer = new ExistEmbeddedServer(true, true);
+
+    private static final int WARMUP = 3;
+    private static final int RUNS = 7;
+
+    private static final String SYSTEM = "import module namespace system = 'http://exist-db.org/xquery/system'; "
+            + "declare namespace stats = 'http://exist-db.org/xquery/profiling'; ";
+
+    private static final String INDEXED = "<collection xmlns='http://exist-db.org/collection-config/1.0'><index xmlns:xs='http://www.w3.org/2001/XMLSchema'>"
+            + "<lucene><text qname='t'/></lucene><range><create qname='p' type='xs:string'/></range></index></collection>";
+
+    /** The shapes of section 4, over the collection $C. */
+    private static final Map<String, String> SHAPES = new LinkedHashMap<>();
+    static {
+        SHAPES.put("S1", "collection($C)//*[ft:query(.//t, 'hit')]");
+        SHAPES.put("S2", "collection($C)//div[.//p[. = 'y']]");
+        SHAPES.put("S3", "collection($C)//item[@n > 1]");
+        SHAPES.put("S4", "let $c := collection($C)//p return $c[. = 'y']");
+    }
+
+    /**
+     * The oracle: each shape written without a nested predicate (by the ancestor axis or a where clause), run on the
+     * collection with no index and the optimizer off. The smoke run of 2026-12-04 showed that the no-index route is
+     * no oracle: it cannot answer ft:query (S1), and it drops one of two nested divs on S2 (#6935 without an index).
+     */
+    private static final Map<String, String> ORACLES = new LinkedHashMap<>();
+    static {
+        ORACLES.put("S1", "collection($C)//t[contains(., 'hit')]/ancestor::*");
+        ORACLES.put("S2", "collection($C)//p[. = 'y']/ancestor::div");
+        ORACLES.put("S3", "for $i in collection($C)//item where xs:integer($i/@n) > 1 return $i");
+        ORACLES.put("S4", "for $p in collection($C)//p where string($p) = 'y' return $p");
+    }
+
+    private static final String[] VARIANTS = {"indexed-on", "indexed-off", "none-on"};
+
+    /** The size of each answer by construction: every fifth item matches, with hits p and t each. */
+    private static long expected(final String shape, final String layout, final int items, final int hits) {
+        final long matching = items / 5;
+        return switch (shape) {
+            case "S1" -> matching * 3 + (layout.equals("large") ? 2 : 0);
+            case "S2" -> matching * 2;
+            case "S3" -> items - 1;
+            case "S4" -> matching * hits;
+            default -> -1;
+        };
+    }
+
+    private static String run(final String optimize, final String query) throws Exception {
+        final BrokerPool pool = existEmbeddedServer.getBrokerPool();
+        try (final DBBroker broker = pool.get(Optional.of(pool.getSecurityManager().getSystemSubject()))) {
+            final XQuery xquery = pool.getXQueryService();
+            final String source = "xquery version '3.1'; " + (optimize == null ? "" : "declare option exist:optimize '" + optimize + "'; ") + query;
+            final Sequence seq = xquery.execute(broker, xquery.compile(new XQueryContext(pool), source), null);
+            final StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < seq.getItemCount(); i++) {
+                sb.append(i == 0 ? "" : " ").append(seq.itemAt(i).getStringValue());
+            }
+            return sb.toString();
+        }
+    }
+
+    /** One item: an outer and a nested div holding hits p and t (matching for every fifth item), and an unindexed note. */
+    private static String item(final int hits) {
+        return "<item n='{$i}'><div><div>{for $h in 1 to " + hits + " return (<p>{if ($i mod 5 = 0) then 'y' else 'n'}</p>,"
+                + " <t>{if ($i mod 5 = 0) then 'hit word' else 'miss word'}</t>)}</div></div><note>plain {$i}</note></item>";
+    }
+
+    private static void store(final String name, final boolean indexed, final boolean small, final int items, final int hits) throws Exception {
+        if (indexed) {
+            run(null, "xmldb:create-collection('/db/system', 'config'), xmldb:create-collection('/db/system/config', 'db'), "
+                    + "xmldb:create-collection('/db/system/config/db', '" + name + "'), "
+                    + "xmldb:store('/db/system/config/db/" + name + "', 'collection.xconf', " + INDEXED + ")");
+        }
+        run(null, "xmldb:create-collection('/db', '" + name + "')");
+        if (small) {
+            run(null, "for $i in 1 to " + items + " return xmldb:store('/db/" + name + "', 'd' || $i || '.xml', " + item(hits) + ")[false()]");
+        } else {
+            for (int d = 0; d < 2; d++) {
+                final int from = d * items / 2 + 1;
+                final int to = (d + 1) * items / 2;
+                run(null, "xmldb:store('/db/" + name + "', 'big" + d + ".xml', <doc>{for $i in " + from + " to " + to + " return " + item(hits) + "}</doc>)[false()]");
+            }
+        }
+    }
+
+    private static String collection(final String layout, final int scale, final int hits, final String variant) {
+        return "/db/sp-" + layout + "-" + scale + "x-h" + hits + "-" + (variant.startsWith("indexed") ? "idx" : "none");
+    }
+
+    private static String optimizer(final String variant) {
+        return variant.endsWith("-on") ? "enable=yes" : "enable=no";
+    }
+
+    private static String route(final String optimize, final String query) {
+        try {
+            run(null, SYSTEM + "system:clear-trace(), system:enable-tracing(true(), false())");
+            run(optimize, query);
+            final String r = run(null, SYSTEM + "string-join(distinct-values(for $i in system:trace()//stats:index return $i/@type || ':' || $i/@optimization-level), ',')");
+            run(null, SYSTEM + "system:enable-tracing(false())");
+            return r.isEmpty() ? "-" : r;
+        } catch (final Exception e) {
+            return "n/a";
+        }
+    }
+
+    @Test
+    void spike() throws Exception {
+        final String mode = System.getProperty("spike.mode", "correctness");
+        final int[] scales = Arrays.stream(System.getProperty("spike.scales", "1,10").split(",")).mapToInt(Integer::parseInt).toArray();
+        final int[] hitsPerCandidate = {1, 10};
+        final List<String> out = new ArrayList<>();
+        out.add("# mode=" + mode + " java=" + System.getProperty("java.version") + " maxHeap=" + Runtime.getRuntime().maxMemory() / (1024 * 1024) + "MB"
+                + " scales=" + Arrays.toString(scales) + " warmup=" + WARMUP + " runs=" + RUNS);
+        final Path file = Path.of("target/spike-" + mode + ".txt");
+
+        for (final int scale : scales) {
+            for (final int hits : hitsPerCandidate) {
+                for (final String layout : new String[] {"small", "large"}) {
+                    final boolean small = layout.equals("small");
+                    final int items = (small ? 4000 : 40000) * scale;
+                    for (final boolean indexed : new boolean[] {true, false}) {
+                        final long t0 = System.nanoTime();
+                        store(collection(layout, scale, hits, indexed ? "indexed-on" : "none-on").substring(4), indexed, small, items, hits);
+                        out.add("STORE " + layout + " " + scale + "x h" + hits + " " + (indexed ? "idx" : "none") + " ms=" + (System.nanoTime() - t0) / 1_000_000);
+                        Files.write(file, out);
+                    }
+                }
+            }
+        }
+
+        if (mode.equals("timing")) {
+            out.add(timeCell("AA-start", "small", scales[0], 1, "S3", "indexed-on"));
+        }
+        for (final int scale : scales) {
+            for (final int hits : hitsPerCandidate) {
+                for (final String layout : new String[] {"small", "large"}) {
+                    for (final String shape : SHAPES.keySet()) {
+                        if (mode.equals("timing")) {
+                            for (final String variant : VARIANTS) {
+                                out.add(timeCell("CELL", layout, scale, hits, shape, variant));
+                            }
+                        } else {
+                            out.addAll(correctnessCell(layout, scale, hits, shape));
+                        }
+                        Files.write(file, out);
+                    }
+                }
+            }
+        }
+        if (mode.equals("timing")) {
+            out.add(timeCell("AA-end", "small", scales[0], 1, "S3", "indexed-on"));
+        }
+        Files.write(file, out);
+        System.out.println("SPIKE " + mode + " lines=" + out.size());
+    }
+
+    private static String query(final String shape, final String coll) {
+        return SHAPES.get(shape).replace("$C", "'" + coll + "'");
+    }
+
+    private static Set<String> ids(final String optimize, final String q) throws Exception {
+        final String idq = "string-join(for $n in (" + q + ") return util:document-name($n) || '#' || util:node-id($n), ' ')";
+        final String result = run(optimize, idq);
+        return new HashSet<>(result.isEmpty() ? List.of() : Arrays.asList(result.split(" ")));
+    }
+
+    private static List<String> correctnessCell(final String layout, final int scale, final int hits, final String shape) throws Exception {
+        final List<String> lines = new ArrayList<>();
+        final Map<String, Set<String>> ids = new LinkedHashMap<>();
+        final Set<String> reference = ids("enable=no", ORACLES.get(shape).replace("$C", "'" + collection(layout, scale, hits, "none-on") + "'"));
+        final long expected = expected(shape, layout, (layout.equals("small") ? 4000 : 40000) * scale, hits);
+        lines.add("ORACLE " + layout + " " + scale + "x h" + hits + " " + shape + " count=" + reference.size() + " expected=" + expected
+                + (reference.size() == expected ? " OK" : " ORACLE-WRONG"));
+        for (final String variant : VARIANTS) {
+            final String q = query(shape, collection(layout, scale, hits, variant));
+            ids.put(variant, ids(optimizer(variant), q));
+            lines.add("CELL " + layout + " " + scale + "x h" + hits + " " + shape + " " + variant + " count=" + ids.get(variant).size()
+                    + " route=" + route(optimizer(variant), "count(" + q + ")"));
+        }
+        for (final String variant : VARIANTS) {
+            final Set<String> missing = new HashSet<>(reference);
+            missing.removeAll(ids.get(variant));
+            final Set<String> extra = new HashSet<>(ids.get(variant));
+            extra.removeAll(reference);
+            lines.add("CMP " + layout + " " + scale + "x h" + hits + " " + shape + " " + variant + " vs oracle: "
+                    + (missing.isEmpty() && extra.isEmpty() ? "SAME" : "DIFF missing=" + missing.size() + " extra=" + extra.size()
+                    + " e.g. missing=" + missing.stream().sorted().limit(3).toList() + " extra=" + extra.stream().sorted().limit(3).toList()));
+        }
+        return lines;
+    }
+
+    private static String timeCell(final String tag, final String layout, final int scale, final int hits, final String shape, final String variant) throws Exception {
+        final String q = "count(" + query(shape, collection(layout, scale, hits, variant)) + ")";
+        final String optimize = optimizer(variant);
+        final long[] times = new long[RUNS];
+        String count;
+        try {
+            count = run(optimize, q);
+            for (int i = 0; i < WARMUP; i++) {
+                run(optimize, q);
+            }
+            for (int i = 0; i < RUNS; i++) {
+                final long t0 = System.nanoTime();
+                run(optimize, q);
+                times[i] = System.nanoTime() - t0;
+            }
+        } catch (final Exception e) {
+            count = "ERROR " + String.valueOf(e.getMessage()).replace('\n', ' ');
+        }
+        Arrays.sort(times);
+        return tag + " " + layout + " " + scale + "x h" + hits + " " + shape + " " + variant + " count=" + count
+                + " median_ms=" + times[RUNS / 2] / 1_000_000.0 + " min_ms=" + times[0] / 1_000_000.0 + " max_ms=" + times[RUNS - 1] / 1_000_000.0
+                + " spread=" + (times[0] == 0 ? "n/a" : String.format(java.util.Locale.ROOT, "%.2f", (double) times[RUNS - 1] / times[0]));
+    }
+}
