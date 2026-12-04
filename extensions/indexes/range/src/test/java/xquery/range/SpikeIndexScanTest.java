@@ -69,6 +69,21 @@ public class SpikeIndexScanTest {
         SHAPES.put("S2", "collection($C)//div[.//p[. = 'y']]");
         SHAPES.put("S3", "collection($C)//item[@n > 1]");
         SHAPES.put("S4", "let $c := collection($C)//p return $c[. = 'y']");
+        // R1b (added 2026-12-04): S1 and S2 written so that the predicate runs per item (exists() is not a path, so the
+        // predicate does not take the set-wise route); a preview of decision 22's 2b on today's code
+        SHAPES.put("S1x", "collection($C)//*[exists(ft:query(.//t, 'hit'))]");
+        SHAPES.put("S2x", "collection($C)//div[exists(.//p[. = 'y'])]");
+    }
+
+    /** spike.shapes=S1x,S2x chooses the shapes of a run (default: S1 to S4). */
+    private static List<String> shapes() {
+        final String chosen = System.getProperty("spike.shapes", "S1,S2,S3,S4");
+        return Arrays.asList(chosen.split(","));
+    }
+
+    /** A per-item variant has the answer of the shape it rewrites. */
+    private static String base(final String shape) {
+        return shape.endsWith("x") ? shape.substring(0, shape.length() - 1) : shape;
     }
 
     /**
@@ -226,7 +241,8 @@ public class SpikeIndexScanTest {
         final List<String> out = new ArrayList<>();
         out.add("# mode=" + mode + " java=" + System.getProperty("java.version") + " maxHeap=" + Runtime.getRuntime().maxMemory() / (1024 * 1024) + "MB"
                 + " scales=" + Arrays.toString(scales) + " warmup=" + WARMUP + " runs=" + RUNS
-                + " only=" + System.getProperty("spike.only", "-") + " skip=" + System.getProperty("spike.skip", "-"));
+                + " only=" + System.getProperty("spike.only", "-") + " skip=" + System.getProperty("spike.skip", "-")
+                + " shapes=" + shapes());
         final Path file = Path.of("target/spike-" + mode + ".txt");
 
         for (final int scale : scales) {
@@ -256,7 +272,7 @@ public class SpikeIndexScanTest {
                     if (!inBlock(layout, scale, hits)) {
                         continue;
                     }
-                    for (final String shape : SHAPES.keySet()) {
+                    for (final String shape : shapes()) {
                         if (mode.equals("timing")) {
                             for (final String variant : VARIANTS) {
                                 if (skipped(layout, scale, hits, shape, variant)) {
@@ -298,11 +314,11 @@ public class SpikeIndexScanTest {
         final List<String> lines = new ArrayList<>();
         final Map<String, Set<String>> ids = new LinkedHashMap<>();
         final int items = (layout.equals("small") ? 4000 : 40000) * scale;
-        final Set<String> reference = constructed(shape, layout, items, hits);
-        final long expected = expected(shape, layout, items, hits);
+        final Set<String> reference = constructed(base(shape), layout, items, hits);
+        final long expected = expected(base(shape), layout, items, hits);
         String check = "query oracle not run at " + scale + "x";
         if (scale == 1) {
-            final Set<String> query = ids("enable=no", ORACLES.get(shape).replace("$C", "'" + collection(layout, scale, hits, "none-on") + "'"));
+            final Set<String> query = ids("enable=no", ORACLES.get(base(shape)).replace("$C", "'" + collection(layout, scale, hits, "none-on") + "'"));
             check = query.equals(reference) ? "query oracle SAME" : "query oracle DIFFERS (" + query.size() + ")";
         }
         lines.add("ORACLE " + layout + " " + scale + "x h" + hits + " " + shape + " count=" + reference.size() + " expected=" + expected
