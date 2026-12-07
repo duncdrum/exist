@@ -90,6 +90,10 @@ declare variable $ct:CONVERTER_CONF :=
                 <create qname="ctc">
                     <field name="ctcf" match="ctcf" type="xs:date" converter="org.exist.indexing.range.conversion.DateConverter"/>
                 </create>
+                <create qname="ctnf" type="xs:float" converter="org.exist.indexing.range.conversion.FloatTestConverter"/>
+                <create qname="ctnum">
+                    <field name="ctff" match="ctff" type="xs:float" converter="org.exist.indexing.range.conversion.FloatTestConverter"/>
+                </create>
             </range>
         </index>
     </collection>;
@@ -102,6 +106,8 @@ declare variable $ct:CONVERTER_XML :=
         <ctc id="c1"><ctcd>1918</ctcd><ctcf>1918</ctcf></ctc>
         <ctc id="c2"><ctcd>800-12-1</ctcd><ctcf>800-12-1</ctcf></ctc>
         <ctc id="c3"><ctcd>2000-01-01</ctcd><ctcf>2000-01-01</ctcf></ctc>
+        <ctnum id="m1"><ctnf>1.5</ctnf><ctff>1.5</ctff></ctnum>
+        <ctnum id="m2"><ctnf>2.5</ctnf><ctff>2.5</ctff></ctnum>
         <ctl id="l1"><cls>Foo</cls><clf>Foo</clf></ctl>
         <ctl id="l2"><cls>foo</cls><clf>foo</clf></ctl>
         <ctl id="l3"><cls>BAR</cls><clf>BAR</clf></ctl>
@@ -317,6 +323,29 @@ declare
     %test:assertXPath("empty($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])")
 function ct:converter-field-steps-aside-for-a-string-key() {
     collection("/db/ct-converter")//ctc[ctcf = "1918-01-01"]/@id/string()
+};
+
+(:
+ : A converter may write a float field of Lucene; the key is asked for as a float.
+ :)
+
+declare %test:assertEquals("m1") function ct:converter-float-key-finds-the-value() {
+    collection("/db/ct-converter")//ctnum[ctnf = xs:float("1.5")]/@id/string()
+};
+
+declare %test:assertEquals("m2") function ct:converter-float-key-finds-the-values-above() {
+    collection("/db/ct-converter")//ctnum[ctnf > xs:float("1.5")]/@id/string()
+};
+
+declare %test:assertEquals("m1") function ct:converter-float-field-key-finds-the-value() {
+    collection("/db/ct-converter")//ctnum[ctff = xs:float("1.5")]/@id/string()
+};
+
+declare
+    %test:stats
+    %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])")
+function ct:converter-answers-a-float-key() {
+    collection("/db/ct-converter")//ctnum[ctnf = xs:float("1.5")]/@id/string()
 };
 
 (:
