@@ -109,7 +109,6 @@ function mhlt:element-match-highlight-none() {
  : [lucene FT] element match, match-highlighting=attributes.
  :)
 declare
-    %test:pending("previously ignored; match-highlighting=attributes")
     %test:assertTrue
 function mhlt:element-match-highlight-attributes() {
     let $result := doc($mhlt:COLLECTION || "/test.xml")//el[ft:query(., 'tree')]/util:expand(., 'highlight-matches=attributes')
