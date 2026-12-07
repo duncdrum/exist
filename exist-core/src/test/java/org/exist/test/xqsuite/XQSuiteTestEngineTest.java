@@ -86,6 +86,19 @@ class XQSuiteTestEngineTest {
     static class StaleKnownFailure {
     }
 
+    @XQSuite(value = FIXTURES + "statistics-test.xqm", fixture = true)
+    static class Statistics {
+    }
+
+    @XQSuite(value = FIXTURES + "statistics-test.xqm", properties = "xquery.enable-query-rewriting=no", fixture = true)
+    static class StatisticsWithoutOptimizer {
+    }
+
+    @XQSuite(value = FIXTURES + "statistics-test.xqm", properties = "xquery.enable-query-rewriting=no",
+            knownFailures = FIXTURES + "known-failures-statistics.lst", fixture = true)
+    static class ListedStatisticsWithoutOptimizer {
+    }
+
     @XQSuite(value = FIXTURES + "single-test.xqm", properties = "no-separator", fixture = true)
     static class MalformedProperty {
     }
@@ -249,6 +262,27 @@ class XQSuiteTestEngineTest {
         assertEquals(1, failedSuites.size());
         final String message = failedSuites.get(0).getRequiredPayload(TestExecutionResult.class).getThrowable().orElseThrow().getMessage();
         assertTrue(message.endsWith(System.lineSeparator() + "single-test.xqm: f1"), message);
+    }
+
+    @SuppressWarnings("PMD.JUnitTestsShouldIncludeAssert") // assertion is delegated to assertStatistics, which asserts internally
+    @Test
+    void statisticsTestIsCheckedWithTheOptimizer() {
+        run(Statistics.class).testEvents().assertStatistics(stats -> stats.started(3).succeeded(2).failed(1).aborted(0));
+    }
+
+    @Test
+    void statisticsTestIsLeftOutWithoutTheOptimizer() {
+        final EngineExecutionResults results = run(StatisticsWithoutOptimizer.class);
+        results.testEvents().assertStatistics(stats -> stats.started(3).succeeded(1).aborted(2).failed(0));
+        final String message = results.testEvents().aborted().list().get(0).getRequiredPayload(TestExecutionResult.class)
+                .getThrowable().orElseThrow().getMessage();
+        assertTrue(message.contains("needs the optimizer"), message);
+    }
+
+    @SuppressWarnings("PMD.JUnitTestsShouldIncludeAssert") // assertion is delegated to assertStatistics, which asserts internally
+    @Test
+    void listedStatisticsTestLeftOutIsNotStale() {
+        run(ListedStatisticsWithoutOptimizer.class).containerEvents().assertStatistics(stats -> stats.failed(0));
     }
 
     @Test
