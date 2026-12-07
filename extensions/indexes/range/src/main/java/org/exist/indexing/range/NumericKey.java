@@ -42,14 +42,10 @@ import java.util.List;
  * A key as the range index holds a number, a date or a time: a Lucene point of one of four kinds, whatever the XQuery
  * type of the value was. The kind decides which queries ask for it, so the queries are written once for the four kinds
  * and not once for each XQuery type.
+ *
+ * @param value the number as the point holds it: a Long, Integer, Double or Float
  */
-final class NumericKey {
-
-    private final Number value;
-
-    private NumericKey(final Number value) {
-        this.value = value;
-    }
+record NumericKey(Number value) implements Comparable<NumericKey> {
 
     /**
      * The point that the index holds for an XQuery value.
@@ -184,12 +180,17 @@ final class NumericKey {
     }
 
     /**
-     * Orders two keys of one kind that are not NaN.
+     * Orders keys of one kind by value, as their equality tells them apart (-0.0 below 0.0, NaN last), and keys of
+     * different kinds by kind.
      *
-     * @param other a key of the same kind
+     * @param other another key
      * @return a negative number, zero or a positive number as this key is below, equal to or above the other
      */
-    int compareTo(final NumericKey other) {
+    @Override
+    public int compareTo(final NumericKey other) {
+        if (!sameKind(other)) {
+            return value.getClass().getName().compareTo(other.value.getClass().getName());
+        }
         return switch (value) {
             case final Long l -> Long.compare(l, other.value.longValue());
             case final Integer i -> Integer.compare(i, other.value.intValue());
