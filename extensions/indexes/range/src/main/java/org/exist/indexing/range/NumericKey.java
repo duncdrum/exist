@@ -22,10 +22,12 @@
 package org.exist.indexing.range;
 
 import org.apache.lucene.document.DoubleField;
+import org.apache.lucene.document.Field;
 import org.apache.lucene.document.FloatField;
 import org.apache.lucene.document.IntField;
 import org.apache.lucene.document.LongField;
 import org.apache.lucene.search.Query;
+import org.apache.lucene.util.NumericUtils;
 import org.exist.xquery.XPathException;
 import org.exist.xquery.value.AtomicValue;
 import org.exist.xquery.value.DateValue;
@@ -69,7 +71,26 @@ final class NumericKey {
     }
 
     /**
-     * The point that a converter made of a key: the value of the Lucene field it returned.
+     * The point that a converter made of a key: the value of the Lucene field it returned. A float or a double field
+     * gives its value as the number that it sorts by, so the field says which kind it is.
+     *
+     * @param converted the field
+     * @return the point, or null if the field holds no number
+     */
+    static @Nullable NumericKey of(final Field converted) {
+        final Number number = converted.numericValue();
+        if (number == null) {
+            return null;
+        }
+        return switch (converted) {
+            case final FloatField ignored -> new NumericKey(NumericUtils.sortableIntToFloat(number.intValue()));
+            case final DoubleField ignored -> new NumericKey(NumericUtils.sortableLongToDouble(number.longValue()));
+            default -> of(number);
+        };
+    }
+
+    /**
+     * The point of a number as a field or point of Lucene holds it.
      *
      * @param numericValue the value of the field, one of the four kinds
      * @return the point, or null if the field holds no number

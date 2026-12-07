@@ -173,7 +173,7 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         if (converted == null) {
             return new IndexedKey.Absent();
         }
-        final NumericKey point = NumericKey.of(converted.numericValue());
+        final NumericKey point = NumericKey.of(converted);
         if (point != null) {
             return new IndexedKey.Point(point);
         }
