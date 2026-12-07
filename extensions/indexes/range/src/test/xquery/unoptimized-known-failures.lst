@@ -165,3 +165,13 @@ many-keys.xqm: field-join-uses-the-index
 many-keys.xqm: not-equal-uses-the-index
 many-keys.xqm: less-than-uses-the-index
 many-keys.xqm: many-patterns-use-the-index
+
+# Pre-selection itself
+path-shapes.xqm: fast--comparison
+path-shapes.xqm: fast--comparison-child
+path-shapes.xqm: fast--range-eq
+path-shapes.xqm: fast--comparison-on-a-field
+path-shapes.xqm: fast--anchored-matches-of-self
+path-shapes.xqm: fast--anchored-matches-of-a-child
+path-shapes.xqm: fast--anchored-matches-of-an-attribute
+path-shapes.xqm: fast--anchored-matches-ignoring-case
