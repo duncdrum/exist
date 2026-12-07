@@ -21,6 +21,7 @@
  */
 package org.exist.xquery.modules.range;
 
+import org.exist.util.XMLString;
 import org.exist.Namespaces;
 import org.exist.collections.Collection;
 import org.exist.dom.QName;
@@ -286,24 +287,49 @@ public class OptimizeFieldPragma extends AbstractPragma {
     }
 
     /**
-     * The field of a configuration that matches a predicate's path and can answer its comparison. A field compares in
-     * the collation of its configuration (one analyzer serves them all), by codepoint if it has none, or
-     * case-insensitively with {@code case="no"}, and through the configuration's filters if it has any; a comparison
-     * naming another collation is left to a lookup, which evaluates it as written.
+     * The field of a configuration that matches a predicate's path and can answer its comparison. Of several that
+     * match, one that compares the text as the comparison does without an index comes first, then one whose
+     * configuration changes the comparison ({@code case="no"}, whitespace treatment, a converter); within each, the
+     * order of the configuration decides.
      *
      * @param config the configuration matching the context path
      * @param path the predicate's path
      * @param expression the predicate's expression
      * @param contextSequence the context, to evaluate a collation argument against
      * @return the name of the field to query, the field of its raw text for a string key on a typed field (plan decision
-     *     32), or null if no field matches or the matching one cannot answer
+     *     32), or null if no field matches or none of those that match can answer
      */
     private @Nullable String answeringField(final ComplexRangeIndexConfigElement config,
             final NodePath path, final Expression expression, final Sequence contextSequence) {
-        final RangeIndexConfigField field = config.getField(path);
-        if (field == null) {
-            return null;
+        final List<RangeIndexConfigField> matching = new ArrayList<>(config.getFields(path));
+        // stable: fields that compare alike keep the order of the configuration
+        matching.sort(Comparator.comparing(OptimizeFieldPragma::changesComparison));
+        for (final RangeIndexConfigField field : matching) {
+            final String name = queriedName(config, field, expression, contextSequence);
+            if (name != null) {
+                return name;
+            }
         }
+        return null;
+    }
+
+    /**
+     * Whether the field compares something other than the text of a node, as it is or as XPath casts it to the type of
+     * the field.
+     */
+    private static boolean changesComparison(final RangeIndexConfigField field) {
+        return field.getTypeConverter() != null || Type.subTypeOf(field.getType(), Type.STRING)
+                && (!field.isCaseSensitive() || field.whitespaceTreatment() != XMLString.SUPPRESS_NONE);
+    }
+
+    /**
+     * What to query for a field that matches, or null if it cannot answer the comparison. A field compares in the
+     * collation of its configuration (one analyzer serves them all), by codepoint if it has none, or case-insensitively
+     * with {@code case="no"}, and through the configuration's filters if it has any; a comparison naming another
+     * collation is left to a lookup, which evaluates it as written.
+     */
+    private @Nullable String queriedName(final ComplexRangeIndexConfigElement config,
+            final RangeIndexConfigField field, final Expression expression, final Sequence contextSequence) {
         if (!keyTypeAgrees(field, expression, contextSequence)) {
             if (textAnswers(config, field, expression, contextSequence)) {
                 return LuceneFieldNames.rawTextField(field.getName());
