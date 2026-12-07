@@ -53,3 +53,5 @@ types.xql: starts-with-ignore-case
 types.xql: string-contains-ignore-case
 types.xql: string-equals-2-ignore-case
 types.xql: string-equals-ignore-case
+typed-values.xqm: field-case-insensitive-boolean-does-not-read-upper-case
+typed-values.xqm: range-case-insensitive-boolean-does-not-read-upper-case
