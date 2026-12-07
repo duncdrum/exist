@@ -304,12 +304,15 @@ public class OptimizeFieldPragma extends AbstractPragma {
         final List<RangeIndexConfigField> matching = new ArrayList<>(config.getFields(path));
         // stable: fields that compare alike keep the order of the configuration
         matching.sort(Comparator.comparing(OptimizeFieldPragma::changesComparison));
+        // a field passed over is only worth reporting if no other answers
+        final List<Runnable> declined = new ArrayList<>();
         for (final RangeIndexConfigField field : matching) {
-            final String name = queriedName(config, field, expression, contextSequence);
+            final String name = queriedName(config, field, expression, contextSequence, declined);
             if (name != null) {
                 return name;
             }
         }
+        declined.forEach(Runnable::run);
         return null;
     }
 
@@ -329,12 +332,13 @@ public class OptimizeFieldPragma extends AbstractPragma {
      * collation is left to a lookup, which evaluates it as written.
      */
     private @Nullable String queriedName(final ComplexRangeIndexConfigElement config,
-            final RangeIndexConfigField field, final Expression expression, final Sequence contextSequence) {
+            final RangeIndexConfigField field, final Expression expression, final Sequence contextSequence,
+            final List<Runnable> declined) {
         if (!keyTypeAgrees(field, expression, contextSequence)) {
             if (textAnswers(config, field, expression, contextSequence)) {
                 return LuceneFieldNames.rawTextField(field.getName());
             }
-            IndexKeyTyping.reportDeclined(expression, "Range index field " + field.getName());
+            declined.add(() -> IndexKeyTyping.reportDeclined(expression, "Range index field " + field.getName()));
             return null;
         }
         final GeneralComparison comparison = IndexCollation.namingCollation(expression);
@@ -342,7 +346,7 @@ public class OptimizeFieldPragma extends AbstractPragma {
                 field.isCaseSensitive(), config.hasFilters(), RangeQueryRewriter.getOperator(expression))) {
             return field.getName();
         }
-        IndexCollation.reportDeclined(expression, "Range index field " + field.getName());
+        declined.add(() -> IndexCollation.reportDeclined(expression, "Range index field " + field.getName()));
         return null;
     }
 
