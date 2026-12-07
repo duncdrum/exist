@@ -350,7 +350,7 @@ function pctx:query-qname-indirect-child-paren-attr() {
     let $a := collection($pctx:COLLECTION)//test/qname/(@att.qname) return $a[ft:query(., 'test')]/string()
 };
 declare
-    %test:pending("previously ignored")
+    %test:pending("#7126: // before a parenthesised attribute step finds nothing")
     %test:assertEquals("test")
 function pctx:query-qname-direct-desc-paren-attr() {
     collection($pctx:COLLECTION)//test/qname//(@att.qname)[ft:query(., 'test')]/string()
