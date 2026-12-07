@@ -36,6 +36,8 @@ import org.apache.lucene.search.WildcardQuery;
 import org.apache.lucene.util.BytesRef;
 import org.apache.lucene.util.automaton.ByteRunAutomaton;
 
+import org.exist.indexing.lucene.LuceneFieldNames;
+
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -71,7 +73,7 @@ sealed interface IndexedKey {
         public Query query(final String field, final RangeIndex.Operator operator) {
             return switch (operator) {
                 case EQ -> point.exact(field);
-                case NE -> not(new FieldExistsQuery(field), point.exact(field));
+                case NE -> not(new FieldExistsQuery(point.luceneField(field)), point.exact(field));
                 default -> point.range(field, operator);
             };
         }
@@ -111,7 +113,7 @@ sealed interface IndexedKey {
     record Absent() implements IndexedKey {
         @Override
         public Query query(final String field, final RangeIndex.Operator operator) {
-            return operator == RangeIndex.Operator.NE ? new FieldExistsQuery(field) : new MatchNoDocsQuery();
+            return operator == RangeIndex.Operator.NE ? anyValueOf(field) : new MatchNoDocsQuery();
         }
     }
 
@@ -125,6 +127,15 @@ sealed interface IndexedKey {
         public Query query(final String field, final RangeIndex.Operator operator) {
             return built;
         }
+    }
+
+    /** Every node with a value of the name, whatever the kind of its content. */
+    private static Query anyValueOf(final String name) {
+        final BooleanQuery.Builder builder = new BooleanQuery.Builder();
+        for (final String field : LuceneFieldNames.fieldNames(name)) {
+            builder.add(new FieldExistsQuery(field), BooleanClause.Occur.SHOULD);
+        }
+        return builder.build();
     }
 
     /**
@@ -270,7 +281,11 @@ sealed interface IndexedKey {
         final IndexedKey first = keys.getFirst();
         for (final IndexedKey key : keys) {
             if (!sameValue(first, key)) {
-                return first instanceof TermKey ? anyTermOf(field) : new FieldExistsQuery(field);
+                return switch (first) {
+                    case final TermKey ignored -> anyTermOf(field);
+                    case final Point p -> new FieldExistsQuery(p.point().luceneField(field));
+                    default -> anyValueOf(field);
+                };
             }
         }
         return first.query(field, RangeIndex.Operator.NE);
