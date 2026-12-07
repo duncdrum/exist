@@ -23,10 +23,16 @@ package org.exist.xquery;
 
 import org.exist.xquery.IndexKeyTyping.Kind;
 import org.exist.xquery.value.Type;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.Arrays;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * The rule by which a typed index may answer a comparison: it compares the stored text as the type the comparison
@@ -34,104 +40,81 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class IndexKeyTypingTest {
 
-    private static boolean answers(final Kind kind, final int indexType, final int... keyTypes) {
-        return IndexKeyTyping.answers(kind, indexType, keyTypes);
+    @ParameterizedTest(name = "{0}: {1} on {2} index, keys {3}")
+    @MethodSource("cases")
+    void answers(final String rule, final Kind kind, final int indexType, final int[] keyTypes, final boolean expected) {
+        assertEquals(expected, IndexKeyTyping.answers(kind, indexType, keyTypes));
     }
 
-    @Test
-    void indexWithoutTypeConvertsNoKey() {
-        assertTrue(answers(Kind.VALUE, Type.ITEM, Type.DATE_TIME));
-        assertTrue(answers(Kind.GENERAL, Type.ITEM, Type.INTEGER));
-        assertTrue(answers(Kind.TRUNCATION, Type.ITEM));
+    private static Stream<Arguments> cases() {
+        return Stream.of(
+                answered("index without type converts no key", Kind.VALUE, Type.ITEM, Type.DATE_TIME),
+                answered("index without type converts no key", Kind.GENERAL, Type.ITEM, Type.INTEGER),
+                answered("index without type converts no key", Kind.TRUNCATION, Type.ITEM),
+                answered("value comparison compares text as string", Kind.VALUE, Type.STRING, Type.STRING),
+                answered("value comparison compares text as string", Kind.VALUE, Type.STRING, Type.UNTYPED_ATOMIC),
+                answered("value comparison compares text as string", Kind.VALUE, Type.STRING, Type.ANY_URI),
+                answered("value comparison compares text as string", Kind.VALUE, Type.STRING, Type.NORMALIZED_STRING),
+                answered("value comparison compares text as string (no key, nothing to find)", Kind.VALUE, Type.STRING),
+                declined("value comparison with typed key is a type error", Kind.VALUE, Type.DATE_TIME, Type.DATE_TIME),
+                declined("value comparison with typed key is a type error", Kind.VALUE, Type.INTEGER, Type.INTEGER),
+                declined("value comparison with typed key is a type error", Kind.VALUE, Type.DOUBLE, Type.DOUBLE),
+                declined("value comparison with typed key is a type error", Kind.VALUE, Type.STRING, Type.INTEGER),
+                declined("value comparison with typed key is a type error", Kind.VALUE, Type.STRING, Type.DATE_TIME),
+                declined("value comparison with string key on typed index compares strings", Kind.VALUE, Type.DATE_TIME, Type.STRING),
+                declined("value comparison with string key on typed index compares strings", Kind.VALUE, Type.INTEGER, Type.STRING),
+                declined("value comparison with string key on typed index compares strings", Kind.VALUE, Type.INTEGER, Type.UNTYPED_ATOMIC),
+                declined("value comparison takes one item", Kind.VALUE, Type.STRING, Type.STRING, Type.STRING),
+                declined("value comparison takes one item", Kind.VALUE, Type.STRING, Type.STRING, Type.UNTYPED_ATOMIC),
+                answered("general comparison with key of the index type", Kind.GENERAL, Type.STRING, Type.STRING),
+                answered("general comparison with key of the index type", Kind.GENERAL, Type.STRING, Type.UNTYPED_ATOMIC),
+                answered("general comparison with key of the index type", Kind.GENERAL, Type.DATE_TIME, Type.DATE_TIME),
+                answered("general comparison with key of the index type", Kind.GENERAL, Type.DATE, Type.DATE),
+                answered("general comparison with key of the index type", Kind.GENERAL, Type.TIME, Type.TIME),
+                answered("general comparison with key of the index type", Kind.GENERAL, Type.BOOLEAN, Type.BOOLEAN),
+                answered("general comparison with key of the index type (a subtype of the index type)", Kind.GENERAL, Type.DATE_TIME, Type.DATE_TIME_STAMP),
+                answered("general comparison with key of the index type (a general comparison takes a sequence)", Kind.GENERAL, Type.STRING, Type.STRING, Type.STRING),
+                declined("general comparison with string key on typed index compares strings", Kind.GENERAL, Type.DATE_TIME, Type.STRING),
+                declined("general comparison with string key on typed index compares strings", Kind.GENERAL, Type.INTEGER, Type.STRING),
+                declined("general comparison with string key on typed index compares strings", Kind.GENERAL, Type.DATE, Type.UNTYPED_ATOMIC),
+                declined("general comparison with string key on typed index compares strings", Kind.GENERAL, Type.DOUBLE, Type.ANY_URI),
+                declined("general comparison with typed key of another type", Kind.GENERAL, Type.DATE_TIME, Type.DATE),
+                declined("general comparison with typed key of another type", Kind.GENERAL, Type.DATE, Type.DATE_TIME),
+                declined("general comparison with typed key of another type", Kind.GENERAL, Type.STRING, Type.DATE_TIME),
+                declined("general comparison with typed key of another type", Kind.GENERAL, Type.STRING, Type.INTEGER),
+                declined("general comparison with typed key of another type", Kind.GENERAL, Type.BOOLEAN, Type.INTEGER),
+                answered("general comparison with numeric key needs an index it promotes to", Kind.GENERAL, Type.INTEGER, Type.INTEGER),
+                answered("general comparison with numeric key needs an index it promotes to (a derived integer type)", Kind.GENERAL, Type.INTEGER, Type.INT),
+                answered("general comparison with numeric key needs an index it promotes to", Kind.GENERAL, Type.DECIMAL, Type.INTEGER),
+                answered("general comparison with numeric key needs an index it promotes to", Kind.GENERAL, Type.DOUBLE, Type.INTEGER),
+                answered("general comparison with numeric key needs an index it promotes to", Kind.GENERAL, Type.DOUBLE, Type.DECIMAL),
+                answered("general comparison with numeric key needs an index it promotes to", Kind.GENERAL, Type.DOUBLE, Type.FLOAT),
+                answered("general comparison with numeric key needs an index it promotes to", Kind.GENERAL, Type.DOUBLE, Type.DOUBLE),
+                declined("general comparison with numeric key needs an index it promotes to (2.5 would be cut to 2)", Kind.GENERAL, Type.INTEGER, Type.DECIMAL),
+                declined("general comparison with numeric key needs an index it promotes to", Kind.GENERAL, Type.INTEGER, Type.DOUBLE),
+                declined("general comparison with numeric key needs an index it promotes to", Kind.GENERAL, Type.DECIMAL, Type.DOUBLE),
+                declined("general comparison with numeric key needs an index it promotes to (the double would be rounded)", Kind.GENERAL, Type.FLOAT, Type.DOUBLE),
+                answered("general comparison with several keys needs every key to agree", Kind.GENERAL, Type.DOUBLE, Type.INTEGER, Type.DOUBLE),
+                declined("general comparison with several keys needs every key to agree", Kind.GENERAL, Type.INTEGER, Type.INTEGER, Type.DOUBLE),
+                declined("general comparison with several keys needs every key to agree", Kind.GENERAL, Type.STRING, Type.STRING, Type.INTEGER),
+                answered("truncation compares text as string", Kind.TRUNCATION, Type.STRING, Type.STRING),
+                answered("truncation compares text as string", Kind.TRUNCATION, Type.NORMALIZED_STRING, Type.STRING),
+                declined("truncation compares text as string", Kind.TRUNCATION, Type.DATE_TIME, Type.STRING),
+                declined("truncation compares text as string", Kind.TRUNCATION, Type.INTEGER, Type.STRING)
+        );
     }
 
-    @Test
-    void valueComparisonComparesTextAsString() {
-        assertTrue(answers(Kind.VALUE, Type.STRING, Type.STRING));
-        assertTrue(answers(Kind.VALUE, Type.STRING, Type.UNTYPED_ATOMIC));
-        assertTrue(answers(Kind.VALUE, Type.STRING, Type.ANY_URI));
-        assertTrue(answers(Kind.VALUE, Type.STRING, Type.NORMALIZED_STRING));
-        assertTrue(answers(Kind.VALUE, Type.STRING), "no key, nothing to find");
+    private static Arguments answered(final String rule, final Kind kind, final int indexType, final int... keyTypes) {
+        return arguments(rule, kind, indexType, keyTypes, true);
     }
 
-    @Test
-    void valueComparisonWithTypedKeyIsATypeError() {
-        assertFalse(answers(Kind.VALUE, Type.DATE_TIME, Type.DATE_TIME));
-        assertFalse(answers(Kind.VALUE, Type.INTEGER, Type.INTEGER));
-        assertFalse(answers(Kind.VALUE, Type.DOUBLE, Type.DOUBLE));
-        assertFalse(answers(Kind.VALUE, Type.STRING, Type.INTEGER));
-        assertFalse(answers(Kind.VALUE, Type.STRING, Type.DATE_TIME));
+    private static Arguments declined(final String rule, final Kind kind, final int indexType, final int... keyTypes) {
+        return arguments(rule, kind, indexType, keyTypes, false);
     }
 
-    @Test
-    void valueComparisonWithStringKeyOnTypedIndexComparesStrings() {
-        assertFalse(answers(Kind.VALUE, Type.DATE_TIME, Type.STRING));
-        assertFalse(answers(Kind.VALUE, Type.INTEGER, Type.STRING));
-        assertFalse(answers(Kind.VALUE, Type.INTEGER, Type.UNTYPED_ATOMIC));
-    }
-
-    @Test
-    void valueComparisonTakesOneItem() {
-        assertFalse(answers(Kind.VALUE, Type.STRING, Type.STRING, Type.STRING));
-        assertFalse(answers(Kind.VALUE, Type.STRING, Type.STRING, Type.UNTYPED_ATOMIC));
-    }
-
-    @Test
-    void generalComparisonWithKeyOfTheIndexType() {
-        assertTrue(answers(Kind.GENERAL, Type.STRING, Type.STRING));
-        assertTrue(answers(Kind.GENERAL, Type.STRING, Type.UNTYPED_ATOMIC));
-        assertTrue(answers(Kind.GENERAL, Type.DATE_TIME, Type.DATE_TIME));
-        assertTrue(answers(Kind.GENERAL, Type.DATE, Type.DATE));
-        assertTrue(answers(Kind.GENERAL, Type.TIME, Type.TIME));
-        assertTrue(answers(Kind.GENERAL, Type.BOOLEAN, Type.BOOLEAN));
-        assertTrue(answers(Kind.GENERAL, Type.DATE_TIME, Type.DATE_TIME_STAMP), "a subtype of the index type");
-        assertTrue(answers(Kind.GENERAL, Type.STRING, Type.STRING, Type.STRING), "a general comparison takes a sequence");
-    }
-
-    @Test
-    void generalComparisonWithStringKeyOnTypedIndexComparesStrings() {
-        assertFalse(answers(Kind.GENERAL, Type.DATE_TIME, Type.STRING));
-        assertFalse(answers(Kind.GENERAL, Type.INTEGER, Type.STRING));
-        assertFalse(answers(Kind.GENERAL, Type.DATE, Type.UNTYPED_ATOMIC));
-        assertFalse(answers(Kind.GENERAL, Type.DOUBLE, Type.ANY_URI));
-    }
-
-    @Test
-    void generalComparisonWithTypedKeyOfAnotherType() {
-        assertFalse(answers(Kind.GENERAL, Type.DATE_TIME, Type.DATE));
-        assertFalse(answers(Kind.GENERAL, Type.DATE, Type.DATE_TIME));
-        assertFalse(answers(Kind.GENERAL, Type.STRING, Type.DATE_TIME));
-        assertFalse(answers(Kind.GENERAL, Type.STRING, Type.INTEGER));
-        assertFalse(answers(Kind.GENERAL, Type.BOOLEAN, Type.INTEGER));
-    }
-
-    @Test
-    void generalComparisonWithNumericKeyNeedsAnIndexItPromotesTo() {
-        assertTrue(answers(Kind.GENERAL, Type.INTEGER, Type.INTEGER));
-        assertTrue(answers(Kind.GENERAL, Type.INTEGER, Type.INT), "a derived integer type");
-        assertTrue(answers(Kind.GENERAL, Type.DECIMAL, Type.INTEGER));
-        assertTrue(answers(Kind.GENERAL, Type.DOUBLE, Type.INTEGER));
-        assertTrue(answers(Kind.GENERAL, Type.DOUBLE, Type.DECIMAL));
-        assertTrue(answers(Kind.GENERAL, Type.DOUBLE, Type.FLOAT));
-        assertTrue(answers(Kind.GENERAL, Type.DOUBLE, Type.DOUBLE));
-        assertFalse(answers(Kind.GENERAL, Type.INTEGER, Type.DECIMAL), "2.5 would be cut to 2");
-        assertFalse(answers(Kind.GENERAL, Type.INTEGER, Type.DOUBLE));
-        assertFalse(answers(Kind.GENERAL, Type.DECIMAL, Type.DOUBLE));
-        assertFalse(answers(Kind.GENERAL, Type.FLOAT, Type.DOUBLE), "the double would be rounded");
-    }
-
-    @Test
-    void generalComparisonWithSeveralKeysNeedsEveryKeyToAgree() {
-        assertTrue(answers(Kind.GENERAL, Type.DOUBLE, Type.INTEGER, Type.DOUBLE));
-        assertFalse(answers(Kind.GENERAL, Type.INTEGER, Type.INTEGER, Type.DOUBLE));
-        assertFalse(answers(Kind.GENERAL, Type.STRING, Type.STRING, Type.INTEGER));
-    }
-
-    @Test
-    void truncationComparesTextAsString() {
-        assertTrue(answers(Kind.TRUNCATION, Type.STRING, Type.STRING));
-        assertTrue(answers(Kind.TRUNCATION, Type.NORMALIZED_STRING, Type.STRING));
-        assertFalse(answers(Kind.TRUNCATION, Type.DATE_TIME, Type.STRING));
-        assertFalse(answers(Kind.TRUNCATION, Type.INTEGER, Type.STRING));
+    private static Arguments arguments(final String rule, final Kind kind, final int indexType, final int[] keyTypes,
+            final boolean expected) {
+        final String keys = Arrays.stream(keyTypes).mapToObj(Type::getTypeName).collect(Collectors.joining(", ", "(", ")"));
+        return Arguments.of(rule, kind, Named.of(Type.getTypeName(indexType), indexType), Named.of(keys, keyTypes), expected);
     }
 }
