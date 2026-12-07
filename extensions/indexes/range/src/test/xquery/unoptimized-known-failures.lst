@@ -52,6 +52,9 @@ conditions.xql: optimize-matches-no-case
 conditions.xql: optimize-ne
 conditions.xql: optimize-starts-with
 conditions.xql: use-config-without-condition-optimize
+field-overlap.xqm: a-date-key-uses-a-field
+field-overlap.xqm: a-string-key-uses-a-field
+field-overlap.xqm: equals-uses-a-field
 fields.xql: field-div-eq-optimize
 fields.xql: field-head-ends-with-optimize
 fields.xql: field-l-eq-optimize
@@ -158,6 +161,7 @@ types.xql: string-contains-optimized
 # By design: the index's configuration defines the comparison (case="no", collations, filters such as lowercasing
 # and folding, converters such as date normalization), so with the index the answer differs from plain XPath's;
 # these stay
+field-overlap.xqm: a-lone-case-insensitive-field-answers-as-configured
 collation-filter.xqm: filter-field-without-collation
 collation-filter.xqm: filter-without-collation
 collation.xqm: eq-without-collation-collated-range
