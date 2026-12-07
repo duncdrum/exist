@@ -201,6 +201,10 @@ typed-values.xqm: boolean-field-uses-the-index
 typed-values.xqm: boolean-range-uses-the-index
 typed-values.xqm: byte-field-uses-the-index
 typed-values.xqm: byte-range-uses-the-index
+typed-values.xqm: casedatetime-field-uses-the-index
+typed-values.xqm: casedatetime-range-uses-the-index
+typed-values.xqm: casedouble-field-uses-the-index
+typed-values.xqm: casedouble-range-uses-the-index
 typed-values.xqm: datetime-field-uses-the-index
 typed-values.xqm: datetime-range-uses-the-index
 typed-values.xqm: decimal-field-uses-the-index
@@ -245,6 +249,17 @@ typed-values.xqm: unsignedbyte-field-uses-the-index
 typed-values.xqm: unsignedbyte-range-uses-the-index
 typed-values.xqm: unsignedint-field-uses-the-index
 typed-values.xqm: unsignedint-range-uses-the-index
+# eXist without an index finds -0 other than 0, and raises an error for "TRUE"; the index skips it
+typed-values.xqm: field-case-insensitive-boolean-does-not-read-upper-case
+typed-values.xqm: field-double-minus-zero-equals-zero
+typed-values.xqm: field-double-nothing-is-below-zero
+typed-values.xqm: field-integer-minus-zero-equals-zero
+typed-values.xqm: field-integer-minus-zero-is-not-below-zero
+typed-values.xqm: range-case-insensitive-boolean-does-not-read-upper-case
+typed-values.xqm: range-double-minus-zero-equals-zero
+typed-values.xqm: range-double-nothing-is-below-zero
+typed-values.xqm: range-integer-minus-zero-equals-zero
+typed-values.xqm: range-integer-minus-zero-is-not-below-zero
 
 # Pre-selection itself
 path-shapes.xqm: fast--comparison
