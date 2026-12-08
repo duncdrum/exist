@@ -71,21 +71,21 @@ rpc empty retrieveFirstChunk => ERROR XmlRpcException: Failed to invoke method r
 rpc empty retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="0"/>
 rpc empty retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="0"/>, offset=0}
 rpc map compile => {}
-rpc map query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="map(*)"></exist:value>\n</exist:result>
-rpc map queryP => {results=[]}
-rpc map queryPT => {results=[{type=map(*), value=}]}
-rpc map retrieve => 
-rpc map retrieveFirstChunk => {data=, offset=0}
-rpc map retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><exist:value type="map(*)">map {"k": 1}</exist:value></exist:result>
-rpc map retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">map {"k": 1}</exist:result>, offset=0}
+rpc map query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="map(*)">map{"k":1}</exist:value>\n</exist:result>
+rpc map queryP => {results=[map{"k":1}]}
+rpc map queryPT => {results=[{type=map(*), value=map{"k":1}}]}
+rpc map retrieve => map{"k":1}
+rpc map retrieveFirstChunk => {data=map{"k":1}, offset=0}
+rpc map retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><exist:value type="map(*)">map{"k":1}</exist:value></exist:result>
+rpc map retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">map{"k":1}</exist:result>, offset=0}
 rpc array compile => {}
-rpc array query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="array(*)"></exist:value>\n</exist:result>
-rpc array queryP => {results=[]}
-rpc array queryPT => {results=[{type=array(*), value=}]}
-rpc array retrieve => 
-rpc array retrieveFirstChunk => {data=, offset=0}
-rpc array retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><exist:value type="array(*)">[ 1, 2 ]</exist:value></exist:result>
-rpc array retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">[ 1, 2 ]</exist:result>, offset=0}
+rpc array query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="array(*)">[1,2]</exist:value>\n</exist:result>
+rpc array queryP => {results=[[1,2]]}
+rpc array queryPT => {results=[{type=array(*), value=[1,2]}]}
+rpc array retrieve => [1,2]
+rpc array retrieveFirstChunk => {data=[1,2], offset=0}
+rpc array retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><exist:value type="array(*)">[1,2]</exist:value></exist:result>
+rpc array retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">[1,2]</exist:result>, offset=0}
 rpc option-text compile => {}
 rpc option-text query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<a>t</a>\n</exist:result>
 rpc option-text queryP => {results=[[temp_xquery/N, 1]]}
@@ -142,15 +142,15 @@ embedded mixed stream => s
 embedded mixed members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="3">s<e/>2</exist:result>
 embedded empty size => 0
 embedded map size => 1
-embedded map content => 
-embedded map sax => 
-embedded map stream => 
-embedded map members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">map {"k": 1}</exist:result>
+embedded map content => map{\n    "k": 1\n}
+embedded map sax => map{\n    "k": 1\n}
+embedded map stream => map{\n    "k": 1\n}
+embedded map members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">map{\n    "k": 1\n}</exist:result>
 embedded array size => 1
-embedded array content => 
-embedded array sax => 
-embedded array stream => 
-embedded array members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">[ 1, 2 ]</exist:result>
+embedded array content => [1,2]
+embedded array sax => [1,2]
+embedded array stream => [1,2]
+embedded array members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">[1,2]</exist:result>
 embedded option-text size => 1
 embedded option-text content => t
 embedded option-text sax => <a>t</a>
@@ -200,15 +200,15 @@ remote mixed stream => s
 remote mixed members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="3">s<e/>2</exist:result>
 remote empty size => 0
 remote map size => 1
-remote map content => 
-remote map sax => ERROR XMLDBException: Premature end of file.
-remote map stream => 
-remote map members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">map {"k": 1}</exist:result>
+remote map content => map{"k":1}
+remote map sax => ERROR XMLDBException: Content is not allowed in prolog.
+remote map stream => map{"k":1}
+remote map members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">map{"k":1}</exist:result>
 remote array size => 1
-remote array content => 
-remote array sax => ERROR XMLDBException: Premature end of file.
-remote array stream => 
-remote array members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">[ 1, 2 ]</exist:result>
+remote array content => [1,2]
+remote array sax => ERROR XMLDBException: Content is not allowed in prolog.
+remote array stream => [1,2]
+remote array members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">[1,2]</exist:result>
 remote option-text size => 1
 remote option-text content => t
 remote option-text sax => ERROR XMLDBException: Content is not allowed in prolog.

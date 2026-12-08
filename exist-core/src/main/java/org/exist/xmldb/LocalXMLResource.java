@@ -57,6 +57,7 @@ import org.exist.storage.DBBroker;
 import org.exist.storage.serializers.Serializer;
 import org.exist.storage.txn.Txn;
 import org.exist.util.MimeType;
+import org.exist.util.serializer.FunctionItemSerializer;
 import org.exist.util.serializer.DOMSerializer;
 import org.exist.util.serializer.DOMStreamer;
 import org.exist.util.serializer.SAXSerializer;
@@ -249,6 +250,15 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
     }
 
     private String atomicText() throws XMLDBException {
+        if (FunctionItemSerializer.isFunctionItem(value)) {
+            return withDb((broker, transaction) -> {
+                try {
+                    return FunctionItemSerializer.serialize(broker, value, getProperties());
+                } catch (final XPathException e) {
+                    throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, e.getMessage(), e);
+                }
+            });
+        }
         try {
             if (Type.subTypeOf(value.getType(), Type.STRING)) {
                 return ((StringValue) value).getStringValue(true);
@@ -491,7 +501,11 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
             withDb((broker, transaction) -> {
                 try {
                     // case 2: content is an atomic value
-                    if (value != null) {
+                    if (value != null && FunctionItemSerializer.isFunctionItem(value)) {
+                        final char[] text = atomicText().toCharArray();
+                        handler.characters(text, 0, text.length);
+
+                    } else if (value != null) {
                         value.toSAX(broker, handler, getProperties());
 
                     // case 3: content is an internal node or a document
