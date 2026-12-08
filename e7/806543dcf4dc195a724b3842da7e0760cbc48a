@@ -1,0 +1,41 @@
+exist-architecture-tests/pom.xml
+  s_e5206c93453c00::t_c7c5462b8ac7f0 305-313
+  s_e84902f729ea00::t_2fa67f1e3b64d1 40,72-263,297
+exist-architecture-tests/src/test/java/org/exist/architecture/OptimizerRules.java
+  s_e84902f729ea00::t_570eb7602a24da 24,28,41,58-59,101-102,106-116,118-119,144-145,167-194
+  s_e84902f729ea00::t_832483b763ccb0 129-130
+  s_e84902f729ea00::t_ccf8dbb4783f21 43,45,56-57,75,117,135-142,146-166,197,200-205
+exist-architecture-tests/src/test/resources/archunit_store/afd30334-9891-48d2-973d-bbe6dcb36611
+  s_e84902f729ea00::t_41a54e9fa45c25 99-102
+  s_e84902f729ea00::t_3e01c66bf7615b 107-112,114-120
+  s_e84902f729ea00::t_8f1be091f4a078 1,113,121-122
+  s_e84902f729ea00::t_99b3a398779b9d 2-20,24,35,68-71
+exist-architecture-tests/AGENTS.md
+  s_e84902f729ea00::t_c967bdc072d8eb 3-5
+exist-core/src/main/java/org/exist/xquery/GlobalVariableInliner.java
+  s_e84902f729ea00::t_d46e49e4ef7f8e 34-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e7806543dcf4dc195a724b3842da7e0760cbc48a",
+  "prompts": {},
+  "sessions": {
+    "s_e5206c93453c00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91285408-4d6c-4cd6-9ef8-568e634eef07",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_e84902f729ea00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0e4d37f-1d01-49a6-8c9d-a6b05a0cbb25",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
