@@ -1,0 +1,21 @@
+exist-core/src/test/java/org/exist/xmlrpc/ResultEncodingTest.java
+  s_c8e85ad05ec8b9::t_c4a188cad269d4 1-241
+exist-core/src/test/resources/org/exist/xmlrpc/result-encoding.txt
+  s_c8e85ad05ec8b9::t_7e73d496e8c2ea 1-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "752bf32c303a18b83ae290352d24254f4fdfd887",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
