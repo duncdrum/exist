@@ -125,10 +125,10 @@ class OutputPrecedenceTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
             embedded                            | yes yes no yes no no yes yes no
-            remote                              | no yes no no no yes no yes no
+            remote                              | no yes no yes no no yes yes no
             query                               | no no no yes no no yes no yes
-            queryP+retrieve                     | no yes no yes no yes no yes no
-            queryP+retrieveFirstChunk           | no yes no yes no yes no yes no
+            queryP+retrieve                     | no yes no yes no no yes yes no
+            queryP+retrieveFirstChunk           | no yes no yes no no yes yes no
             executeQuery+retrieveAll            | no no no yes no no yes no yes
             executeQuery+retrieveAllFirstChunk  | no yes no yes no yes no yes no
             rest-get                            | yes yes no yes no no yes yes no

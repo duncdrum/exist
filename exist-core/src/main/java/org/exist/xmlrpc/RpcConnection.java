@@ -2295,8 +2295,7 @@ public class RpcConnection implements RpcAPI {
             final Writer writer) throws IOException, SAXException, XPathException, PermissionDeniedException {
         if (Type.subTypeOf(item.getType(), Type.NODE)) {
             final NodeValue nodeValue = (NodeValue) item;
-            addQueryOptions(qr, parameters);
-            serialize(broker, toProperties(parameters), saxSerializer -> saxSerializer.toSAX(nodeValue), writer);
+            serialize(broker, settings(qr, parameters), saxSerializer -> saxSerializer.toSAX(nodeValue), writer);
         } else {
             writer.write(FunctionItemSerializer.textOf(broker, item, settings(qr, parameters), Item::getStringValue));
         }
