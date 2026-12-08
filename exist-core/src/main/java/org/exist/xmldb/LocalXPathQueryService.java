@@ -189,6 +189,8 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
         final long start = System.currentTimeMillis();
         final CompiledXQuery expr = (CompiledXQuery)expression;
         Sequence result = null;
+        // the query adds its output options to this copy, except those the service has set
+        final Properties executionProperties = (Properties) properties.clone();
         final XQueryContext context = expr.getContext();
         try {
             context.setStaticallyKnownDocuments(docs);
@@ -198,7 +200,7 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
             setupContext(null, context);
 
             final XQuery xquery = brokerPool.getXQueryService();
-            result = xquery.execute(broker, expr, contextSet, properties);
+            result = xquery.execute(broker, expr, contextSet, executionProperties);
         } catch (final Exception e) {
             // need to catch all runtime exceptions here to be able to release locked documents
             throw new XMLDBException(ErrorCodes.VENDOR_ERROR, e.getMessage(), e);
@@ -224,14 +226,15 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
             });
         }
         LOG.debug("query took {} ms.", System.currentTimeMillis() - start);
-        return resultSet(result, sortExpr);
+        return resultSet(result, executionProperties, sortExpr);
     }
 
-    private ResourceSet resultSet(final Sequence result, final String sortExpr) throws XMLDBException {
+    private ResourceSet resultSet(final Sequence result, final Properties executionProperties, final String sortExpr)
+            throws XMLDBException {
         if (result == null) {
             return null;
         }
-        final Properties resourceSetProperties = new Properties(properties);
+        final Properties resourceSetProperties = new Properties(executionProperties);
         resourceSetProperties.setProperty(EXistOutputKeys.XDM_SERIALIZATION, "yes");
         return new LocalResourceSet(user, brokerPool, collection, resourceSetProperties, result, sortExpr);
     }
@@ -287,11 +290,12 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
             }
 
             try {
-                final Sequence result = xquery.execute(broker, compiled, null, properties);
+                final Properties executionProperties = (Properties) properties.clone();
+                final Sequence result = xquery.execute(broker, compiled, null, executionProperties);
                 if(LOG.isDebugEnabled()) {
                     LOG.debug("query took {} ms.", System.currentTimeMillis() - start);
                 }
-                return resultSet(result, null);
+                return resultSet(result, executionProperties, null);
             } finally {
                 compiled.getContext().runCleanupTasks();
                 pool.returnCompiledXQuery(source, compiled);
