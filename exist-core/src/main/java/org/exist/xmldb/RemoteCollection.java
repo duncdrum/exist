@@ -25,8 +25,6 @@ import static org.xmldb.api.base.ResourceType.BINARY_RESOURCE;
 import static org.xmldb.api.base.ResourceType.XML_RESOURCE;
 
 import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,11 +40,9 @@ import org.apache.xmlrpc.client.XmlRpcClient;
 import org.exist.security.Permission;
 import org.exist.security.PermissionDeniedException;
 import org.exist.security.internal.aider.ACEAider;
-import org.exist.util.Compressor;
 import org.exist.util.EXistInputSource;
 import org.exist.util.FileUtils;
 import org.exist.util.Leasable;
-import org.apache.commons.io.IOUtils;
 import org.xml.sax.InputSource;
 import org.xmldb.api.base.*;
 import org.xmldb.api.base.Collection;
@@ -475,7 +471,7 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
                     && fileLength < MAX_CHUNK_LENGTH) {
                 store((RemoteXMLResource) res);
             } else {
-                uploadAndStore(res);
+                new RemoteUpload(this).store(res);
             }
 
         } else {
@@ -520,115 +516,12 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
     }
 
     /** XML-RPC carries a java.util.Date: the server refuses a serialized Instant. */
-    private static void addTimes(final List<Object> params, final EXistResource resource) throws XMLDBException {
+    static void addTimes(final List<Object> params, final EXistResource resource) throws XMLDBException {
         final Instant created = resource.getCreationTime();
         if (created != null) {
             params.add(Date.from(created));
             final Instant modified = resource.getLastModificationTime();
             params.add(modified == null ? null : Date.from(modified));
-        }
-    }
-
-    private void uploadAndStore(final Resource res) throws XMLDBException {
-        final UploadSource source = openForUpload(res);
-        try {
-            parseUploaded(res, upload(source.stream(), uploadChunkSize(res)));
-        } catch (final IOException e) {
-            throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, "failed to read resource from " + source.description(), e);
-        } finally {
-            source.release();
-        }
-    }
-
-    /** The bytes to upload, where they come from for error messages, and whose stream it is. */
-    private record UploadSource(InputStream stream, String description, boolean callersStream) {
-
-        /** Closes a stream opened for the upload. A caller's stream is left open, and rewound if it can be. */
-        private void release() {
-            if (!callersStream) {
-                IOUtils.closeQuietly(stream, e -> LOG.warn(e.getMessage(), e));
-            } else if (stream.markSupported()) {
-                try {
-                    stream.reset();
-                } catch (final IOException e) {
-                    LOG.debug(e.getMessage(), e);
-                }
-            }
-        }
-    }
-
-    private static UploadSource openForUpload(final Resource res) throws XMLDBException {
-        return switch (res) {
-            case RemoteBinaryResource binary ->
-                    new UploadSource(binary.getStreamContent(), binary.getStreamSymbolicPath(), false);
-            // the bytes as they are: decoding them here would lose the encoding the document declares
-            case RemoteXMLResource xml ->
-                    new UploadSource(xml.getStreamContent(), "<unknown>", xml.getExtendedContent() instanceof InputSource);
-            default -> throw new XMLDBException(ErrorCodes.UNKNOWN_RESOURCE_TYPE, "Unknown resource type: " + res.getClass().getName());
-        };
-    }
-
-    private static int uploadChunkSize(final Resource res) throws XMLDBException {
-        if (!(res instanceof ExtendedResource extended)) {
-            return MAX_UPLOAD_CHUNK;
-        }
-        final long length = res instanceof AbstractRemoteResource remote ? remote.getContentLength() : extended.getStreamLength();
-        return length == -1 ? MAX_UPLOAD_CHUNK : (int) Math.min(length, MAX_UPLOAD_CHUNK);
-    }
-
-    /** Sends the stream to a temporary file on the server and returns that file's handle. */
-    private String upload(final InputStream stream, final int chunkSize) throws IOException, XMLDBException {
-        final byte[] chunk = new byte[chunkSize];
-        String handle = null;
-        if (chunk.length > 0) {
-            int len;
-            while ((len = stream.read(chunk)) > -1) {
-                handle = uploadChunk(handle, chunk, len);
-            }
-        }
-        // a stream of zero length still needs a handle
-        return handle == null ? uploadChunk(null, new byte[0], 0) : handle;
-    }
-
-    private String uploadChunk(final String handle, final byte[] chunk, final int len) throws IOException, XMLDBException {
-        final List<Object> params = new ArrayList<>();
-        if (handle != null) {
-            params.add(handle);
-        }
-        // below 256 bytes the compression framing overhead results in a larger chunk
-        final boolean compress = len >= 256;
-        params.add(compress ? Compressor.compress(chunk, len) : chunk);
-        params.add(len);
-        return (String) execute(compress ? "uploadCompressed" : "upload", params);
-    }
-
-    private void parseUploaded(final Resource res, final String handle) throws XMLDBException {
-        final List<Object> params = new ArrayList<>();
-        params.add(handle);
-        try {
-            params.add(getPathURI().append(XmldbURI.xmldbUriFor(res.getId())).toString());
-        } catch (final URISyntaxException e) {
-            throw new XMLDBException(ErrorCodes.INVALID_URI, e);
-        }
-        params.add(Boolean.TRUE);
-        if (res instanceof EXistResource resource) {
-            params.add(resource.getMimeType());
-            addTimes(params, resource);
-        }
-        final List<Object> paramsEx = new ArrayList<>(params);
-        if (res instanceof EXistResource) {
-            // parseLocalExt takes one argument more, after the MIME type
-            paramsEx.add(4, XML_RESOURCE.equals(res.getResourceType()));
-        }
-        try {
-            execute("parseLocalExt", paramsEx);
-        } catch (final XMLDBException e) {
-            // Identifying old versions
-            final String message = e.getCause().getMessage();
-            if (!message.contains("No such handler") && !message.contains("No method matching")) {
-                throw e;
-            }
-            execute("parseLocal", params);
         }
     }
 
