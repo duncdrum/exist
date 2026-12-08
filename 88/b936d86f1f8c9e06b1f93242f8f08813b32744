@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/xquery/Optimizer.java
+  s_e84902f729ea00::t_67aba3a5a04f79 29,713-717,733-742
+exist-core/src/test/xquery/focus-in-key.xqm
+  s_e84902f729ea00::t_4365bc154eb4c4 169-210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "88b936d86f1f8c9e06b1f93242f8f08813b32744",
+  "prompts": {},
+  "sessions": {
+    "s_e84902f729ea00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0e4d37f-1d01-49a6-8c9d-a6b05a0cbb25",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
