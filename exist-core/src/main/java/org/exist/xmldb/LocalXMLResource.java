@@ -597,6 +597,7 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
 
     @Override
     public void setSAXFeature(final String name, final boolean value) throws SAXNotRecognizedException, SAXNotSupportedException {
+        // no SAX feature can be set on a local resource, see getSAXFeature
     }
 	
     @Override

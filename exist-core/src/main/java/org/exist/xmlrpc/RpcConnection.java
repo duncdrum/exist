@@ -360,7 +360,7 @@ public class RpcConnection implements RpcAPI {
         final Source source = new StringSource(query);
         return withDb((broker, transaction) -> {
             try {
-                return this.<String>compileQuery(broker, transaction, source, parameters).apply(compiledQuery -> {
+                return this.<String>compileQuery(broker, source, parameters).apply(compiledQuery -> {
                     final StringWriter writer = new StringWriter();
                     compiledQuery.dump(writer);
                     return writer.toString();
@@ -419,7 +419,7 @@ public class RpcConnection implements RpcAPI {
             final Source source = new StringSource(xpath);
             final long startTime = System.currentTimeMillis();
             try {
-                final QueryResult result = this.<QueryResult>compileQuery(broker, transaction, source, parameters).apply(compiledQuery -> doQuery(broker, compiledQuery, null, parameters));
+                final QueryResult result = this.<QueryResult>compileQuery(broker, source, parameters).apply(compiledQuery -> doQuery(broker, compiledQuery, null, parameters));
                 if (result.hasErrors()) {
                     throw new EXistException(result.getException());
                 }
@@ -1558,10 +1558,11 @@ public class RpcConnection implements RpcAPI {
         });
     }
 
-    public String upload(final byte[] chunk, final int length, @Nullable String fileName, final boolean compressed)
+    public String upload(final byte[] chunk, final int length, @Nullable final String fileName, final boolean compressed)
             throws EXistException, IOException {
         final OpenOption[] openOptions;
         final Path tempFile;
+        final String handleName;
         if (fileName == null || fileName.isEmpty()) {
             // no fileName, so new file
             openOptions = new OpenOption[] { CREATE, TRUNCATE_EXISTING, WRITE };
@@ -1569,8 +1570,9 @@ public class RpcConnection implements RpcAPI {
             // create temporary file
             tempFile = temporaryFileManager().getTemporaryFile();
             final int handle = factory.resultSets.add(new SerializedResult(tempFile));
-            fileName = Integer.toString(handle);
+            handleName = Integer.toString(handle);
         } else {
+            handleName = fileName;
             if(LOG.isDebugEnabled()) {
                 LOG.debug("Appending to file {}", fileName);
             }
@@ -1603,7 +1605,7 @@ public class RpcConnection implements RpcAPI {
             }
         }
 
-        return fileName;
+        return handleName;
     }
 
     protected String printAll(final DBBroker broker, final Sequence resultSet, int howmany,
@@ -1666,7 +1668,7 @@ public class RpcConnection implements RpcAPI {
         return withDb((broker, transaction) -> {
             final Map<String, Object> ret = new HashMap<>();
             try {
-                compileQuery(broker, transaction, source, parameters).apply(compiledQuery -> null);
+                compileQuery(broker, source, parameters).apply(compiledQuery -> null);
             } catch (final XPathException e) {
                 ret.put(RpcAPI.ERROR, e.getMessage());
                 if (e.getLine() != 0) {
@@ -1687,7 +1689,7 @@ public class RpcConnection implements RpcAPI {
             final long startTime = System.currentTimeMillis();
 
             try {
-                final QueryResult qr = this.<QueryResult>compileQuery(broker, transaction, source, parameters).apply(compiled -> doQuery(broker, compiled, null, parameters));
+                final QueryResult qr = this.<QueryResult>compileQuery(broker, source, parameters).apply(compiled -> doQuery(broker, compiled, null, parameters));
                 if (qr == null) {
                     return "<?xml version=\"1.0\"?>\n"
                             + EXIST_RESULT_XMLNS_EXIST + Namespaces.EXIST_NS + "\" "
@@ -1768,7 +1770,7 @@ public class RpcConnection implements RpcAPI {
             }
 
             try {
-                final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, transaction, source, parameters)
+                final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, source, parameters)
                         .apply(compiledQuery -> queryResultToRpcResponse(startTime, doQuery(broker, compiledQuery, nodes, parameters), sortBy));
                 return rpcResponse;
             } catch (final XPathException e) {
@@ -1885,7 +1887,7 @@ public class RpcConnection implements RpcAPI {
             }
 
             try {
-                final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, transaction, source, parameters)
+                final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, source, parameters)
                         .apply(compiledQuery -> queryResultToTypedRpcResponse(startTime, doQuery(broker, compiledQuery, nodes, parameters), sortBy));
                 return rpcResponse;
             } catch (final XPathException e) {
@@ -2002,7 +2004,7 @@ public class RpcConnection implements RpcAPI {
             final Source source = resolveStoredXQuery(broker, transaction, pathToQuery);
 
             try {
-                final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, transaction, source, parameters)
+                final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, source, parameters)
                         .apply(compiledQuery -> queryResultToRpcResponse(startTime, doQuery(broker, compiledQuery, null, parameters), sortBy));
                 return rpcResponse;
             } catch (final XPathException e) {
@@ -2021,7 +2023,7 @@ public class RpcConnection implements RpcAPI {
             final Source source = resolveStoredXQuery(broker, transaction, pathToQuery);
 
             try {
-                final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, transaction, source, parameters)
+                final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, source, parameters)
                         .apply(compiledQuery -> queryResultToTypedRpcResponse(startTime, doQuery(broker, compiledQuery, null, parameters), sortBy));
                 return rpcResponse;
             } catch (final XPathException e) {
@@ -2560,11 +2562,7 @@ public class RpcConnection implements RpcAPI {
     }
 
     @Override
-    public boolean addAccount(final String name, String passwd, final String passwdDigest, final List<String> groups, final Boolean enabled, final Integer umask, final Map<String, String> metadata) throws EXistException, PermissionDeniedException {
-
-        if (passwd.isEmpty()) {
-            passwd = null;
-        }
+    public boolean addAccount(final String name, final String passwd, final String passwdDigest, final List<String> groups, final Boolean enabled, final Integer umask, final Map<String, String> metadata) throws EXistException, PermissionDeniedException {
 
         final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
 
@@ -2577,7 +2575,7 @@ public class RpcConnection implements RpcAPI {
         }
 
         final UserAider u = new UserAider(name);
-        u.setEncodedPassword(passwd);
+        u.setEncodedPassword(emptyAsNull(passwd));
         u.setPasswordDigest(passwdDigest);
 
         for (final String g : groups) {
@@ -2586,23 +2584,7 @@ public class RpcConnection implements RpcAPI {
             }
         }
 
-        if (enabled != null) {
-            u.setEnabled(enabled);
-        }
-
-        if (umask != null) {
-            u.setUserMask(umask);
-        }
-
-        if (metadata != null) {
-            for (final Map.Entry<String, String> m : metadata.entrySet()) {
-                if (AXSchemaType.valueOfNamespace(m.getKey()) != null) {
-                    u.setMetadataValue(AXSchemaType.valueOfNamespace(m.getKey()), m.getValue());
-                } else if (EXistSchemaType.valueOfNamespace(m.getKey()) != null) {
-                    u.setMetadataValue(EXistSchemaType.valueOfNamespace(m.getKey()), m.getValue());
-                }
-            }
-        }
+        applySettings(u, enabled, umask, metadata);
 
         withDb((broker, transaction) -> manager.addAccount(u));
 
@@ -2615,19 +2597,28 @@ public class RpcConnection implements RpcAPI {
     }
 
     @Override
-    public boolean updateAccount(final String name, String passwd, final String passwdDigest, final List<String> groups, final Boolean enabled, final Integer umask, final Map<String, String> metadata) throws EXistException, PermissionDeniedException {
-        if (passwd.isEmpty()) {
-            passwd = null;
-        }
-
+    public boolean updateAccount(final String name, final String passwd, final String passwdDigest, final List<String> groups, final Boolean enabled, final Integer umask, final Map<String, String> metadata) throws EXistException, PermissionDeniedException {
         final UserAider account = new UserAider(name);
-        account.setEncodedPassword(passwd);
+        account.setEncodedPassword(emptyAsNull(passwd));
         account.setPasswordDigest(passwdDigest);
 
         for (final String g : groups) {
             account.addGroup(g);
         }
 
+        applySettings(account, enabled, umask, metadata);
+
+        final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
+        withDb((broker, transaction) -> manager.updateAccount(account));
+        return true;
+    }
+
+    private static String emptyAsNull(final String password) {
+        return password.isEmpty() ? null : password;
+    }
+
+    private static void applySettings(final UserAider account, @Nullable final Boolean enabled, @Nullable final Integer umask,
+            @Nullable final Map<String, String> metadata) {
         if (enabled != null) {
             account.setEnabled(enabled);
         }
@@ -2637,18 +2628,16 @@ public class RpcConnection implements RpcAPI {
         }
 
         if (metadata != null) {
-            for (final Map.Entry<String, String> m : metadata.entrySet()) {
-                if (AXSchemaType.valueOfNamespace(m.getKey()) != null) {
-                    account.setMetadataValue(AXSchemaType.valueOfNamespace(m.getKey()), m.getValue());
-                } else if (EXistSchemaType.valueOfNamespace(m.getKey()) != null) {
-                    account.setMetadataValue(EXistSchemaType.valueOfNamespace(m.getKey()), m.getValue());
-                }
-            }
+            metadata.forEach((namespace, value) -> setMetadata(account, namespace, value));
         }
+    }
 
-        final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
-        withDb((broker, transaction) -> manager.updateAccount(account));
-        return true;
+    private static void setMetadata(final UserAider account, final String namespace, final String value) {
+        if (AXSchemaType.valueOfNamespace(namespace) != null) {
+            account.setMetadataValue(AXSchemaType.valueOfNamespace(namespace), value);
+        } else if (EXistSchemaType.valueOfNamespace(namespace) != null) {
+            account.setMetadataValue(EXistSchemaType.valueOfNamespace(namespace), value);
+        }
     }
 
     @Override
@@ -2946,7 +2935,7 @@ public class RpcConnection implements RpcAPI {
 
             final Map<String, Object> parameters = new HashMap<>();
             try {
-                final QueryResult qr = this.<QueryResult>compileQuery(broker, transaction, source, parameters).apply(compiledQuery -> doQuery(broker, compiledQuery, null, parameters));
+                final QueryResult qr = this.<QueryResult>compileQuery(broker, source, parameters).apply(compiledQuery -> doQuery(broker, compiledQuery, null, parameters));
                 if (qr == null) {
                     return new HashMap<>();
                 }
@@ -3248,10 +3237,6 @@ public class RpcConnection implements RpcAPI {
         final org.exist.indexing.ReindexScope scope = org.exist.indexing.ReindexScope.fromString(mode);
         reindexCollection(XmldbURI.xmldbUriFor(collectionName), scope);
         return true;
-    }
-
-    private void reindexCollection(final XmldbURI collUri) throws EXistException, PermissionDeniedException {
-        reindexCollection(collUri, org.exist.indexing.ReindexScope.ALL);
     }
 
     private void reindexCollection(final XmldbURI collUri, final org.exist.indexing.ReindexScope scope) throws EXistException, PermissionDeniedException {
@@ -3827,7 +3812,7 @@ public class RpcConnection implements RpcAPI {
     /**
      * Takes a query from the pool or compiles a new one
      */
-    private <R> Function3E<XmlRpcCompiledXQueryFunction<R>, R, EXistException, PermissionDeniedException, XPathException> compileQuery(final DBBroker broker, final Txn transaction, final Source source, final Map<String, Object> parameters) throws EXistException, PermissionDeniedException {
+    private <R> Function3E<XmlRpcCompiledXQueryFunction<R>, R, EXistException, PermissionDeniedException, XPathException> compileQuery(final DBBroker broker, final Source source, final Map<String, Object> parameters) throws EXistException, PermissionDeniedException {
         return compiledOp -> {
             final XQueryPool pool = broker.getBrokerPool().getXQueryPool();
             CompiledXQuery compiled = null;
