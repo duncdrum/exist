@@ -1,0 +1,19 @@
+exist-architecture-tests/AGENTS.md
+  s_e84902f729ea00::t_c967bdc072d8eb 3-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5db75f14b162d1095a641355c6ded0e503d685c3",
+  "prompts": {},
+  "sessions": {
+    "s_e84902f729ea00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0e4d37f-1d01-49a6-8c9d-a6b05a0cbb25",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
