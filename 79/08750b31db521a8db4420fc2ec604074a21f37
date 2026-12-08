@@ -1,0 +1,19 @@
+exist-core/src/test/java/org/exist/xmlrpc/ResultEncodingTest.java
+  s_c8e85ad05ec8b9::t_5f39a9aad24605 24,30,33-34,36,42,54-55,58,62-65,67,70,72,74,76-92,95-98,101-206,209-215,218-340,344-360,362,365-379,400,406-411,413,415-418,422-423,426-427,430,456
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7908750b31db521a8db4420fc2ec604074a21f37",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
