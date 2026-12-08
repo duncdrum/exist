@@ -126,11 +126,11 @@ class OutputPrecedenceTest {
     @CsvSource(delimiter = '|', textBlock = """
             embedded                            | yes yes no yes no no yes yes no
             remote                              | no yes no yes no no yes yes no
-            query                               | no no no yes no no yes no yes
+            query                               | no yes no yes no no yes yes no
             queryP+retrieve                     | no yes no yes no no yes yes no
             queryP+retrieveFirstChunk           | no yes no yes no no yes yes no
-            executeQuery+retrieveAll            | no no no yes no no yes no yes
-            executeQuery+retrieveAllFirstChunk  | no yes no yes no yes no yes no
+            executeQuery+retrieveAll            | no yes no yes no no yes yes no
+            executeQuery+retrieveAllFirstChunk  | no yes no yes no no yes yes no
             rest-get                            | yes yes no yes no no yes yes no
             rest-post                           | yes yes no yes no no yes yes no
             rest-stored                         | yes yes no yes no no yes yes no
@@ -147,7 +147,7 @@ class OutputPrecedenceTest {
             queryP+retrieve                     | adaptive json adaptive json adaptive adaptive json json adaptive
             queryP+retrieveFirstChunk           | adaptive json adaptive json adaptive adaptive json json adaptive
             executeQuery+retrieveAll            | adaptive json adaptive json adaptive adaptive json json adaptive
-            executeQuery+retrieveAllFirstChunk  | adaptive json adaptive json adaptive json adaptive json adaptive
+            executeQuery+retrieveAllFirstChunk  | adaptive json adaptive json adaptive adaptive json json adaptive
             rest-get                            | error json adaptive error error json adaptive json adaptive
             rest-post                           | error json adaptive json adaptive adaptive json json adaptive
             rest-stored                         | error json adaptive error error json adaptive json adaptive
