@@ -24,7 +24,7 @@ package org.exist.xmldb;
 import org.exist.TestUtils;
 import org.exist.storage.serializers.EXistOutputKeys;
 import org.exist.test.ExistWebServer;
-import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.Parameter;
@@ -45,9 +45,8 @@ import java.io.ByteArrayOutputStream;
 import java.util.stream.Stream;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Maps, arrays and functions returned through the XML:DB API, embedded and over XML-RPC. They have no string value, so
@@ -55,10 +54,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @ParameterizedClass(name = "{0}")
 @MethodSource("data")
-public class FunctionItemResultTest {
+class FunctionItemResultTest {
 
     @RegisterExtension
-    public static final ExistWebServer existWebServer = new ExistWebServer(true, false, true, true);
+    static final ExistWebServer existWebServer = new ExistWebServer(true, false, true, true);
 
     @Parameter(0)
     String label;
@@ -66,9 +65,10 @@ public class FunctionItemResultTest {
     @Parameter(1)
     String baseUri;
 
+    @AutoClose
     private Collection root;
 
-    public static Stream<Arguments> data() {
+    static Stream<Arguments> data() {
         return Stream.of(
                 Arguments.of("local", "xmldb:exist://"),
                 Arguments.of("remote", "xmldb:exist://localhost:%d/xmlrpc")
@@ -81,32 +81,27 @@ public class FunctionItemResultTest {
                 TestUtils.ADMIN_DB_USER, TestUtils.ADMIN_DB_PWD);
     }
 
-    @AfterEach
-    void tearDown() throws XMLDBException {
-        root.close();
-    }
-
     @ParameterizedTest(name = "{0}")
-    @CsvSource(delimiter = ';', quoteCharacter = '`', value = {
-            "map { 'prop1' : 'value 1' };                map{\"prop1\":\"value 1\"}",
-            "['a', 2];                                   [\"a\",2]",
-            "map {};                                     map{}",
-            "[];                                         []",
-            "map { 'a' : [1, 2] };                       map{\"a\":[1,2]}",
-            "map { 'n' : <x/> };                         map{\"n\":<x/>}",
-            "fn:count#1;                                 fn:count#1"
-    })
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            map { 'prop1' : 'value 1' } | map{"prop1":"value 1"}
+            ['a', 2] | ["a",2]
+            map {} | map{}
+            [] | []
+            map { 'a' : [1, 2] } | map{"a":[1,2]}
+            map { 'n' : <x/> } | map{"n":<x/>}
+            fn:count#1 | fn:count#1
+            """)
     void isSerializedWithTheAdaptiveMethod(final String query, final String expected) throws XMLDBException {
-        assertEquals(expected, content(execute(query, null), 0));
+        assertThat(content(execute(query, null), 0)).isEqualTo(expected);
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource(delimiter = ';', quoteCharacter = '`', value = {
-            "map { 'prop1' : 'value 1' };                {\"prop1\":\"value 1\"}",
-            "['a', 2];                                   [\"a\",2]"
-    })
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            map { 'prop1' : 'value 1' } | {"prop1":"value 1"}
+            ['a', 2] | ["a",2]
+            """)
     void isSerializedAsJsonWhenTheServiceAsksForIt(final String query, final String expected) throws XMLDBException {
-        assertEquals(expected, content(execute(query, "json"), 0));
+        assertThat(content(execute(query, "json"), 0)).isEqualTo(expected);
     }
 
     @Test
@@ -115,29 +110,29 @@ public class FunctionItemResultTest {
                 declare namespace output = "http://www.w3.org/2010/xslt-xquery-serialization";
                 declare option output:method "json";
                 map { 'prop1' : 'value 1' }""";
-        assertEquals("{\"prop1\":\"value 1\"}", content(execute(query, null), 0));
+        assertThat(content(execute(query, null), 0)).isEqualTo("{\"prop1\":\"value 1\"}");
     }
 
     @Test
     void leavesTheOtherItemsOfTheSequenceAsTheyWere() throws XMLDBException {
         final ResourceSet result = execute("'a', map { 'k' : 1 }, 2, <x>y</x>", null);
-        assertEquals(4, result.getSize());
-        assertEquals("a", content(result, 0));
-        assertEquals("map{\"k\":1}", content(result, 1));
-        assertEquals("2", content(result, 2));
-        assertEquals("<x>y</x>", content(result, 3));
+        assertThat(result.getSize()).isEqualTo(4);
+        assertThat(content(result, 0)).isEqualTo("a");
+        assertThat(content(result, 1)).isEqualTo("map{\"k\":1}");
+        assertThat(content(result, 2)).isEqualTo("2");
+        assertThat(content(result, 3)).isEqualTo("<x>y</x>");
     }
 
     @Test
     void isPartOfTheCombinedResource() throws XMLDBException {
         final String all = execute("map { 'prop1' : 'value 1' }", null).getMembersAsResource().getContent().toString();
-        assertTrue(all.contains("map{\"prop1\":\"value 1\"}"), all);
+        assertThat(all).contains("map{\"prop1\":\"value 1\"}");
     }
 
     @Test
     void followsTheIndentProperty() throws XMLDBException {
         final String indented = content(execute("map { 'a' : 1 }", null, "yes"), 0);
-        assertTrue(indented.contains("\n"), indented);
+        assertThat(indented).contains("\n");
     }
 
     @Test
@@ -147,14 +142,14 @@ public class FunctionItemResultTest {
         final String expected = "local".equals(label)
                 ? "{\\\"prop1\\\":\\\"value 1\\\"}"
                 : "{\"prop1\":\"value 1\"}";
-        assertTrue(all.contains(expected), all);
+        assertThat(all).contains(expected);
     }
 
     @Test
     void isTheSameAsAStream() throws XMLDBException {
         final ByteArrayOutputStream os = new ByteArrayOutputStream();
         ((EXistResource) execute("map { 'prop1' : 'value 1' }", null).getResource(0)).getContentAsStream(os);
-        assertEquals("map{\"prop1\":\"value 1\"}", os.toString(UTF_8));
+        assertThat(os.toString(UTF_8)).isEqualTo("map{\"prop1\":\"value 1\"}");
     }
 
     @Test
@@ -164,7 +159,29 @@ public class FunctionItemResultTest {
         service.setProperty(OutputKeys.METHOD, "json");
         service.setProperty(EXistOutputKeys.ALLOW_DUPLICATE_NAMES, "yes");
         final String json = content(service.query("map { 1 : 'a', '1' : 'b' }"), 0);
-        assertTrue(json.contains("\"1\":\"a\"") && json.contains("\"1\":\"b\""), json);
+        assertThat(json).contains("\"1\":\"a\"", "\"1\":\"b\"");
+    }
+
+    @Test
+    void doesNotKeepTheOptionsOfAnEarlierQuery() throws XMLDBException {
+        final XQueryService service = root.getService(XQueryService.class);
+        service.setProperty(OutputKeys.INDENT, "no");
+        content(service.query("""
+                declare namespace output = "http://www.w3.org/2010/xslt-xquery-serialization";
+                declare option output:method "json";
+                map { 'a' : 1 }"""), 0);
+        assertThat(content(service.query("fn:count#1"), 0)).isEqualTo("fn:count#1");
+    }
+
+    @Test
+    void doesNotKeepTheOptionsOfAnEarlierQueryForNodes() throws XMLDBException {
+        final XQueryService service = root.getService(XQueryService.class);
+        service.setProperty(OutputKeys.INDENT, "no");
+        assertThat(content(service.query("""
+                declare namespace output = "http://www.w3.org/2010/xslt-xquery-serialization";
+                declare option output:method "text";
+                <a><b>x</b></a>"""), 0)).isEqualTo("x");
+        assertThat(content(service.query("<a><b>x</b></a>"), 0)).isEqualTo("<a><b>x</b></a>");
     }
 
     private ResourceSet execute(final String query, final String method) throws XMLDBException {
