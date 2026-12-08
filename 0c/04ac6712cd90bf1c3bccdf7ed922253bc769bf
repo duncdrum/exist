@@ -1,0 +1,47 @@
+exist-core/src/test/java/org/exist/xmlrpc/FunctionItemRpcResultTest.java
+  s_c8e85ad05ec8b9::t_c521fceaeeafc2 1-59,68-111
+  s_c8e85ad05ec8b9::t_6d8cdd3fcb4e19 60-67
+  s_c8e85ad05ec8b9::t_83aee5893c6335 112-114
+exist-core/src/main/java/org/exist/xmldb/LocalResourceSet.java
+  s_c8e85ad05ec8b9::t_c2a9caa01e28cf 30,37,153,164
+exist-core/src/test/java/org/exist/xmldb/FunctionItemResultTest.java
+  s_c8e85ad05ec8b9::t_e6403a6d66866d 137,139-141,143-163
+  s_c8e85ad05ec8b9::t_6c1e9e7af84231 1-136,138,142
+  s_c8e85ad05ec8b9::t_ad3628148a5625 164-187
+exist-core/src/main/java/org/exist/xmlrpc/QueryResult.java
+  s_c8e85ad05ec8b9::t_9036d1cf04b42c 47-48
+exist-core/src/main/java/org/exist/xmldb/RemoteXPathQueryService.java
+  s_c8e85ad05ec8b9::t_af3304480f599e 100,156-165,200-202,250
+  s_c8e85ad05ec8b9::t_0e0fcb940746fa 29
+exist-core/src/main/java/org/exist/xmlrpc/RpcConnection.java
+  s_c8e85ad05ec8b9::t_cd78110d4eacf4 78,1659,1705,1777,1786,1897,1906,1946-1969,1996,2001,2018,2037,2288,2331,2380,2395,2459,2468,3098-3120
+  s_c8e85ad05ec8b9::t_9eb272d1caac39 1658
+  s_c8e85ad05ec8b9::t_9b185a0809b673 1660
+  s_c8e85ad05ec8b9::t_3c65658b0238ed 1785
+  s_c8e85ad05ec8b9::t_310ea15b176a6f 1905
+  s_c8e85ad05ec8b9::t_4f7d65975f5913 1610,1612,1643,1814-1815,1834,1934-1935
+exist-core/src/main/java/org/exist/util/serializer/FunctionItemSerializer.java
+  s_c8e85ad05ec8b9::t_7781c278e4d0e9 1-110
+  s_c8e85ad05ec8b9::t_97d9a46683fc1d 111-117
+exist-core/src/main/java/org/exist/xmldb/LocalXMLResource.java
+  s_c8e85ad05ec8b9::t_ed01e9332cddf1 60,140-149,515
+  s_c8e85ad05ec8b9::t_82a6d08a3aaeb8 226-229,513-514,516-517
+exist-core/src/test/java/org/exist/xmldb/LocalFunctionItemResultTest.java
+  s_c8e85ad05ec8b9::t_a6ab28d0a9c0eb 1-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0c04ac6712cd90bf1c3bccdf7ed922253bc769bf",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
