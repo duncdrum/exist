@@ -1,0 +1,35 @@
+exist-core/src/test/java/org/exist/xmldb/FunctionItemResultTest.java
+  s_c8e85ad05ec8b9::t_6c1e9e7af84231 1-136,138,142
+  s_c8e85ad05ec8b9::t_e6403a6d66866d 137,139-141,143-163
+exist-core/src/test/java/org/exist/xmlrpc/FunctionItemRpcResultTest.java
+  s_c8e85ad05ec8b9::t_c521fceaeeafc2 1-103
+exist-core/src/main/java/org/exist/util/serializer/FunctionItemSerializer.java
+  s_c8e85ad05ec8b9::t_7781c278e4d0e9 1-92
+  s_c8e85ad05ec8b9::t_97d9a46683fc1d 93-99
+exist-core/src/main/java/org/exist/xmldb/LocalResourceSet.java
+  s_c8e85ad05ec8b9::t_c2a9caa01e28cf 30,37,153,164
+exist-core/src/main/java/org/exist/xmldb/LocalXMLResource.java
+  s_c8e85ad05ec8b9::t_ed01e9332cddf1 60,140-149
+exist-core/src/main/java/org/exist/xmldb/RemoteXPathQueryService.java
+  s_c8e85ad05ec8b9::t_af3304480f599e 38,100,156-165,200-202,250
+exist-core/src/main/java/org/exist/xmlrpc/QueryResult.java
+  s_c8e85ad05ec8b9::t_9036d1cf04b42c 47-48
+exist-core/src/main/java/org/exist/xmlrpc/RpcConnection.java
+  s_c8e85ad05ec8b9::t_cd78110d4eacf4 78,1656-1658,1775,1783-1784,1812-1813,1832,1895,1903-1904,1932-1933,1944-1967,1994,1999,2016,2035,2286,2329,2378,2393,2457,2466,3096-3118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9be7f1ad26e4ca431da3ca1b9c5ef922b668ded7",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
