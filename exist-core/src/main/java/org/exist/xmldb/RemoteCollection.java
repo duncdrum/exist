@@ -42,13 +42,10 @@ import org.apache.xmlrpc.client.XmlRpcClient;
 import org.exist.security.Permission;
 import org.exist.security.PermissionDeniedException;
 import org.exist.security.internal.aider.ACEAider;
-import org.exist.storage.blob.BlobId;
 import org.exist.util.Compressor;
 import org.exist.util.EXistInputSource;
 import org.exist.util.FileUtils;
 import org.exist.util.Leasable;
-import org.exist.util.crypto.digest.DigestType;
-import org.exist.util.crypto.digest.MessageDigest;
 import org.apache.commons.io.IOUtils;
 import org.xml.sax.InputSource;
 import org.xmldb.api.base.*;
@@ -371,75 +368,47 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
             throw new XMLDBException(ErrorCodes.INVALID_URI, e);
         }
         params.add(getPathURI().append(docUri).toString());
-        final Map hash;
-        hash = (Map) execute("describeResource", params);
-        final String docName = (String) hash.get("name");
-        if (docName == null) {
+        final ResourceDescription description = ResourceDescription.from((Map<?, ?>) execute("describeResource", params));
+        if (description == null) {
             return null; // resource does not exist!
         }
         try {
-            docUri = XmldbURI.xmldbUriFor(docName).lastSegment();
+            docUri = XmldbURI.xmldbUriFor(description.name()).lastSegment();
         } catch (final URISyntaxException e) {
             throw new XMLDBException(ErrorCodes.INVALID_URI, e);
         }
-        final Permission perm = permissionsOf(hash, name);
-        final AbstractRemoteResource r = describedResource(docUri, hash);
+        final Permission perm = permissionsOf(description.ownership(), name);
+        final AbstractRemoteResource r = resourceFor(docUri, description);
         r.setPermissions(perm);
-        r.setContentLength(contentLengthOf(hash));
-        r.dateCreated = toInstant(hash.get("created"));
-        r.dateModified = toInstant(hash.get("modified"));
-        if (hash.containsKey("mime-type")) {
-            r.setMimeType((String) hash.get("mime-type"));
+        r.setContentLength(description.contentLength());
+        r.dateCreated = description.created();
+        r.dateModified = description.modified();
+        if (description.mimeType() != null) {
+            r.setMimeType(description.mimeType());
         }
         return r;
     }
 
-    private Permission permissionsOf(final Map<?, ?> description, final String name) throws XMLDBException {
-        final String owner = (String) description.get("owner");
-        final String group = (String) description.get("group");
-        final int mode = (Integer) description.get("permissions");
-        final Stream<ACEAider> aces = extractAces(description.get("acl"));
+    private Permission permissionsOf(final ResourceDescription.Ownership ownership, final String name) throws XMLDBException {
         try {
-            return getPermission(owner, group, mode, aces);
+            return getPermission(ownership.owner(), ownership.group(), ownership.mode(), extractAces(ownership.acl()));
         } catch (final PermissionDeniedException pde) {
             throw new XMLDBException(ErrorCodes.PERMISSION_DENIED, "Unable to retrieve permissions for resource '" + name + "': " + pde.getMessage(), pde);
         }
     }
 
-    private static long contentLengthOf(final Map<?, ?> description) {
-        if (description.containsKey("content-length-64bit")) {
-            final Object length = description.get("content-length-64bit");
-            return length instanceof Long number ? number : Long.parseLong((String) length);
-        }
-        if (description.containsKey("content-length")) {
-            return (Integer) description.get("content-length");
-        }
-        return 0;
-    }
-
-    private AbstractRemoteResource describedResource(final XmldbURI docUri, final Map<?, ?> description) throws XMLDBException {
-        final String type = (String) description.get("type");
-        if (type == null || "XMLResource".equals(type)) {
+    private AbstractRemoteResource resourceFor(final XmldbURI docUri, final ResourceDescription description) throws XMLDBException {
+        if (!description.binary()) {
             return new RemoteXMLResource(this, -1, -1, docUri, Optional.empty());
         }
         final RemoteBinaryResource binary = new RemoteBinaryResource(this, docUri);
-        if (description.containsKey("blob-id")) {
-            binary.setBlobId(new BlobId((byte[]) description.get("blob-id")));
+        if (description.blobId() != null) {
+            binary.setBlobId(description.blobId());
         }
-        if (description.containsKey("digest-algorithm") && description.containsKey("digest")) {
-            final DigestType digestType = DigestType.forCommonName((String) description.get("digest-algorithm"));
-            binary.setContentDigest(new MessageDigest(digestType, (byte[]) description.get("digest")));
+        if (description.digest() != null) {
+            binary.setContentDigest(description.digest());
         }
         return binary;
-    }
-
-    private Instant toInstant(Object date) {
-        if (date instanceof Instant instant) {
-            return instant;
-        } else if (date instanceof Date date1) {
-            return date1.toInstant();
-        }
-        return null;
     }
 
     @Override
@@ -457,7 +426,7 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
     public Instant getCreationTime() throws XMLDBException {
         final List<String> params = new ArrayList<>(1);
         params.add(getPath());
-        return toInstant(execute("getCreationDate", params));
+        return ResourceDescription.toInstant(execute("getCreationDate", params));
     }
 
     @Override
