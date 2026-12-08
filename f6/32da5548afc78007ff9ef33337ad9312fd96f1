@@ -1,0 +1,37 @@
+exist-core/src/main/java/org/exist/client/ClientFrame.java
+  s_c8e85ad05ec8b9::t_1c28c99555d4fc 1310-1315,1809
+exist-core/src/main/java/org/exist/client/DocumentView.java
+  s_c8e85ad05ec8b9::t_a0f2d10b586c32 67-68,86-87,111,134,144,200-208,451,456,465
+exist-core/src/main/java/org/exist/client/InteractiveClient.java
+  s_c8e85ad05ec8b9::t_77b28980fb424c 379-383,394-395,2360-2366
+  s_c8e85ad05ec8b9::t_ebdf8f1eeb08e8 384-393,408-411,413
+exist-core/src/main/java/org/exist/client/QueryDialog.java
+  s_c8e85ad05ec8b9::t_147dfb59019ea9 64-65,90-91,135-140,146-147,149,154-158
+  s_c8e85ad05ec8b9::t_66f01ebad33171 104-106,108-109,129,144-145,148,150-153,174-187,191,423
+exist-core/src/test/java/org/exist/client/ClientWindowCollectionTest.java
+  s_c8e85ad05ec8b9::t_80c46f0a4d301d 1-24,26-34,36-43,45-118,153-166
+exist-core/src/main/java/org/exist/xmldb/LocalXPathQueryService.java
+  s_c8e85ad05ec8b9::t_6cb21e70efc54e 192-193,293
+exist-core/src/test/java/org/exist/xmldb/LocalQueryOptionPrecedenceTest.java
+  s_c8e85ad05ec8b9::t_fef35b32d0b06c 1-58
+exist-core/src/main/java/org/exist/xmldb/RemoteCollection.java
+  s_c8e85ad05ec8b9::t_6c5e6ddd94305e 570,574-588,593,596-597
+exist-core/src/test/java/org/exist/xmldb/RemoteCollectionUploadTest.java
+  s_c8e85ad05ec8b9::t_90db602d98ac47 168-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f632da5548afc78007ff9ef33337ad9312fd96f1",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
