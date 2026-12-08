@@ -23,7 +23,6 @@ package org.exist.util.serializer;
 
 import com.evolvedbinary.j8fu.function.FunctionE;
 import org.exist.storage.DBBroker;
-import org.exist.storage.serializers.EXistOutputKeys;
 import org.exist.xquery.Expression;
 import org.exist.xquery.XPathException;
 import org.exist.xquery.value.Item;
@@ -33,7 +32,6 @@ import org.xml.sax.SAXException;
 import javax.xml.transform.OutputKeys;
 import java.io.IOException;
 import java.io.StringWriter;
-import java.util.List;
 import java.util.Properties;
 
 /**
@@ -44,22 +42,6 @@ public final class FunctionItemSerializer {
 
     private static final String JSON = "json";
     private static final String ADAPTIVE = "adaptive";
-
-    /** The serialization settings that change the text of a function item. A remote client has to send them. */
-    public static final List<String> SETTINGS = List.of(
-            OutputKeys.METHOD,
-            OutputKeys.INDENT,
-            OutputKeys.OMIT_XML_DECLARATION,
-            EXistOutputKeys.INDENT_SPACES,
-            EXistOutputKeys.ITEM_SEPARATOR,
-            EXistOutputKeys.INSERT_FINAL_NEWLINE,
-            EXistOutputKeys.ALLOW_DUPLICATE_NAMES,
-            EXistOutputKeys.JSONP,
-            EXistOutputKeys.JSON_ARRAY_OUTPUT,
-            EXistOutputKeys.JSON_IGNORE_WHITESPACE_TEXT_NODES,
-            EXistOutputKeys.JSON_NODE_OUTPUT_METHOD,
-            EXistOutputKeys.JSON_OUTPUT_NS_PREFIX,
-            EXistOutputKeys.JSON_PREFIX_ATTRIBUTES);
 
     private FunctionItemSerializer() {
     }
