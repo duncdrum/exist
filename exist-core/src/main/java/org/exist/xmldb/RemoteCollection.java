@@ -25,10 +25,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.xmldb.api.base.ResourceType.BINARY_RESOURCE;
 import static org.xmldb.api.base.ResourceType.XML_RESOURCE;
 
-import java.io.BufferedInputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URISyntaxException;
@@ -53,6 +50,7 @@ import org.exist.util.FileUtils;
 import org.exist.util.Leasable;
 import org.exist.util.crypto.digest.DigestType;
 import org.exist.util.crypto.digest.MessageDigest;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.input.UnsynchronizedByteArrayInputStream;
 import org.xml.sax.InputSource;
 import org.xmldb.api.base.*;
@@ -561,143 +559,93 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
     }
 
     private void uploadAndStore(final Resource res) throws XMLDBException {
-        InputStream is = null;
-        String descString = "<unknown>";
+        final UploadSource source = openForUpload(res);
         try {
-            if (res instanceof RemoteBinaryResource resource) {
-                is = resource.getStreamContent();
-                descString = resource.getStreamSymbolicPath();
-            } else {
-                final Object content = res.getContent();
-                switch (content) {
-                    case File file -> {
-                        try {
-                            is = new BufferedInputStream(new FileInputStream(file));
-                        } catch (final FileNotFoundException e) {
-                            throw new XMLDBException(
-                                    ErrorCodes.INVALID_RESOURCE,
-                                    "could not read resource from file " + file.getAbsolutePath(),
-                                    e);
-                        }
-                    }
-                    case InputSource inputSource -> {
-                        is = inputSource.getByteStream();
-                        if (content instanceof EXistInputSource source) {
-                            descString = source.getSymbolicPath();
-                        }
-                    }
-                    case String s ->
-                        // TODO(AR) we really should not allow String to be used here, as we loose the encoding info and default to UTF-8!
-                            is = new UnsynchronizedByteArrayInputStream(s.getBytes(UTF_8));
-                    case null, default -> LOG.error("Unable to get content from {}", content);
-                }
-            }
-
-            final byte[] chunk;
-            if (res instanceof ExtendedResource extendedResource) {
-                if(res instanceof AbstractRemoteResource resource) {
-                    final long contentLen = resource.getContentLength();
-                    if (contentLen != -1) {
-                        // content length is known
-                        chunk = new byte[(int)Math.min(contentLen, MAX_UPLOAD_CHUNK)];
-                    } else {
-                        chunk = new byte[MAX_UPLOAD_CHUNK];
-                    }
-                } else {
-                    final long streamLen = extendedResource.getStreamLength();
-                    if (streamLen != -1) {
-                        // stream length is known
-                        chunk = new byte[(int)Math.min(streamLen, MAX_UPLOAD_CHUNK)];
-                    } else {
-                        chunk = new byte[MAX_UPLOAD_CHUNK];
-                    }
-                }
-            } else {
-                chunk = new byte[MAX_UPLOAD_CHUNK];
-            }
-            try {
-
-                String fileName = null;
-                if (chunk.length > 0) {
-                    int len;
-                    while ((len = is.read(chunk)) > -1) {
-                        final List<Object> params = new ArrayList<>();
-                        if (fileName != null) {
-                            params.add(fileName);
-                        }
-
-                    /*
-                    Only compress the chunk if it is larger than 256 bytes,
-                    otherwise the compression framing overhead results in a larger chunk
-                    */
-                        if (len < 256) {
-                            params.add(chunk);
-                            params.add(len);
-                            fileName = (String) execute("upload", params);
-                        } else {
-                            final byte[] compressed = Compressor.compress(chunk, len);
-                            params.add(compressed);
-                            params.add(len);
-                            fileName = (String) execute("uploadCompressed", params);
-                        }
-                    }
-                }
-
-                if (fileName == null) {
-                    // Zero length stream? Let's get a fileName!
-                    final List<Object> params = new ArrayList<>();
-                    params.add(new byte[0]);
-                    params.add(0);
-                    fileName = (String) execute("upload", params);
-                }
-
-                final List<Object>params = new ArrayList<>();
-                final List<Object> paramsEx = new ArrayList<>();
-                params.add(fileName);
-                paramsEx.add(fileName);
-                try {
-                    final String resURI = getPathURI().append(XmldbURI.xmldbUriFor(res.getId())).toString();
-                    params.add(resURI);
-                    paramsEx.add(resURI);
-                } catch (final URISyntaxException e) {
-                    throw new XMLDBException(ErrorCodes.INVALID_URI, e);
-                }
-                params.add(Boolean.TRUE);
-                paramsEx.add(Boolean.TRUE);
-                if (res instanceof EXistResource rxres) {
-                    params.add(rxres.getMimeType());
-                    paramsEx.add(rxres.getMimeType());
-                    // This one is only for the new style!!!!
-                    paramsEx.add(XML_RESOURCE.equals(res.getResourceType()));
-                    if (rxres.getCreationTime() != null) {
-                        params.add(rxres.getCreationTime());
-                        paramsEx.add(rxres.getCreationTime());
-                        params.add(rxres.getLastModificationTime());
-                        paramsEx.add(rxres.getLastModificationTime());
-                    }
-                }
-                try {
-                    execute("parseLocalExt", paramsEx);
-                } catch (final XMLDBException e) {
-                    // Identifying old versions
-                    final String excMsg = e.getCause().getMessage();
-                    if (excMsg.contains("No such handler") || excMsg.contains("No method matching")) {
-                        execute("parseLocal", params);
-                    } else {
-                        throw e;
-                    }
-                }
-            } catch (final IOException e) {
-                throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, "failed to read resource from " + descString, e);
-            }
+            parseUploaded(res, upload(source.stream(), uploadChunkSize(res)));
+        } catch (final IOException e) {
+            throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, "failed to read resource from " + source.description(), e);
         } finally {
-            if(is != null) {
-                try {
-                    is.close();
-                } catch (final IOException ioe) {
-                    LOG.warn(ioe.getMessage(), ioe);
-                }
+            IOUtils.closeQuietly(source.stream(), e -> LOG.warn(e.getMessage(), e));
+        }
+    }
+
+    /** The bytes to upload, and where they come from for error messages. */
+    private record UploadSource(InputStream stream, String description) {
+    }
+
+    private static UploadSource openForUpload(final Resource res) throws XMLDBException {
+        if (res instanceof RemoteBinaryResource binary) {
+            return new UploadSource(binary.getStreamContent(), binary.getStreamSymbolicPath());
+        }
+        // TODO(AR) we really should not upload a String, as we lose the encoding info and default to UTF-8!
+        final String text = (String) res.getContent();
+        return new UploadSource(new UnsynchronizedByteArrayInputStream(text.getBytes(UTF_8)), "<unknown>");
+    }
+
+    private static int uploadChunkSize(final Resource res) throws XMLDBException {
+        if (!(res instanceof ExtendedResource extended)) {
+            return MAX_UPLOAD_CHUNK;
+        }
+        final long length = res instanceof AbstractRemoteResource remote ? remote.getContentLength() : extended.getStreamLength();
+        return length == -1 ? MAX_UPLOAD_CHUNK : (int) Math.min(length, MAX_UPLOAD_CHUNK);
+    }
+
+    /** Sends the stream to a temporary file on the server and returns that file's handle. */
+    private String upload(final InputStream stream, final int chunkSize) throws IOException, XMLDBException {
+        final byte[] chunk = new byte[chunkSize];
+        String handle = null;
+        if (chunk.length > 0) {
+            int len;
+            while ((len = stream.read(chunk)) > -1) {
+                handle = uploadChunk(handle, chunk, len);
             }
+        }
+        // a stream of zero length still needs a handle
+        return handle == null ? uploadChunk(null, new byte[0], 0) : handle;
+    }
+
+    private String uploadChunk(final String handle, final byte[] chunk, final int len) throws IOException, XMLDBException {
+        final List<Object> params = new ArrayList<>();
+        if (handle != null) {
+            params.add(handle);
+        }
+        // below 256 bytes the compression framing overhead results in a larger chunk
+        final boolean compress = len >= 256;
+        params.add(compress ? Compressor.compress(chunk, len) : chunk);
+        params.add(len);
+        return (String) execute(compress ? "uploadCompressed" : "upload", params);
+    }
+
+    private void parseUploaded(final Resource res, final String handle) throws XMLDBException {
+        final List<Object> params = new ArrayList<>();
+        params.add(handle);
+        try {
+            params.add(getPathURI().append(XmldbURI.xmldbUriFor(res.getId())).toString());
+        } catch (final URISyntaxException e) {
+            throw new XMLDBException(ErrorCodes.INVALID_URI, e);
+        }
+        params.add(Boolean.TRUE);
+        if (res instanceof EXistResource resource) {
+            params.add(resource.getMimeType());
+            if (resource.getCreationTime() != null) {
+                params.add(resource.getCreationTime());
+                params.add(resource.getLastModificationTime());
+            }
+        }
+        final List<Object> paramsEx = new ArrayList<>(params);
+        if (res instanceof EXistResource) {
+            // parseLocalExt takes one argument more, after the MIME type
+            paramsEx.add(4, XML_RESOURCE.equals(res.getResourceType()));
+        }
+        try {
+            execute("parseLocalExt", paramsEx);
+        } catch (final XMLDBException e) {
+            // Identifying old versions
+            final String message = e.getCause().getMessage();
+            if (!message.contains("No such handler") && !message.contains("No method matching")) {
+                throw e;
+            }
+            execute("parseLocal", params);
         }
     }
 
