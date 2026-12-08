@@ -376,6 +376,23 @@ public class InteractiveClient {
         return current;
     }
 
+    /**
+     * A handle of its own on the current collection, for a window that stays open: {@code cd} closes
+     * the client's handle. The window closes it.
+     */
+    Collection openCurrentCollection() throws XMLDBException {
+        return openCollection(current.getName());
+    }
+
+    /** A new handle on a collection, with the client's settings, or null if there is no such collection. */
+    Collection openCollection(final String collectionPath) throws XMLDBException {
+        final Collection collection = getCollection(collectionPath);
+        if (collection != null) {
+            setProperties(collection);
+        }
+        return collection;
+    }
+
     public Properties getProperties() {
         return properties;
     }
@@ -388,8 +405,12 @@ public class InteractiveClient {
     }
 
     protected void setProperties() throws XMLDBException {
+        setProperties(current);
+    }
+
+    private void setProperties(final Collection collection) throws XMLDBException {
         for (Map.Entry<Object, Object> property : properties.entrySet()) {
-            current.setProperty((String) property.getKey(), (String) property.getValue());
+            collection.setProperty((String) property.getKey(), (String) property.getValue());
         }
     }
 
@@ -2336,9 +2357,13 @@ public class InteractiveClient {
         messageln(EOL + "type help or ? for help.");
 
         if (options.openQueryGUI) {
-            final QueryDialog qd = new QueryDialog(this, current, properties);
-            qd.setLocation(100, 100);
-            qd.setVisible(true);
+            try {
+                final QueryDialog qd = new QueryDialog(this, openCurrentCollection(), properties);
+                qd.setLocation(100, 100);
+                qd.setVisible(true);
+            } catch (final XMLDBException e) {
+                errorln("XMLDB error: " + e.getMessage(), e);
+            }
         } else {
             frame.displayPrompt();
         }
