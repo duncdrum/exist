@@ -78,43 +78,10 @@ public class RemoteXPathQueryService extends AbstractRemoteService implements EX
     @Override
     public ResourceSet query(final String query, final String sortExpr)
             throws XMLDBException {
-        final Map<String, Object> optParams = new HashMap<>();
-
-        if (sortExpr != null) {
-            optParams.put(RpcAPI.SORT_EXPR, sortExpr);
-        }
-        if (!namespaceMappings.isEmpty()) {
-            optParams.put(RpcAPI.NAMESPACES, namespaceMappings);
-        }
-        if (!variableDecls.isEmpty()) {
-            optParams.put(RpcAPI.VARIABLES, variableDecls);
-        }
-        optParams.put(RpcAPI.BASE_URI, outputProperties.getProperty(RpcAPI.BASE_URI, collection.getPath()));
-        if (moduleLoadPath != null) {
-            optParams.put(RpcAPI.MODULE_LOAD_PATH, moduleLoadPath);
-        }
-        if (protectedMode) {
-            optParams.put(RpcAPI.PROTECTED_MODE, collection.getPath());
-        }
         final List<Object> params = new ArrayList<>();
         params.add(query.getBytes(UTF_8));
-        params.add(optParams);
-        final Map result = (Map) collection.execute("queryPT", params);
-
-        if (result.get(RpcAPI.ERROR) != null) {
-            throwException(result);
-        }
-
-        final Object[] resources = (Object[]) result.get("results");
-        int handle = -1;
-        int hash = -1;
-        if (resources != null && resources.length > 0) {
-            handle = (Integer) result.get("id");
-            hash = (Integer) result.get("hash");
-        }
-        final Properties resourceSetProperties = new Properties(outputProperties);
-        resourceSetProperties.setProperty(EXistOutputKeys.XDM_SERIALIZATION, "yes");
-        return new RemoteResourceSet(leasableXmlRpcClient, collection, resourceSetProperties, resources, handle, hash);
+        params.add(queryParameters(sortExpr));
+        return resultSet((Map) collection.execute("queryPT", params), serializedAsXdm());
     }
 
     @Override
@@ -128,6 +95,19 @@ public class RemoteXPathQueryService extends AbstractRemoteService implements EX
 
     @Override
     public CompiledExpression compileAndCheck(final String query) throws XMLDBException, XPathException {
+        final List<Object> params = new ArrayList<>();
+        params.add(query.getBytes(UTF_8));
+        params.add(contextParameters());
+        final Map result = (Map) collection.execute("compile", params);
+
+        if (result.get(RpcAPI.ERROR) != null) {
+            throwXPathException(result);
+        }
+        return new RemoteCompiledExpression(query);
+    }
+
+    /** What the server needs to compile a query as this service has it set up. */
+    private Map<String, Object> contextParameters() throws XMLDBException {
         final Map<String, Object> optParams = new HashMap<>();
         if (!namespaceMappings.isEmpty()) {
             optParams.put(RpcAPI.NAMESPACES, namespaceMappings);
@@ -138,17 +118,40 @@ public class RemoteXPathQueryService extends AbstractRemoteService implements EX
         if (moduleLoadPath != null) {
             optParams.put(RpcAPI.MODULE_LOAD_PATH, moduleLoadPath);
         }
-        optParams.put(RpcAPI.BASE_URI,
-                outputProperties.getProperty(RpcAPI.BASE_URI, collection.getPath()));
-        final List<Object> params = new ArrayList<>();
-        params.add(query.getBytes(UTF_8));
-        params.add(optParams);
-        final Map result = (Map) collection.execute("compile", params);
+        optParams.put(RpcAPI.BASE_URI, outputProperties.getProperty(RpcAPI.BASE_URI, collection.getPath()));
+        return optParams;
+    }
 
-        if (result.get(RpcAPI.ERROR) != null) {
-            throwXPathException(result);
+    private Map<String, Object> queryParameters(final String sortExpr) throws XMLDBException {
+        final Map<String, Object> optParams = contextParameters();
+        if (sortExpr != null) {
+            optParams.put(RpcAPI.SORT_EXPR, sortExpr);
         }
-        return new RemoteCompiledExpression(query);
+        if (protectedMode) {
+            optParams.put(RpcAPI.PROTECTED_MODE, collection.getPath());
+        }
+        return optParams;
+    }
+
+    private Properties serializedAsXdm() {
+        final Properties resourceSetProperties = new Properties(outputProperties);
+        resourceSetProperties.setProperty(EXistOutputKeys.XDM_SERIALIZATION, "yes");
+        return resourceSetProperties;
+    }
+
+    private ResourceSet resultSet(final Map result, final Properties resourceSetProperties) throws XMLDBException {
+        if (result.get(RpcAPI.ERROR) != null) {
+            throwException(result);
+        }
+
+        final Object[] resources = (Object[]) result.get("results");
+        int handle = -1;
+        int hash = -1;
+        if (resources != null && resources.length > 0) {
+            handle = (Integer) result.get("id");
+            hash = (Integer) result.get("hash");
+        }
+        return new RemoteResourceSet(leasableXmlRpcClient, collection, resourceSetProperties, resources, handle, hash);
     }
 
     private void throwException(final Map result) throws XMLDBException {
@@ -187,22 +190,7 @@ public class RemoteXPathQueryService extends AbstractRemoteService implements EX
         params.add(uri);
         params.add(new HashMap<String, Object>());
 
-        final Map result = (Map) collection.execute("executeT", params);
-
-        if (result.get(RpcAPI.ERROR) != null) {
-            throwException(result);
-        }
-
-        final Object[] resources = (Object[]) result.get("results");
-        int handle = -1;
-        int hash = -1;
-        if (resources != null && resources.length > 0) {
-            handle = (Integer) result.get("id");
-            hash = (Integer) result.get("hash");
-        }
-        final Properties resourceSetProperties = new Properties(outputProperties);
-        resourceSetProperties.setProperty(EXistOutputKeys.XDM_SERIALIZATION, "yes");
-        return new RemoteResourceSet(leasableXmlRpcClient, collection, outputProperties, resources, handle, hash);
+        return resultSet((Map) collection.execute("executeT", params), outputProperties);
     }
 
     @Override
@@ -215,45 +203,12 @@ public class RemoteXPathQueryService extends AbstractRemoteService implements EX
     public ResourceSet query(final XMLResource res, final String query, final String sortExpr)
             throws XMLDBException {
         final RemoteXMLResource resource = (RemoteXMLResource) res;
-        final Map<String, Object> optParams = new HashMap<>();
-        if (!namespaceMappings.isEmpty()) {
-            optParams.put(RpcAPI.NAMESPACES, namespaceMappings);
-        }
-        if (!variableDecls.isEmpty()) {
-            optParams.put(RpcAPI.VARIABLES, variableDecls);
-        }
-        if (sortExpr != null) {
-            optParams.put(RpcAPI.SORT_EXPR, sortExpr);
-        }
-        if (moduleLoadPath != null) {
-            optParams.put(RpcAPI.MODULE_LOAD_PATH, moduleLoadPath);
-        }
-        optParams.put(RpcAPI.BASE_URI,
-                outputProperties.getProperty(RpcAPI.BASE_URI, collection.getPath()));
-        if (protectedMode) {
-            optParams.put(RpcAPI.PROTECTED_MODE, collection.getPath());
-        }
         final List<Object> params = new ArrayList<>();
         params.add(query.getBytes(UTF_8));
         params.add(resource.path.toString());
         params.add(resource.idIsPresent() ? resource.getNodeId() : "");
-        params.add(optParams);
-        final Map result = (Map) collection.execute("queryPT", params);
-
-        if (result.get(RpcAPI.ERROR) != null) {
-            throwException(result);
-        }
-
-        final Object[] resources = (Object[]) result.get("results");
-        int handle = -1;
-        int hash = -1;
-        if (resources != null && resources.length > 0) {
-            handle = (Integer) result.get("id");
-            hash = (Integer) result.get("hash");
-        }
-        final Properties resourceSetProperties = new Properties(outputProperties);
-        resourceSetProperties.setProperty(EXistOutputKeys.XDM_SERIALIZATION, "yes");
-        return new RemoteResourceSet(leasableXmlRpcClient, collection, resourceSetProperties, resources, handle, hash);
+        params.add(queryParameters(sortExpr));
+        return resultSet((Map) collection.execute("queryPT", params), serializedAsXdm());
     }
 
     @Override
