@@ -1,0 +1,19 @@
+exist-core/src/main/java/org/exist/xquery/GlobalVariableInliner.java
+  s_e84902f729ea00::t_d46e49e4ef7f8e 34-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "37d376c0ed52b849b8358840a93aae715bfad287",
+  "prompts": {},
+  "sessions": {
+    "s_e84902f729ea00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0e4d37f-1d01-49a6-8c9d-a6b05a0cbb25",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
