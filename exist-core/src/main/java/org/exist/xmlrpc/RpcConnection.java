@@ -312,6 +312,16 @@ public class RpcConnection implements RpcAPI {
             context = compiled.getContext();
             context.prepareForReuse();
         }
+        configure(context, parameters);
+        declareVariables(context, (Map<String, Object>) parameters.get(RpcAPI.VARIABLES));
+        setStaticDocuments(context, (Object[]) parameters.get(RpcAPI.STATIC_DOCUMENTS));
+        if (compiled == null) {
+            compiled = xquery.compile(context, source);
+        }
+        return compiled;
+    }
+
+    private static void configure(final XQueryContext context, final Map<String, Object> parameters) throws XPathException {
         final String base = (String) parameters.get(RpcAPI.BASE_URI);
         if (base != null) {
             context.setBaseURI(new AnyURIValue(base));
@@ -324,23 +334,28 @@ public class RpcConnection implements RpcAPI {
         if (namespaces != null && !namespaces.isEmpty()) {
             context.declareNamespaces(namespaces);
         }
-        //  declare static variables
-        final Map<String, Object> variableDecls = (Map<String, Object>) parameters.get(RpcAPI.VARIABLES);
-        if (variableDecls != null) {
-            for (final Map.Entry<String, Object> entry : variableDecls.entrySet()) {
-                if (LOG.isDebugEnabled()) {
-                    LOG.debug("declaring {} = {}", entry.getKey(), entry.getValue());
-                }
-                context.declareVariable(entry.getKey(), entry.getValue());
-            }
+    }
+
+    private static void declareVariables(final XQueryContext context, @Nullable final Map<String, Object> variableDecls)
+            throws XPathException {
+        if (variableDecls == null) {
+            return;
         }
-        final Object[] staticDocuments = (Object[]) parameters.get(RpcAPI.STATIC_DOCUMENTS);
+        for (final Map.Entry<String, Object> entry : variableDecls.entrySet()) {
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("declaring {} = {}", entry.getKey(), entry.getValue());
+            }
+            context.declareVariable(entry.getKey(), entry.getValue());
+        }
+    }
+
+    private static void setStaticDocuments(final XQueryContext context, @Nullable final Object[] staticDocuments)
+            throws XPathException {
         if (staticDocuments != null) {
             try {
                 final XmldbURI[] d = new XmldbURI[staticDocuments.length];
                 for (int i = 0; i < staticDocuments.length; i++) {
-                    XmldbURI next = XmldbURI.xmldbUriFor((String) staticDocuments[i]);
-                    d[i] = next;
+                    d[i] = XmldbURI.xmldbUriFor((String) staticDocuments[i]);
                 }
                 context.setStaticallyKnownDocuments(d);
             } catch (final URISyntaxException e) {
@@ -349,10 +364,6 @@ public class RpcConnection implements RpcAPI {
         } else if (context.isBaseURIDeclared()) {
             context.setStaticallyKnownDocuments(new XmldbURI[]{context.getBaseURI().toXmldbURI()});
         }
-        if (compiled == null) {
-            compiled = xquery.compile(context, source);
-        }
-        return compiled;
     }
 
     @Override
@@ -1608,21 +1619,12 @@ public class RpcConnection implements RpcAPI {
         return handleName;
     }
 
-    protected String printAll(final DBBroker broker, final Sequence resultSet, int howmany,
-                              int start, final Map<String, Object> properties, final long queryTime) throws EXistException, SAXException, XPathException, IOException {
+    protected String printAll(final DBBroker broker, final Sequence resultSet, final int howmany,
+                              final int start, final Map<String, Object> properties, final long queryTime) throws EXistException, SAXException, XPathException, IOException {
         if (resultSet.isEmpty()) {
-            final StringBuilder buf = new StringBuilder();
-            final String opt = (String) properties.get(OutputKeys.OMIT_XML_DECLARATION);
-            if (opt == null || "no".equalsIgnoreCase(opt)) {
-                buf.append("<?xml version=\"1.0\"?>\n");
-            }
-            buf.append(EXIST_RESULT_XMLNS_EXIST).append(Namespaces.EXIST_NS).append("\" ");
-            buf.append("hitCount=\"0\"/>");
-            return buf.toString();
+            return emptyResult(properties);
         }
-        if (howmany > resultSet.getItemCount() || howmany == 0) {
-            howmany = resultSet.getItemCount();
-        }
+        final int count = howmany > resultSet.getItemCount() || howmany == 0 ? resultSet.getItemCount() : howmany;
 
         if (start < 1 || start > resultSet.getItemCount()) {
             throw new EXistException("start parameter out of range");
@@ -1636,47 +1638,56 @@ public class RpcConnection implements RpcAPI {
         writer.write("\" start=\"");
         writer.write(Integer.toString(start));
         writer.write("\" count=\"");
-        writer.write(Integer.toString(howmany));
+        writer.write(Integer.toString(count));
         writer.write("\">\n");
 
         final Properties serializationProps = toProperties(properties);
 
-        Item item;
-        for (int i = --start; i < start + howmany; i++) {
-            item = resultSet.itemAt(i);
-            if (item == null) {
-                continue;
-            }
-            if (item.getType() == Type.ELEMENT) {
-                final NodeValue node = (NodeValue) item;
-                serialize(broker, serializationProps, saxSerializer -> saxSerializer.toSAX(node), writer);
-            } else {
-                writer.write("<exist:value type=\"");
-                writer.write(Type.getTypeName(item.getType()));
-                writer.write("\">");
-                writer.write(item.getStringValue());
-                writer.write("</exist:value>");
+        for (int i = start - 1; i < start - 1 + count; i++) {
+            final Item item = resultSet.itemAt(i);
+            if (item != null) {
+                printItem(broker, item, serializationProps, writer);
             }
         }
         writer.write("\n</exist:result>");
         return writer.toString();
     }
 
+    private static String emptyResult(final Map<String, Object> properties) {
+        final StringBuilder buf = new StringBuilder();
+        final String opt = (String) properties.get(OutputKeys.OMIT_XML_DECLARATION);
+        if (opt == null || "no".equalsIgnoreCase(opt)) {
+            buf.append("<?xml version=\"1.0\"?>\n");
+        }
+        buf.append(EXIST_RESULT_XMLNS_EXIST).append(Namespaces.EXIST_NS).append("\" ");
+        buf.append("hitCount=\"0\"/>");
+        return buf.toString();
+    }
+
+    private void printItem(final DBBroker broker, final Item item, final Properties serializationProps,
+            final Writer writer) throws IOException, SAXException, XPathException {
+        if (item.getType() == Type.ELEMENT) {
+            final NodeValue node = (NodeValue) item;
+            serialize(broker, serializationProps, saxSerializer -> saxSerializer.toSAX(node), writer);
+        } else {
+            writer.write("<exist:value type=\"");
+            writer.write(Type.getTypeName(item.getType()));
+            writer.write("\">");
+            writer.write(item.getStringValue());
+            writer.write("</exist:value>");
+        }
+    }
+
     public Map<String, Object> compile(final String query, final Map<String, Object> parameters) throws EXistException, PermissionDeniedException {
         final Source source = new StringSource(query);
 
         return withDb((broker, transaction) -> {
-            final Map<String, Object> ret = new HashMap<>();
             try {
                 compileQuery(broker, source, parameters).apply(compiledQuery -> null);
             } catch (final XPathException e) {
-                ret.put(RpcAPI.ERROR, e.getMessage());
-                if (e.getLine() != 0) {
-                    ret.put(RpcAPI.LINE, e.getLine());
-                    ret.put(RpcAPI.COLUMN, e.getColumn());
-                }
+                return errorResponse(e);
             }
-            return ret;
+            return new HashMap<>();
         });
     }
 
@@ -1780,67 +1791,74 @@ public class RpcConnection implements RpcAPI {
     }
 
     private Map<String, Object> queryResultToRpcResponse(final long startTime, final QueryResult queryResult, final Optional<String> sortBy) throws XPathException {
-        final Map<String, Object> ret = new HashMap<>();
         if (queryResult == null) {
-            return ret;
+            return new HashMap<>();
         }
-
         if (queryResult.hasErrors()) {
-            // return an error description
-            final XPathException e = queryResult.getException();
-            ret.put(RpcAPI.ERROR, e.getMessage());
-            if (e.getLine() != 0) {
-                ret.put(RpcAPI.LINE, e.getLine());
-                ret.put(RpcAPI.COLUMN, e.getColumn());
-            }
-            return ret;
+            return errorResponse(queryResult.getException());
         }
 
-        Sequence resultSeq = queryResult.result;
+        final Sequence resultSeq = sorted(queryResult.result, sortBy);
+        final List<Object> result = new ArrayList<>();
+        for (final Item next : items(resultSeq)) {
+            result.add(Type.subTypeOf(next.getType(), Type.NODE) ? nodeAddress((NodeValue) next) : next.getStringValue());
+        }
+        return registered(startTime, queryResult, resultSeq, result);
+    }
+
+    /** A node as the document and node id it can be retrieved with. */
+    private static List<String> nodeAddress(final NodeValue node) {
+        if (node.getImplementationType() == NodeValue.PERSISTENT_NODE) {
+            final NodeProxy p = (NodeProxy) node;
+            return List.of(p.getOwnerDocument().getURI().toString(), p.getNodeId().toString());
+        }
+        return List.of("temp_xquery/" + node.hashCode(), String.valueOf(((NodeImpl) node).getNodeNumber()));
+    }
+
+    /** What a client gets for a query that failed. */
+    private static Map<String, Object> errorResponse(final XPathException e) {
+        final Map<String, Object> ret = new HashMap<>();
+        ret.put(RpcAPI.ERROR, e.getMessage());
+        if (e.getLine() != 0) {
+            ret.put(RpcAPI.LINE, e.getLine());
+            ret.put(RpcAPI.COLUMN, e.getColumn());
+        }
+        return ret;
+    }
+
+    private Sequence sorted(final Sequence resultSeq, final Optional<String> sortBy) throws XPathException {
         if (LOG.isDebugEnabled()) {
             LOG.debug("found {}", resultSeq.getItemCount());
         }
-
-        if (sortBy.isPresent()) {
-            final SortedNodeSet sorted = new SortedNodeSet(factory.getBrokerPool(), user, sortBy.get());
-            sorted.addAll(resultSeq);
-            resultSeq = sorted;
+        if (sortBy.isEmpty()) {
+            return resultSeq;
         }
+        final SortedNodeSet sortedSet = new SortedNodeSet(factory.getBrokerPool(), user, sortBy.get());
+        sortedSet.addAll(resultSeq);
+        return sortedSet;
+    }
 
-        final List<Object> result = new ArrayList<>();
-        if (resultSeq != null) {
-            final SequenceIterator i = resultSeq.iterate();
-            if (i != null) {
-                while (i.hasNext()) {
-                    final Item next = i.nextItem();
-                    if (Type.subTypeOf(next.getType(), Type.NODE)) {
-                        final List<String> entry = new ArrayList<>();
-                        if (((NodeValue) next).getImplementationType() == NodeValue.PERSISTENT_NODE) {
-                            final NodeProxy p = (NodeProxy) next;
-                            entry.add(p.getOwnerDocument().getURI().toString());
-                            entry.add(p.getNodeId().toString());
-                        } else {
-                            entry.add("temp_xquery/" + next.hashCode());
-                            entry.add(String.valueOf(((NodeImpl) next).getNodeNumber()));
-                        }
-                        result.add(entry);
-                    } else {
-                        result.add(next.getStringValue());
-                    }
-                }
-            } else if (LOG.isDebugEnabled()) {
-                LOG.debug("sequence iterator is null. Should not");
-            }
-        } else if (LOG.isDebugEnabled()) {
-            LOG.debug("result sequence is null. Skipping it...");
+    private static List<Item> items(@Nullable final Sequence resultSeq) throws XPathException {
+        if (resultSeq == null) {
+            return List.of();
         }
+        final List<Item> items = new ArrayList<>(resultSeq.getItemCount());
+        for (final SequenceIterator i = resultSeq.iterate(); i.hasNext(); ) {
+            items.add(i.nextItem());
+        }
+        return items;
+    }
 
+    /** Keeps the result set for later retrieval and describes it to the client. */
+    private Map<String, Object> registered(final long startTime, final QueryResult queryResult, final Sequence resultSeq,
+            final List<?> entries) {
         queryResult.result = resultSeq;
         queryResult.queryTime = (System.currentTimeMillis() - startTime);
         final int id = factory.resultSets.add(queryResult);
+        final Map<String, Object> ret = new HashMap<>();
         ret.put("id", id);
         ret.put("hash", queryResult.hashCode());
-        ret.put("results", result);
+        ret.put("results", entries);
         return ret;
     }
 
@@ -1897,64 +1915,22 @@ public class RpcConnection implements RpcAPI {
     }
 
     private Map<String, Object> queryResultToTypedRpcResponse(final long startTime, final QueryResult queryResult, final Optional<String> sortBy) throws XPathException {
-        final Map<String, Object> ret = new HashMap<>();
         if (queryResult == null) {
-            return ret;
+            return new HashMap<>();
         }
-
         if (queryResult.hasErrors()) {
-            // return an error description
-            final XPathException e = queryResult.getException();
-            ret.put(RpcAPI.ERROR, e.getMessage());
-            if (e.getLine() != 0) {
-                ret.put(RpcAPI.LINE, e.getLine());
-                ret.put(RpcAPI.COLUMN, e.getColumn());
-            }
-            return ret;
+            return errorResponse(queryResult.getException());
         }
 
-        Sequence resultSeq = queryResult.result;
-        if (LOG.isDebugEnabled()) {
-            LOG.debug("found {}", resultSeq.getItemCount());
-        }
-
-        if (sortBy.isPresent()) {
-            final SortedNodeSet sorted = new SortedNodeSet(factory.getBrokerPool(), user, sortBy.get());
-            sorted.addAll(resultSeq);
-            resultSeq = sorted;
-        }
-
+        final Sequence resultSeq = sorted(queryResult.result, sortBy);
         final List<Map<String, String>> result = new ArrayList<>();
-        if (resultSeq != null) {
-            final SequenceIterator i = resultSeq.iterate();
-            if (i != null) {
-                while (i.hasNext()) {
-                    final Item next = i.nextItem();
-                    final Map<String, String> entry;
-                    if (Type.subTypeOf(next.getType(), Type.NODE)) {
-                        entry = nodeMap(next);
-                    } else {
-                        entry = atomicMap(next);
-                    }
-
-                    if(entry != null) {
-                        result.add(entry);
-                    }
-                }
-            } else if (LOG.isDebugEnabled()) {
-                LOG.debug("sequence iterator is null. Should not");
+        for (final Item next : items(resultSeq)) {
+            final Map<String, String> entry = Type.subTypeOf(next.getType(), Type.NODE) ? nodeMap(next) : atomicMap(next);
+            if (entry != null) {
+                result.add(entry);
             }
-        } else if (LOG.isDebugEnabled()) {
-            LOG.debug("result sequence is null. Skipping it...");
         }
-
-        queryResult.result = resultSeq;
-        queryResult.queryTime = (System.currentTimeMillis() - startTime);
-        final int id = factory.resultSets.add(queryResult);
-        ret.put("id", id);
-        ret.put("hash", queryResult.hashCode());
-        ret.put("results", result);
-        return ret;
+        return registered(startTime, queryResult, resultSeq, result);
     }
 
     private @Nullable Map<String, String> nodeMap(final Item item) {
@@ -2197,34 +2173,8 @@ public class RpcConnection implements RpcAPI {
             final NodeId nodeId = factory.getBrokerPool().getNodeFactory().createFromString(id);
             final NodeProxy node = new NodeProxy(null, document, nodeId);
 
-            final Map<String, Object> result = new HashMap<>();
-            final ContentFile tempFile = filePool.borrowObject();
-
-            if (compression && LOG.isDebugEnabled()) {
-                LOG.debug("retrieveFirstChunk with compression");
-            }
-
-            try (final OutputStream os = compression
-                    ? new DeflaterOutputStream(new BufferedOutputStream(tempFile.newOutputStream()))
-                    : new BufferedOutputStream(tempFile.newOutputStream());
-                    final Writer writer = new OutputStreamWriter(os, getEncoding(parameters))) {
-                serialize(broker, toProperties(parameters), saxSerializer -> saxSerializer.toSAX(node), writer);
-            }
-
-            final byte[] firstChunk = getChunk(tempFile, 0);
-            result.put("data", firstChunk);
-            int offset = 0;
-            if (tempFile.size() > MAX_DOWNLOAD_CHUNK_SIZE) {
-                offset = firstChunk.length;
-
-                final int handle = factory.resultSets.add(new CachedContentFile(tempFile, filePool::returnObject));
-                result.put("handle", Integer.toString(handle));
-                result.put("supports-long-offset", Boolean.TRUE);
-            } else {
-                filePool.returnObject(tempFile);
-            }
-            result.put("offset", offset);
-            return result;
+            return firstChunk("retrieveFirstChunk", compression, parameters,
+                    writer -> serialize(broker, toProperties(parameters), saxSerializer -> saxSerializer.toSAX(node), writer));
         });
     }
 
@@ -2254,31 +2204,13 @@ public class RpcConnection implements RpcAPI {
     private String retrieveAsString(final int resultId, final int num,
                                     final Map<String, Object> parameters) throws EXistException, PermissionDeniedException {
         return withDb((broker, transaction) -> {
-            final QueryResult qr = factory.resultSets.getResult(resultId);
-            if (qr == null) {
-                throw new EXistException("result set unknown or timed out");
-            }
-            qr.touch();
-            final Item item = qr.result.itemAt(num);
-            if (item == null) {
-                throw new EXistException("index out of range");
-            }
-
-            if (Type.subTypeOf(item.getType(), Type.NODE)) {
-                final NodeValue nodeValue = (NodeValue) item;
-                for (final Map.Entry<Object, Object> entry : qr.serialization.entrySet()) {
-                    parameters.put(entry.getKey().toString(), entry.getValue().toString());
-                }
-                try (final StringWriter writer = new StringWriter()) {
-                  serialize(broker, toProperties(parameters), saxSerializer -> saxSerializer.toSAX(nodeValue), writer);
-                  return writer.toString();
-                }
-            } else {
-                try {
-                    return item.getStringValue();
-                } catch (final XPathException e) {
-                    throw new EXistException(e);
-                }
+            final QueryResult qr = cachedResult(resultId, "result set unknown or timed out");
+            final Item item = itemAt(qr, num);
+            try (final StringWriter writer = new StringWriter()) {
+                writeItem(broker, qr, item, parameters, writer);
+                return writer.toString();
+            } catch (final XPathException e) {
+                throw new EXistException(e);
             }
         });
     }
@@ -2288,56 +2220,15 @@ public class RpcConnection implements RpcAPI {
             throws EXistException, PermissionDeniedException {
         final boolean compression = useCompression(parameters);
 
-
         return withDb((broker, transaction) -> {
-            final QueryResult qr = factory.resultSets.getResult(resultId);
-            if (qr == null) {
-                throw new EXistException("result set unknown or timed out: " + resultId);
-            }
-            qr.touch();
-            final Item item = qr.result.itemAt(num);
-            if (item == null) {
-                throw new EXistException("index out of range");
-            }
-
-            final Map<String, Object> result = new HashMap<>();
-            final ContentFile tempFile = filePool.borrowObject();
-
-            if (compression && LOG.isDebugEnabled()) {
-                LOG.debug("retrieveFirstChunk with compression");
-            }
-
-            try (final OutputStream os = compression
-                    ? new DeflaterOutputStream(new BufferedOutputStream(tempFile.newOutputStream()))
-                    : new BufferedOutputStream(tempFile.newOutputStream());
-                    final Writer writer = new OutputStreamWriter(os, getEncoding(parameters))) {
-                if (Type.subTypeOf(item.getType(), Type.NODE)) {
-                    final NodeValue nodeValue = (NodeValue) item;
-                    for (final Map.Entry<Object, Object> entry : qr.serialization.entrySet()) {
-                        parameters.put(entry.getKey().toString(), entry.getValue().toString());
-                    }
-                    serialize(broker, toProperties(parameters), saxSerializer -> saxSerializer.toSAX(nodeValue), writer);
-                } else {
-                    writer.write(item.getStringValue());
-                }
+            final QueryResult qr = cachedResult(resultId, "result set unknown or timed out: " + resultId);
+            final Item item = itemAt(qr, num);
+            try {
+                return firstChunk("retrieveFirstChunk", compression, parameters,
+                        writer -> writeItem(broker, qr, item, parameters, writer));
             } catch (final XPathException e) {
                 throw new EXistException(e);
             }
-
-            final byte[] firstChunk = getChunk(tempFile, 0);
-            result.put("data", firstChunk);
-            int offset = 0;
-            if (tempFile.size() > MAX_DOWNLOAD_CHUNK_SIZE) {
-                offset = firstChunk.length;
-
-                final int handle = factory.resultSets.add(new CachedContentFile(tempFile, filePool::returnObject));
-                result.put("handle", Integer.toString(handle));
-                result.put("supports-long-offset", Boolean.TRUE);
-            } else {
-                filePool.returnObject(tempFile);
-            }
-            result.put("offset", offset);
-            return result;
         });
     }
 
@@ -2350,53 +2241,10 @@ public class RpcConnection implements RpcAPI {
 
     private String retrieveAllAsString(final int resultId, final Map<String, Object> parameters) throws EXistException, PermissionDeniedException {
         return withDb((broker, transaction) -> {
-            final QueryResult qr = factory.resultSets.getResult(resultId);
-            if (qr == null) {
-                throw new EXistException("result set unknown or timed out");
-            }
-            qr.touch();
-
-            final SAXSerializer handler = (SAXSerializer) SerializerPool.getInstance().borrowObject(SAXSerializer.class);
+            final QueryResult qr = cachedResult(resultId, "result set unknown or timed out");
             try (final StringWriter writer = new StringWriter()) {
-                handler.setOutput(writer, toProperties(parameters));
-
-//			serialize results
-                handler.startDocument();
-                handler.startPrefixMapping("exist", Namespaces.EXIST_NS);
-                handler.startPrefixMapping("xs", Namespaces.SCHEMA_NS);
-                final AttributesImpl attribs = new AttributesImpl();
-                attribs.addAttribute("", "hitCount", "hitCount", "CDATA", Integer.toString(qr.result.getItemCount()));
-                handler.startElement(Namespaces.EXIST_NS, "result", "exist:result", attribs);
-                Item current;
-                char[] value;
-                try {
-                    for (final SequenceIterator i = qr.result.iterate(); i.hasNext(); ) {
-                        current = i.nextItem();
-
-                        if (Type.subTypeOf(current.getType(), Type.NODE)) {
-                            current.toSAX(broker, handler, null);
-                        } else {
-
-                            final AttributesImpl typeAttr = new AttributesImpl();
-                            typeAttr.addAttribute("", "type", "type", "CDATA", Type.getTypeName(current.getType()));
-                            handler.startElement(Namespaces.EXIST_NS, "value", "exist:value", typeAttr);
-
-                            value = current.toString().toCharArray();
-                            handler.characters(value, 0, value.length);
-
-                            handler.endElement(Namespaces.EXIST_NS, "value", "exist:value");
-                        }
-                    }
-                } catch (final XPathException e) {
-                    throw new EXistException(e);
-                }
-                handler.endElement(Namespaces.EXIST_NS, "result", "exist:result");
-                handler.endPrefixMapping("xs");
-                handler.endPrefixMapping("exist");
-                handler.endDocument();
+                writeAll(broker, qr, toProperties(parameters), true, writer);
                 return writer.toString();
-            } finally {
-                SerializerPool.getInstance().returnObject(handler);
             }
         });
     }
@@ -2406,84 +2254,142 @@ public class RpcConnection implements RpcAPI {
             throws EXistException, PermissionDeniedException {
         final boolean compression = useCompression(parameters);
         return withDb((broker, transaction) -> {
-            final QueryResult qr = factory.resultSets.getResult(resultId);
-            if (qr == null) {
-                throw new EXistException("result set unknown or timed out");
-            }
-            qr.touch();
-            for (final Map.Entry<Object, Object> entry : qr.serialization.entrySet()) {
-                parameters.put(entry.getKey().toString(), entry.getValue().toString());
-            }
-            final SAXSerializer handler = (SAXSerializer) SerializerPool.getInstance().borrowObject(SAXSerializer.class);
-            try {
-
-                final Map<String, Object> result = new HashMap<>();
-                final ContentFile tempFile = filePool.borrowObject();
-
-                if (compression && LOG.isDebugEnabled()) {
-                    LOG.debug("retrieveAllFirstChunk with compression");
-                }
-
-                try (final OutputStream os = compression
-                        ? new DeflaterOutputStream(new BufferedOutputStream(tempFile.newOutputStream()))
-                        : new BufferedOutputStream(tempFile.newOutputStream());
-                     final Writer writer = new OutputStreamWriter(os, getEncoding(parameters))) {
-                    handler.setOutput(writer, toProperties(parameters));
-
-                    // serialize results
-                    handler.startDocument();
-                    handler.startPrefixMapping("exist", Namespaces.EXIST_NS);
-                    final AttributesImpl attribs = new AttributesImpl();
-                    attribs.addAttribute(
-                            "",
-                            "hitCount",
-                            "hitCount",
-                            "CDATA",
-                            Integer.toString(qr.result.getItemCount()));
-                    handler.startElement(
-                            Namespaces.EXIST_NS,
-                            "result",
-                            "exist:result",
-                            attribs);
-                    Item current;
-                    char[] value;
-                    try {
-                        for (final SequenceIterator i = qr.result.iterate(); i.hasNext(); ) {
-                            current = i.nextItem();
-                            if (Type.subTypeOf(current.getType(), Type.NODE)) {
-                                ((NodeValue) current).toSAX(broker, handler, null);
-                            } else {
-                                value = current.toString().toCharArray();
-                                handler.characters(value, 0, value.length);
-                            }
-                        }
-                    } catch (final XPathException e) {
-                        throw new EXistException(e);
-                    }
-                    handler.endElement(Namespaces.EXIST_NS, "result", "exist:result");
-                    handler.endPrefixMapping("exist");
-                    handler.endDocument();
-                }
-
-
-                final byte[] firstChunk = getChunk(tempFile, 0);
-                result.put("data", firstChunk);
-                int offset = 0;
-                if (tempFile.size() > MAX_DOWNLOAD_CHUNK_SIZE) {
-                    offset = firstChunk.length;
-
-                    final int handle = factory.resultSets.add(new CachedContentFile(tempFile, filePool::returnObject));
-                    result.put("handle", Integer.toString(handle));
-                    result.put("supports-long-offset", Boolean.TRUE);
-                } else {
-                    filePool.returnObject(tempFile);
-                }
-                result.put("offset", offset);
-                return result;
-            } finally {
-                SerializerPool.getInstance().returnObject(handler);
-            }
+            final QueryResult qr = cachedResult(resultId, "result set unknown or timed out");
+            addQueryOptions(qr, parameters);
+            return firstChunk("retrieveAllFirstChunk", compression, parameters,
+                    writer -> writeAll(broker, qr, toProperties(parameters), false, writer));
         });
+    }
+
+    private QueryResult cachedResult(final int resultId, final String unknown) throws EXistException {
+        final QueryResult qr = factory.resultSets.getResult(resultId);
+        if (qr == null) {
+            throw new EXistException(unknown);
+        }
+        qr.touch();
+        return qr;
+    }
+
+    private static Item itemAt(final QueryResult qr, final int num) throws EXistException {
+        final Item item = qr.result.itemAt(num);
+        if (item == null) {
+            throw new EXistException("index out of range");
+        }
+        return item;
+    }
+
+    private static void addQueryOptions(final QueryResult qr, final Map<String, Object> parameters) {
+        for (final Map.Entry<Object, Object> entry : qr.serialization.entrySet()) {
+            parameters.put(entry.getKey().toString(), entry.getValue().toString());
+        }
+    }
+
+    /** One item of a result set: a node is serialized with the query's options, any other item is its string value. */
+    private void writeItem(final DBBroker broker, final QueryResult qr, final Item item, final Map<String, Object> parameters,
+            final Writer writer) throws IOException, SAXException, XPathException {
+        if (Type.subTypeOf(item.getType(), Type.NODE)) {
+            final NodeValue nodeValue = (NodeValue) item;
+            addQueryOptions(qr, parameters);
+            serialize(broker, toProperties(parameters), saxSerializer -> saxSerializer.toSAX(nodeValue), writer);
+        } else {
+            writer.write(item.getStringValue());
+        }
+    }
+
+    /**
+     * All items of a result set inside one exist:result element.
+     *
+     * @param typedValues whether each value that is not a node is wrapped in an exist:value element naming its type
+     */
+    private void writeAll(final DBBroker broker, final QueryResult qr, final Properties outputProperties,
+            final boolean typedValues, final Writer writer) throws EXistException, SAXException {
+        final SAXSerializer handler = (SAXSerializer) SerializerPool.getInstance().borrowObject(SAXSerializer.class);
+        try {
+            handler.setOutput(writer, outputProperties);
+            handler.startDocument();
+            handler.startPrefixMapping("exist", Namespaces.EXIST_NS);
+            if (typedValues) {
+                handler.startPrefixMapping("xs", Namespaces.SCHEMA_NS);
+            }
+            final AttributesImpl attribs = new AttributesImpl();
+            attribs.addAttribute("", "hitCount", "hitCount", "CDATA", Integer.toString(qr.result.getItemCount()));
+            handler.startElement(Namespaces.EXIST_NS, "result", "exist:result", attribs);
+            try {
+                for (final SequenceIterator i = qr.result.iterate(); i.hasNext(); ) {
+                    writeMember(broker, i.nextItem(), typedValues, handler);
+                }
+            } catch (final XPathException e) {
+                throw new EXistException(e);
+            }
+            handler.endElement(Namespaces.EXIST_NS, "result", "exist:result");
+            if (typedValues) {
+                handler.endPrefixMapping("xs");
+            }
+            handler.endPrefixMapping("exist");
+            handler.endDocument();
+        } finally {
+            SerializerPool.getInstance().returnObject(handler);
+        }
+    }
+
+    private static void writeMember(final DBBroker broker, final Item item, final boolean typedValues,
+            final SAXSerializer handler) throws SAXException {
+        if (Type.subTypeOf(item.getType(), Type.NODE)) {
+            item.toSAX(broker, handler, null);
+            return;
+        }
+
+        if (typedValues) {
+            final AttributesImpl typeAttr = new AttributesImpl();
+            typeAttr.addAttribute("", "type", "type", "CDATA", Type.getTypeName(item.getType()));
+            handler.startElement(Namespaces.EXIST_NS, "value", "exist:value", typeAttr);
+        }
+        final char[] value = item.toString().toCharArray();
+        handler.characters(value, 0, value.length);
+        if (typedValues) {
+            handler.endElement(Namespaces.EXIST_NS, "value", "exist:value");
+        }
+    }
+
+    @FunctionalInterface
+    private interface ResultWriter<E extends Exception> {
+        void writeTo(Writer writer) throws IOException, SAXException, EXistException, E;
+    }
+
+    /**
+     * Writes a response to a temporary file and returns its first chunk. A longer response stays cached, and the
+     * client fetches the rest with the handle.
+     */
+    private <E extends Exception> Map<String, Object> firstChunk(final String method, final boolean compression,
+            final Map<String, Object> parameters, final ResultWriter<E> content) throws IOException, SAXException, EXistException, E {
+        final Map<String, Object> result = new HashMap<>();
+        final ContentFile tempFile = filePool.borrowObject();
+
+        if (compression && LOG.isDebugEnabled()) {
+            LOG.debug("{} with compression", method);
+        }
+
+        try (final OutputStream os = compression
+                ? new DeflaterOutputStream(new BufferedOutputStream(tempFile.newOutputStream()))
+                : new BufferedOutputStream(tempFile.newOutputStream());
+                final Writer writer = new OutputStreamWriter(os, getEncoding(parameters))) {
+            content.writeTo(writer);
+        }
+
+        final byte[] chunk = getChunk(tempFile, 0);
+        result.put("data", chunk);
+        int offset = 0;
+        if (tempFile.size() > MAX_DOWNLOAD_CHUNK_SIZE) {
+            offset = chunk.length;
+
+            final int handle = factory.resultSets.add(new CachedContentFile(tempFile, filePool::returnObject));
+            result.put("handle", Integer.toString(handle));
+            result.put("supports-long-offset", Boolean.TRUE);
+        } else {
+            filePool.returnObject(tempFile);
+        }
+        result.put("offset", offset);
+        return result;
     }
 
     @Override
