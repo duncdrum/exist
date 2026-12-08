@@ -21,67 +21,162 @@
  */
 package org.exist.xmldb;
 
+import org.apache.xmlrpc.XmlRpcException;
 import org.apache.xmlrpc.client.XmlRpcClient;
 import org.exist.util.Leasable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.xml.sax.InputSource;
 import org.xmldb.api.base.Resource;
 import org.xmldb.api.base.XMLDBException;
 import org.xmldb.api.modules.BinaryResource;
 import org.xmldb.api.modules.XMLResource;
 
+import java.io.ByteArrayInputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * What the remote client sends when it uploads a resource. The server ignores the {@code treatAsXML}
- * argument of {@code parseLocalExt}, so only the request itself shows whether it is right.
+ * The requests the remote client sends to upload a resource.
  */
 class RemoteCollectionUploadTest {
 
     @TempDir
     private Path dir;
 
+    private final RecordingClient client = new RecordingClient();
+
     @Test
     void anXmlResourceIsSentAsXml() throws IOException, XMLDBException {
         // large enough to be uploaded rather than sent in one request
         final Path file = Files.writeString(dir.resolve("big.xml"), "<a>" + "<b/>".repeat(200_000) + "</a>");
 
-        assertThat(treatAsXmlSentFor(XMLResource.class, file)).isEqualTo(Boolean.TRUE);
+        store("big.xml", XMLResource.class, file.toFile());
+
+        assertThat(client.requests).containsExactly(
+                "uploadCompressed 800007",
+                "parseLocalExt [1, /db/big.xml, true, application/xml, true]");
     }
 
     @Test
-    void aBinaryResourceIsNotSentAsXml() throws IOException, XMLDBException {
+    void aShortBinaryResourceIsSentUncompressed() throws IOException, XMLDBException {
         final Path file = Files.writeString(dir.resolve("file.bin"), "not XML");
 
-        assertThat(treatAsXmlSentFor(BinaryResource.class, file)).isEqualTo(Boolean.FALSE);
+        store("file.bin", BinaryResource.class, file.toFile());
+
+        assertThat(client.requests).containsExactly(
+                "upload 7",
+                "parseLocalExt [1, /db/file.bin, true, application/octet-stream, false]");
     }
 
-    private static <R extends Resource> Object treatAsXmlSentFor(final Class<R> type, final Path file) throws XMLDBException {
-        final RecordingClient client = new RecordingClient();
+    @Test
+    void anEmptyFileStillGetsAHandle() throws IOException, XMLDBException {
+        final Path file = Files.createFile(dir.resolve("empty.bin"));
+
+        store("empty.bin", BinaryResource.class, file.toFile());
+
+        assertThat(client.requests).startsWith("upload 0").hasSize(2);
+    }
+
+    @Test
+    void aLargeFileIsSentInChunksUnderOneHandle() throws IOException, XMLDBException {
+        final Path file = Files.write(dir.resolve("large.bin"), new byte[RemoteCollection.MAX_UPLOAD_CHUNK + 10]);
+
+        store("large.bin", BinaryResource.class, file.toFile());
+
+        assertThat(client.requests).startsWith(
+                "uploadCompressed " + RemoteCollection.MAX_UPLOAD_CHUNK,
+                "upload 1 10").hasSize(3);
+    }
+
+    @Test
+    void aStreamIsReadAndClosed() throws XMLDBException {
+        final AtomicBoolean closed = new AtomicBoolean();
+        final InputStream stream = new FilterInputStream(new ByteArrayInputStream("data".getBytes(UTF_8))) {
+            @Override
+            public void close() throws IOException {
+                closed.set(true);
+                super.close();
+            }
+        };
+
+        store("stream.bin", BinaryResource.class, new InputSource(stream));
+
+        assertThat(client.requests).startsWith("upload 4").hasSize(2);
+        assertThat(closed).isTrue();
+    }
+
+    @Test
+    void aStreamThatCannotBeReadIsReported() {
+        final InputStream broken = new InputStream() {
+            @Override
+            public int read() throws IOException {
+                throw new IOException("broken");
+            }
+        };
+
+        assertThatThrownBy(() -> store("broken.bin", BinaryResource.class, new InputSource(broken)))
+                .isInstanceOf(XMLDBException.class)
+                .hasMessageContaining("failed to read resource from <streamunknown>");
+    }
+
+    @Test
+    void aServerWithoutParseLocalExtGetsParseLocal() throws IOException, XMLDBException {
+        final Path file = Files.writeString(dir.resolve("file.bin"), "data");
+        client.refusal = "No such handler: parseLocalExt";
+
+        store("file.bin", BinaryResource.class, file.toFile());
+
+        assertThat(client.requests).endsWith("parseLocal [1, /db/file.bin, true, application/octet-stream]");
+    }
+
+    @Test
+    void anotherRefusalIsReported() throws IOException {
+        final Path file = Files.writeString(dir.resolve("file.bin"), "data");
+        client.refusal = "disk full";
+
+        assertThatThrownBy(() -> store("file.bin", BinaryResource.class, file.toFile()))
+                .isInstanceOf(XMLDBException.class)
+                .hasMessageContaining("disk full");
+    }
+
+    private <R extends Resource> void store(final String name, final Class<R> type, final Object content) throws XMLDBException {
         try (RemoteCollection collection = RemoteCollection.instance(new Leasable<>(client), XmldbURI.ROOT_COLLECTION_URI)) {
-            final R resource = collection.createResource(file.getFileName().toString(), type);
-            resource.setContent(file.toFile());
+            final R resource = collection.createResource(name, type);
+            resource.setContent(content);
             collection.storeResource(resource);
         }
-        // handle, path, replace, MIME type, treatAsXML
-        return client.parseLocalExt.get(4);
     }
 
-    /** Answers the requests of an upload without a server. */
+    /** Answers the requests of an upload without a server, and notes them. */
     private static final class RecordingClient extends XmlRpcClient {
-        private List<?> parseLocalExt;
+        private final List<String> requests = new ArrayList<>();
+        private String refusal;
 
         @Override
-        public Object execute(final String method, final List params) {
-            if ("parseLocalExt".equals(method)) {
-                parseLocalExt = List.copyOf(params);
+        public Object execute(final String method, final List params) throws XmlRpcException {
+            if (method.startsWith("upload")) {
+                // the data is a reused buffer: note the handle, if any, and the length
+                requests.add(method + (params.size() == 3 ? " " + params.get(0) : "") + " " + params.getLast());
+                return "1";
             }
-            return method.startsWith("upload") ? "1" : Boolean.TRUE;
+            if (method.startsWith("parseLocal")) {
+                requests.add(method + " " + params);
+                if (refusal != null && "parseLocalExt".equals(method)) {
+                    throw new XmlRpcException(refusal);
+                }
+            }
+            return Boolean.TRUE;
         }
     }
 }
