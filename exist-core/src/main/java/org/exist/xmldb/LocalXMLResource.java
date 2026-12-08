@@ -135,15 +135,7 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
 
         // Case 2: content is an atomic value
         } else if (value != null) {
-            try {
-                if (Type.subTypeOf(value.getType(),Type.STRING)) {
-                    return ((StringValue)value).getStringValue(true);
-                } else {
-                    return value.getStringValue();
-                }
-            } catch (final XPathException e) {
-                throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, e.getMessage(), e);
-            }
+            return atomicText();
 
         // Case 3: content is a file
         } else if (file != null) {
@@ -215,15 +207,7 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
 
             // Case 2: content is an atomic value
             } else if (value != null) {
-                try {
-                    if (Type.subTypeOf(value.getType(),Type.STRING)) {
-                        os.write(((StringValue)value).getStringValue(true).getBytes(UTF_8));
-                    } else {
-                        os.write(value.getStringValue().getBytes(UTF_8));
-                    }
-                } catch (final XPathException e) {
-                    throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, e.getMessage(), e);
-                }
+                os.write(atomicText().getBytes(UTF_8));
 
             // Case 3: content is a file
             } else if (file != null) {
@@ -261,6 +245,17 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
             }
         } catch (IOException e) {
             throw new XMLDBException(ErrorCodes.UNKNOWN_ERROR, e.getMessage(), e);
+        }
+    }
+
+    private String atomicText() throws XMLDBException {
+        try {
+            if (Type.subTypeOf(value.getType(), Type.STRING)) {
+                return ((StringValue) value).getStringValue(true);
+            }
+            return value.getStringValue();
+        } catch (final XPathException e) {
+            throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, e.getMessage(), e);
         }
     }
 
