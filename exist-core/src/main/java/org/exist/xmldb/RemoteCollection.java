@@ -533,10 +533,7 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
         }
         params.add(res.getMimeType());
         params.add(1);
-        if (res.getCreationTime() != null) {
-            params.add(res.getCreationTime());
-            params.add(res.getLastModificationTime());
-        }
+        addTimes(params, res);
         execute("parse", params);
     }
 
@@ -551,11 +548,18 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
         }
         params.add(res.getMimeType());
         params.add(Boolean.TRUE);
-        if (res.getCreationTime() != null) {
-            params.add(res.getCreationTime());
-            params.add(res.getLastModificationTime());
-        }
+        addTimes(params, res);
         execute("storeBinary", params);
+    }
+
+    /** XML-RPC carries a java.util.Date: the server refuses a serialized Instant. */
+    private static void addTimes(final List<Object> params, final EXistResource resource) throws XMLDBException {
+        final Instant created = resource.getCreationTime();
+        if (created != null) {
+            params.add(Date.from(created));
+            final Instant modified = resource.getLastModificationTime();
+            params.add(modified == null ? null : Date.from(modified));
+        }
     }
 
     private void uploadAndStore(final Resource res) throws XMLDBException {
@@ -627,10 +631,7 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
         params.add(Boolean.TRUE);
         if (res instanceof EXistResource resource) {
             params.add(resource.getMimeType());
-            if (resource.getCreationTime() != null) {
-                params.add(resource.getCreationTime());
-                params.add(resource.getLastModificationTime());
-            }
+            addTimes(params, resource);
         }
         final List<Object> paramsEx = new ArrayList<>(params);
         if (res instanceof EXistResource) {

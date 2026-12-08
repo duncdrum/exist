@@ -26,6 +26,8 @@ import org.apache.xmlrpc.client.XmlRpcClient;
 import org.exist.util.Leasable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.xml.sax.InputSource;
 import org.xmldb.api.base.Resource;
 import org.xmldb.api.base.XMLDBException;
@@ -38,13 +40,17 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Stream;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
  * The requests the remote client sends to upload a resource.
@@ -150,6 +156,28 @@ class RemoteCollectionUploadTest {
                 .hasMessageContaining("disk full");
     }
 
+    static Stream<Object> contents() {
+        return Stream.of(
+                arguments(XMLResource.class, "<a/>"),
+                arguments(BinaryResource.class, "data".getBytes(UTF_8)),
+                arguments(BinaryResource.class, new InputSource(new ByteArrayInputStream("data".getBytes(UTF_8)))));
+    }
+
+    /** XML-RPC carries a java.util.Date: the server refuses a serialized Instant. */
+    @ParameterizedTest
+    @MethodSource("contents")
+    <R extends Resource> void creationAndModificationTimesAreSentAsDates(final Class<R> type, final Object content) throws XMLDBException {
+        final Instant created = Instant.parse("2001-02-03T04:05:06Z");
+        final Instant modified = Instant.parse("2002-03-04T05:06:07Z");
+        try (RemoteCollection collection = RemoteCollection.instance(new Leasable<>(client), XmldbURI.ROOT_COLLECTION_URI)) {
+            final R resource = collection.createResource("timed", type);
+            resource.setContent(content);
+            collection.storeResource(resource, created, modified);
+        }
+
+        assertThat(client.stored.reversed()).startsWith(Date.from(modified), Date.from(created));
+    }
+
     private <R extends Resource> void store(final String name, final Class<R> type, final Object content) throws XMLDBException {
         try (RemoteCollection collection = RemoteCollection.instance(new Leasable<>(client), XmldbURI.ROOT_COLLECTION_URI)) {
             final R resource = collection.createResource(name, type);
@@ -162,6 +190,8 @@ class RemoteCollectionUploadTest {
     private static final class RecordingClient extends XmlRpcClient {
         private final List<String> requests = new ArrayList<>();
         private String refusal;
+        /** the arguments of the request that stored the resource */
+        private List<Object> stored;
 
         @Override
         public Object execute(final String method, final List params) throws XmlRpcException {
@@ -169,6 +199,9 @@ class RemoteCollectionUploadTest {
                 // the data is a reused buffer: note the handle, if any, and the length
                 requests.add(method + (params.size() == 3 ? " " + params.get(0) : "") + " " + params.getLast());
                 return "1";
+            }
+            if (method.startsWith("parse") || "storeBinary".equals(method)) {
+                stored = new ArrayList<>(params);
             }
             if (method.startsWith("parseLocal")) {
                 requests.add(method + " " + params);
