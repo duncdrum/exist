@@ -1417,8 +1417,8 @@ public class RpcConnection implements RpcAPI {
     }
 
     /**
-     * Parse a file previously uploaded with upload, forcing it to XML or
-     * Binary.
+     * Parse a file previously uploaded with upload. The MIME type decides whether
+     * it is stored as XML or as a binary resource.
      * <p>
      * The temporary file will be removed.
      *
@@ -1426,7 +1426,7 @@ public class RpcConnection implements RpcAPI {
      * @param documentPath target of the parsed file
      * @param overwrite true, if an existing file should be overwritten
      * @param mimeType the mimeType of the uploaded file
-     * @param isXML true, if the file is XML
+     * @param isXML ignored
      * @return true, if the file is valid
      * @throws EXistException if an internal error occurs
      * @throws PermissionDeniedException If the current user is not allowed to perform this action
