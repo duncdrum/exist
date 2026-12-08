@@ -31,7 +31,7 @@ rpc attribute retrieveFirstChunk => {data=v, offset=0}
 rpc attribute retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1">v</exist:result>
 rpc attribute retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">v</exist:result>, offset=0}
 rpc document compile => {}
-rpc document query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="document-node()">t</exist:value>\n</exist:result>
+rpc document query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<a>t</a>\n</exist:result>
 rpc document queryP => {results=[[temp_xquery/N, 0]]}
 rpc document queryPT => {results=[{docUri=temp_xquery/N, nodeId=0, type=document-node()}]}
 rpc document retrieve => <a>t</a>
