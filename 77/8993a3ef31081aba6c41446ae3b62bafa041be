@@ -1,0 +1,19 @@
+exist-core/src/test/java/org/exist/xmldb/RemoteCollectionUploadTest.java
+  s_c8e85ad05ec8b9::t_7dac07b0d73e43 45,51,161-167,188-189,224-225,231-233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "778993a3ef31081aba6c41446ae3b62bafa041be",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
