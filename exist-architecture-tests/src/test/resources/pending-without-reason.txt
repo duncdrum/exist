@@ -21,10 +21,6 @@
 ====
 
 exist-core/src/test/xquery/arrays/arrays.xql arr:json-doc-http
-exist-core/src/test/xquery/fn.xql fnt:doc-available-remote
-exist-core/src/test/xquery/indexing/indexes-base-uri.xq but:base-uri-after-collection-copy
-exist-core/src/test/xquery/indexing/indexes-base-uri.xq but:base-uri-after-resource-copy
-exist-core/src/test/xquery/indexing/indexes-base-uri.xq but:base-uri-after-resource-move
 exist-core/src/test/xquery/node-tests.xqm nt:test-document-node-with-document-element-invalid-1
 exist-core/src/test/xquery/node-tests.xqm nt:test-document-node-with-document-element-invalid-2
 exist-core/src/test/xquery/numbers/format-numbers.xql fd:invalid-picture
@@ -36,35 +32,10 @@ exist-core/src/test/xquery/xquery3/json-to-xml.xql jsonxml:json-to-xml-3
 extensions/exquery/restxq/src/test/xquery/restxq/arrays.xq arr:restxq-serialize
 extensions/indexes/lucene/src/test/xquery/lucene/ft-field-types.xqm ftft:nonbinary-datetime-field-cast
 extensions/indexes/lucene/src/test/xquery/lucene/ft-field-types.xqm ftft:time-without-timezone-normalized-to-utc
-extensions/indexes/lucene/src/test/xquery/lucene/ft-query-forms.xqm qrys:fields-remove-document
 extensions/indexes/lucene/src/test/xquery/lucene/ft-query-forms.xqm qrys:index-keys-by-qname-attr-type
-extensions/indexes/lucene/src/test/xquery/lucene/ft-query-forms.xqm qrys:term-range-eins-TO-zwei-brackets
-extensions/indexes/lucene/src/test/xquery/lucene/ft-query-forms.xqm qrys:term-range-eins-TO-zwei-old
-extensions/indexes/lucene/src/test/xquery/lucene/ft-search-binary.xqm ftb:query-parent-includes-subcollections
-extensions/indexes/lucene/src/test/xquery/lucene/match-highlighting.xql mhlt:attribute-match-highlight-attributes
-extensions/indexes/lucene/src/test/xquery/lucene/match-highlighting.xql mhlt:attribute-match-highlight-both
-extensions/indexes/lucene/src/test/xquery/lucene/match-highlighting.xql mhlt:element-match-highlight-attributes
-extensions/indexes/lucene/src/test/xquery/lucene/match-highlighting.xql mhlt:element-match-highlight-both
-extensions/indexes/lucene/src/test/xquery/lucene/match-highlighting.xql mhlt:element-match-highlight-elements
-extensions/indexes/lucene/src/test/xquery/lucene/parenthesized-context.xql pctx:index-path-desc-paren-attr
-extensions/indexes/lucene/src/test/xquery/lucene/parenthesized-context.xql pctx:index-qname-desc-paren-attr
-extensions/indexes/lucene/src/test/xquery/lucene/parenthesized-context.xql pctx:query-qname-direct-desc-paren-attr
-extensions/indexes/lucene/src/test/xquery/lucene/parenthesized-context.xql pctx:query-qname-indirect-desc-paren-attr
-extensions/indexes/lucene/src/test/xquery/lucene/parenthesized-location-step.xql plst:attribute-parenthesized-no-preceding
-extensions/indexes/lucene/src/test/xquery/lucene/parenthesized-location-step.xql plst:attribute-parenthesized-preceding-non-paren
-extensions/indexes/lucene/src/test/xquery/lucene/parenthesized-location-step.xql plst:attribute-parenthesized-preceding-paren
-extensions/indexes/lucene/src/test/xquery/lucene/parenthesized-location-step.xql plst:attribute-parenthesized-preceding-self
-extensions/indexes/lucene/src/test/xquery/lucene/parenthesized-location-step.xql plst:attribute-retrieval-parenthesized
-extensions/indexes/lucene/src/test/xquery/lucene/parenthesized-location-step.xql plst:attribute-retrieval-parenthesized-bleed-through
 extensions/indexes/lucene/src/test/xquery/lucene/vector-embed.xqm ve:vector-embed-batch-returns-array-of-arrays
 extensions/indexes/lucene/src/test/xquery/lucene/vector-embed.xqm ve:vector-embed-returns-array
-extensions/indexes/lucene/src/test/xquery/lucene/vector-search.xqm vs:embedding-http-no-key-text-still-searchable
 extensions/indexes/lucene/src/test/xquery/lucene/vector-search.xqm vs:embedding-local-indexed-and-queried
 extensions/indexes/lucene/src/test/xquery/lucene/vector-search.xqm vs:inline-elements-vector-no-element-name-pollution
 extensions/indexes/lucene/src/test/xquery/lucene/vector-search.xqm vs:inline-elements-vector-no-expression
-extensions/indexes/ngram/src/test/xquery/ngram/match-highlighting-ngram.xql mhng:attribute-match-highlight-attributes
-extensions/indexes/ngram/src/test/xquery/ngram/match-highlighting-ngram.xql mhng:attribute-match-highlight-both
-extensions/indexes/ngram/src/test/xquery/ngram/match-highlighting-ngram.xql mhng:element-match-highlight-attributes
-extensions/indexes/range/src/test/xquery/range/index-keys.xql rtik:index-keys-for-field-with-context
-extensions/indexes/range/src/test/xquery/range/types.xql tt:string-lc-eq-explicit
 extensions/modules/file/src/test/xquery/modules/file/syncmod.xqm syncmod:exclude-changed-files
