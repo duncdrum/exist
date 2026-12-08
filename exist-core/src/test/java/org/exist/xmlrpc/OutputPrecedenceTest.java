@@ -142,11 +142,11 @@ class OutputPrecedenceTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
             embedded                            | adaptive json adaptive json adaptive adaptive json json adaptive
-            remote                              | adaptive json adaptive json adaptive json adaptive json adaptive
-            query                               | adaptive json adaptive json adaptive json adaptive json adaptive
-            queryP+retrieve                     | adaptive json adaptive json adaptive json adaptive json adaptive
-            queryP+retrieveFirstChunk           | adaptive json adaptive json adaptive json adaptive json adaptive
-            executeQuery+retrieveAll            | adaptive json adaptive json adaptive json adaptive json adaptive
+            remote                              | adaptive json adaptive json adaptive adaptive json json adaptive
+            query                               | adaptive json adaptive json adaptive adaptive json json adaptive
+            queryP+retrieve                     | adaptive json adaptive json adaptive adaptive json json adaptive
+            queryP+retrieveFirstChunk           | adaptive json adaptive json adaptive adaptive json json adaptive
+            executeQuery+retrieveAll            | adaptive json adaptive json adaptive adaptive json json adaptive
             executeQuery+retrieveAllFirstChunk  | adaptive json adaptive json adaptive json adaptive json adaptive
             rest-get                            | error json adaptive error error json adaptive json adaptive
             rest-post                           | error json adaptive json adaptive adaptive json json adaptive
