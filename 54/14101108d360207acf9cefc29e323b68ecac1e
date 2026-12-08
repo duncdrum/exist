@@ -1,0 +1,19 @@
+exist-core/src/main/java/org/exist/xmldb/LocalXMLResource.java
+  s_c8e85ad05ec8b9::t_cbc7c7a712dda0 407-411,445-452
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5414101108d360207acf9cefc29e323b68ecac1e",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
