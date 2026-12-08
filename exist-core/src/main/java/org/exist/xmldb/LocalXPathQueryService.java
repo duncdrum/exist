@@ -69,10 +69,8 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
 
     private final TreeMap<String, String> namespaceDecls = new TreeMap<>();
     private final TreeMap<String, Object> variableDecls = new TreeMap<>();
-    private boolean xpathCompatible = true;
     private String moduleLoadPath = null;
     private final  Properties properties;
-    private boolean lockDocuments = false;
     private LockedDocumentMap lockedDocuments = null;
     private DBBroker reservedBroker = null;
 
@@ -126,7 +124,7 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
     public ResourceSet query(final String query, final String sortBy) throws XMLDBException {
         return withDb((broker, transaction) -> {
             final XmldbURI[] docs = new XmldbURI[] { XmldbURI.create(collection.getName(broker, transaction)) };
-            return doQuery(broker, transaction, query, docs, null, sortBy);
+            return doQuery(broker, query, docs, null, sortBy);
         });
     }
 
@@ -137,37 +135,37 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
         return withDb((broker, transaction) -> {
             if (n != null && n instanceof org.exist.dom.memtree.NodeImpl impl) {
                 final XmldbURI[] docs = new XmldbURI[]{ getCollectionUri(broker, transaction, res.getParentCollection()) };
-                return doQuery(broker, transaction, query, docs, impl, sortBy);
+                return doQuery(broker, query, docs, impl, sortBy);
             }
             final NodeProxy node = ((LocalXMLResource) res).getNode(broker, transaction);
             if (node == null) {
                 // resource is a document
                 //TODO : use dedicated function in XmldbURI
                 final XmldbURI[] docs = new XmldbURI[]{ getCollectionUri(broker, transaction, res.getParentCollection()).append(res.getDocumentId()) };
-                return doQuery(broker, transaction, query, docs, null, sortBy);
+                return doQuery(broker, query, docs, null, sortBy);
             } else {
                 final NodeSet set = new ExtArrayNodeSet(1);
                 set.add(node);
                 final XmldbURI[] docs = new XmldbURI[]{node.getOwnerDocument().getURI()};
-                return doQuery(broker, transaction, query, docs, set, sortBy);
+                return doQuery(broker, query, docs, set, sortBy);
             }
         });
     }
 
-    private ResourceSet doQuery(final DBBroker broker, final Txn transaction, final String query, final XmldbURI[] docs, final Sequence contextSet, final String sortExpr) throws XMLDBException {
-        final Either<XPathException, CompiledExpression> maybeExpr = compileAndCheck(broker, transaction, query);
+    private ResourceSet doQuery(final DBBroker broker, final String query, final XmldbURI[] docs, final Sequence contextSet, final String sortExpr) throws XMLDBException {
+        final Either<XPathException, CompiledExpression> maybeExpr = compileAndCheck(broker, query);
         if(maybeExpr.isLeft()) {
             final XPathException e = maybeExpr.left().get();
             throw new XMLDBException(ErrorCodes.VENDOR_ERROR, e.getMessage(), e);
         } else {
-            return execute(broker, transaction, docs, contextSet, maybeExpr.right().get(), sortExpr);
+            return execute(broker, docs, contextSet, maybeExpr.right().get(), sortExpr);
         }
     }
 
     @Override
     public ResourceSet execute(final CompiledExpression expression) throws XMLDBException {
     return withDb((broker, transaction) ->
-        execute(broker, transaction, null, null, expression, null));
+        execute(broker, null, null, expression, null));
     }
 
     @Override
@@ -177,17 +175,17 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
             if (node == null) {
                 // resource is a document
                 final XmldbURI[] docs = new XmldbURI[]{ getCollectionUri(broker, transaction, res.getParentCollection()).append(res.getDocumentId()) };
-                return execute(broker, transaction, docs, null, expression, null);
+                return execute(broker, docs, null, expression, null);
             } else {
                 final NodeSet set = new ExtArrayNodeSet(1);
                 set.add(node);
                 final XmldbURI[] docs = new XmldbURI[]{node.getOwnerDocument().getURI()};
-                return execute(broker, transaction, docs, set, expression, null);
+                return execute(broker, docs, set, expression, null);
             }
         });
     }
 
-    private ResourceSet execute(final DBBroker broker, final Txn transaction, XmldbURI[] docs, final Sequence contextSet, final CompiledExpression expression, final String sortExpr) throws XMLDBException {
+    private ResourceSet execute(final DBBroker broker, final XmldbURI[] docs, final Sequence contextSet, final CompiledExpression expression, final String sortExpr) throws XMLDBException {
         final long start = System.currentTimeMillis();
         final CompiledXQuery expr = (CompiledXQuery)expression;
         Sequence result = null;
@@ -303,7 +301,7 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
     @Override
     public CompiledExpression compile(final String query) throws XMLDBException {
         return withDb((broker, transaction) -> {
-            final Either<XPathException, CompiledExpression> maybeExpr = compileAndCheck(broker, transaction, query);
+            final Either<XPathException, CompiledExpression> maybeExpr = compileAndCheck(broker, query);
             if(maybeExpr.isLeft()) {
                 final XPathException e = maybeExpr.left().get();
                 throw new XMLDBException(ErrorCodes.VENDOR_ERROR, e.getMessage(), e);
@@ -315,7 +313,7 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
 
     @Override
     public CompiledExpression compileAndCheck(final String query) throws XMLDBException, XPathException {
-    	final Either<XPathException, CompiledExpression> result = withDb((broker, transaction) -> compileAndCheck(broker, transaction, query));
+    	final Either<XPathException, CompiledExpression> result = withDb((broker, transaction) -> compileAndCheck(broker, query));
         if(result.isLeft()) {
             throw result.left().get();
         } else {
@@ -323,7 +321,7 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
         }
     }
 
-    private Either<XPathException, CompiledExpression> compileAndCheck(final DBBroker broker, final Txn transaction, final String query) throws XMLDBException {
+    private Either<XPathException, CompiledExpression> compileAndCheck(final DBBroker broker, final String query) throws XMLDBException {
         final long start = System.currentTimeMillis();
         final XQuery xquery = broker.getBrokerPool().getXQueryService();
         final XQueryContext context = new XQueryContext(broker.getBrokerPool());
@@ -352,7 +350,7 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
                 throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, "resource '" + resource + "' not found");
             }
             final XmldbURI[] docs = new XmldbURI[]{ getCollectionUri(broker, transaction, res.getParentCollection()).append(res.getDocumentId()) };
-            return doQuery(broker, transaction, query, docs, null, null);
+            return doQuery(broker, query, docs, null, null);
         });
     }
 
@@ -438,7 +436,6 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
      */
     @Override
     public void endProtected() {
-        lockDocuments = false;
         if(lockedDocuments != null) {
             lockedDocuments.unlock();
         }
@@ -472,7 +469,7 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
 
     @Override
     public void setXPathCompatibility(final boolean backwardsCompatible) {
-        this.xpathCompatible = backwardsCompatible;
+        // XPath 1.0 compatibility is not supported: the setting has no effect
     }
 
     @Override
