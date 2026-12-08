@@ -1,0 +1,14 @@
+exist-core/src/test/java/org/exist/xmldb/RemoteCollectionResourceTest.java
+  h_ff0005bef58c9d 30,95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "538687c22296266641885e4cec92b4570759c555",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
