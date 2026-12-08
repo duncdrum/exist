@@ -1,0 +1,31 @@
+exist-architecture-tests/pom.xml
+  s_e5206c93453c00::t_c7c5462b8ac7f0 115-123
+exist-architecture-tests/src/test/java/org/exist/architecture/OptimizerRules.java
+  s_e84902f729ea00::t_570eb7602a24da 24,29,42,55-57,99-100,104-117,134-136,141-170
+exist-architecture-tests/src/test/resources/archunit_store/afd30334-9891-48d2-973d-bbe6dcb36611
+  s_e84902f729ea00::t_41a54e9fa45c25 85-88,94-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6d357eb6e340fead5f1e1d984f02ac6d845c64bb",
+  "prompts": {},
+  "sessions": {
+    "s_e5206c93453c00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91285408-4d6c-4cd6-9ef8-568e634eef07",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_e84902f729ea00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0e4d37f-1d01-49a6-8c9d-a6b05a0cbb25",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
