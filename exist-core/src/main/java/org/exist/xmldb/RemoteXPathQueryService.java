@@ -26,6 +26,7 @@ import java.io.Writer;
 import java.util.*;
 
 import org.apache.xmlrpc.client.XmlRpcClient;
+import org.exist.util.serializer.FunctionItemSerializer;
 import org.exist.source.Source;
 import org.exist.storage.serializers.EXistOutputKeys;
 import org.exist.util.Leasable;
@@ -130,7 +131,18 @@ public class RemoteXPathQueryService extends AbstractRemoteService implements EX
         if (protectedMode) {
             optParams.put(RpcAPI.PROTECTED_MODE, collection.getPath());
         }
+        addSerialization(optParams);
         return optParams;
+    }
+
+    /** Maps, arrays and functions are serialized while the query runs on the server, so it has to know how. */
+    private void addSerialization(final Map<String, Object> optParams) {
+        for (final String name : FunctionItemSerializer.SETTINGS) {
+            final String value = outputProperties.getProperty(name);
+            if (value != null) {
+                optParams.put(name, value);
+            }
+        }
     }
 
     private Properties serializedAsXdm() {
@@ -188,7 +200,9 @@ public class RemoteXPathQueryService extends AbstractRemoteService implements EX
 
         final List<Object> params = new ArrayList<>();
         params.add(uri);
-        params.add(new HashMap<String, Object>());
+        final Map<String, Object> optParams = new HashMap<>();
+        addSerialization(optParams);
+        params.add(optParams);
 
         return resultSet((Map) collection.execute("executeT", params), outputProperties);
     }

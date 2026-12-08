@@ -27,12 +27,14 @@ import java.util.*;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.exist.storage.DBBroker;
 import org.exist.Namespaces;
 import org.exist.dom.persistent.NodeProxy;
 import org.exist.dom.persistent.SortedNodeSet;
 import org.exist.security.Subject;
 import org.exist.storage.BrokerPool;
 import org.exist.storage.serializers.Serializer;
+import org.exist.util.serializer.FunctionItemSerializer;
 import org.exist.util.serializer.SAXSerializer;
 import org.exist.util.serializer.SerializerPool;
 import org.exist.xquery.XPathException;
@@ -148,7 +150,7 @@ public class LocalResourceSet extends AbstractLocal implements ResourceSet {
                     if (Type.subTypeOf(current.getType(), Type.NODE)) {
                         ((NodeValue) current).toSAX(broker, handler, outputProperties);
                     } else {
-                        value = current.toString().toCharArray();
+                        value = FunctionItemSerializer.textOf(broker, current, outputProperties, Item::toString).toCharArray();
                         handler.characters(value, 0, value.length);
                     }
                 }
@@ -159,7 +161,7 @@ public class LocalResourceSet extends AbstractLocal implements ResourceSet {
                 final Resource res = new LocalXMLResource(user, brokerPool, collection, XmldbURI.EMPTY_URI);
                 res.setContent(writer.toString());
                 return res;
-            }  catch (final SAXException e) {
+            }  catch (final SAXException | XPathException e) {
                 throw new XMLDBException(ErrorCodes.UNKNOWN_ERROR, "serialization error", e);
             } finally {
                 SerializerPool.getInstance().returnObject(handler);

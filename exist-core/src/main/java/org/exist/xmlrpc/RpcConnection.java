@@ -75,6 +75,7 @@ import org.exist.util.crypto.digest.MessageDigest;
 import org.exist.util.io.ContentFile;
 import org.exist.util.io.ContentFilePool;
 import org.exist.util.io.TemporaryFileManager;
+import org.exist.util.serializer.FunctionItemSerializer;
 import org.exist.util.serializer.SAXSerializer;
 import org.exist.util.serializer.SerializerPool;
 import org.exist.validation.ValidationReport;
@@ -1619,8 +1620,9 @@ public class RpcConnection implements RpcAPI {
         return handleName;
     }
 
-    protected String printAll(final DBBroker broker, final Sequence resultSet, final int howmany,
+    protected String printAll(final DBBroker broker, final QueryResult queryResult, final int howmany,
                               final int start, final Map<String, Object> properties, final long queryTime) throws EXistException, SAXException, XPathException, IOException {
+        final Sequence resultSet = queryResult.result;
         if (resultSet.isEmpty()) {
             return emptyResult(properties);
         }
@@ -1642,11 +1644,12 @@ public class RpcConnection implements RpcAPI {
         writer.write("\">\n");
 
         final Properties serializationProps = toProperties(properties);
+        final Properties valueProps = resultProperties(properties, queryResult);
 
         for (int i = start - 1; i < start - 1 + count; i++) {
             final Item item = resultSet.itemAt(i);
             if (item != null) {
-                printItem(broker, item, serializationProps, writer);
+                printItem(broker, item, serializationProps, valueProps, writer);
             }
         }
         writer.write("\n</exist:result>");
@@ -1665,7 +1668,7 @@ public class RpcConnection implements RpcAPI {
     }
 
     private void printItem(final DBBroker broker, final Item item, final Properties serializationProps,
-            final Writer writer) throws IOException, SAXException, XPathException {
+            final Properties valueProps, final Writer writer) throws IOException, SAXException, XPathException {
         if (item.getType() == Type.ELEMENT) {
             final NodeValue node = (NodeValue) item;
             serialize(broker, serializationProps, saxSerializer -> saxSerializer.toSAX(node), writer);
@@ -1673,7 +1676,9 @@ public class RpcConnection implements RpcAPI {
             writer.write("<exist:value type=\"");
             writer.write(Type.getTypeName(item.getType()));
             writer.write("\">");
-            writer.write(item.getStringValue());
+            writer.write(FunctionItemSerializer.isFunctionItem(item)
+                    ? escapeText(FunctionItemSerializer.serialize(broker, item, valueProps))
+                    : item.getStringValue());
             writer.write("</exist:value>");
         }
     }
@@ -1710,7 +1715,7 @@ public class RpcConnection implements RpcAPI {
                     if (qr.hasErrors()) {
                         throw qr.getException();
                     }
-                    return printAll(broker, qr.result, howmany, start, parameters, (System.currentTimeMillis() - startTime));
+                    return printAll(broker, qr, howmany, start, parameters, (System.currentTimeMillis() - startTime));
                 }
             } catch (final XPathException e) {
                 throw new EXistException(e);
@@ -1782,7 +1787,7 @@ public class RpcConnection implements RpcAPI {
 
             try {
                 final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, source, parameters)
-                        .apply(compiledQuery -> queryResultToRpcResponse(startTime, doQuery(broker, compiledQuery, nodes, parameters), sortBy));
+                        .apply(compiledQuery -> queryResultToRpcResponse(startTime, doQuery(broker, compiledQuery, nodes, parameters), sortBy, broker, parameters));
                 return rpcResponse;
             } catch (final XPathException e) {
                 throw new EXistException(e);
@@ -1790,7 +1795,8 @@ public class RpcConnection implements RpcAPI {
         });
     }
 
-    private Map<String, Object> queryResultToRpcResponse(final long startTime, final QueryResult queryResult, final Optional<String> sortBy) throws XPathException {
+    private Map<String, Object> queryResultToRpcResponse(final long startTime, final QueryResult queryResult, final Optional<String> sortBy,
+            final DBBroker broker, final Map<String, Object> parameters) throws XPathException {
         if (queryResult == null) {
             return new HashMap<>();
         }
@@ -1799,9 +1805,12 @@ public class RpcConnection implements RpcAPI {
         }
 
         final Sequence resultSeq = sorted(queryResult.result, sortBy);
+        final Properties properties = rememberSerialization(queryResult, parameters);
         final List<Object> result = new ArrayList<>();
         for (final Item next : items(resultSeq)) {
-            result.add(Type.subTypeOf(next.getType(), Type.NODE) ? nodeAddress((NodeValue) next) : next.getStringValue());
+            result.add(Type.subTypeOf(next.getType(), Type.NODE)
+                    ? nodeAddress((NodeValue) next)
+                    : FunctionItemSerializer.textOf(broker, next, properties, Item::getStringValue));
         }
         return registered(startTime, queryResult, resultSeq, result);
     }
@@ -1906,7 +1915,7 @@ public class RpcConnection implements RpcAPI {
 
             try {
                 final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, source, parameters)
-                        .apply(compiledQuery -> queryResultToTypedRpcResponse(startTime, doQuery(broker, compiledQuery, nodes, parameters), sortBy));
+                        .apply(compiledQuery -> queryResultToTypedRpcResponse(startTime, doQuery(broker, compiledQuery, nodes, parameters), sortBy, broker, parameters));
                 return rpcResponse;
             } catch (final XPathException e) {
                 throw new EXistException(e);
@@ -1914,7 +1923,8 @@ public class RpcConnection implements RpcAPI {
         });
     }
 
-    private Map<String, Object> queryResultToTypedRpcResponse(final long startTime, final QueryResult queryResult, final Optional<String> sortBy) throws XPathException {
+    private Map<String, Object> queryResultToTypedRpcResponse(final long startTime, final QueryResult queryResult, final Optional<String> sortBy,
+            final DBBroker broker, final Map<String, Object> parameters) throws XPathException {
         if (queryResult == null) {
             return new HashMap<>();
         }
@@ -1923,9 +1933,12 @@ public class RpcConnection implements RpcAPI {
         }
 
         final Sequence resultSeq = sorted(queryResult.result, sortBy);
+        final Properties properties = rememberSerialization(queryResult, parameters);
         final List<Map<String, String>> result = new ArrayList<>();
         for (final Item next : items(resultSeq)) {
-            final Map<String, String> entry = Type.subTypeOf(next.getType(), Type.NODE) ? nodeMap(next) : atomicMap(next);
+            final Map<String, String> entry = Type.subTypeOf(next.getType(), Type.NODE)
+                    ? nodeMap(next)
+                    : atomicMap(next, broker, properties);
             if (entry != null) {
                 result.add(entry);
             }
@@ -1959,12 +1972,12 @@ public class RpcConnection implements RpcAPI {
         return result;
     }
 
-    private Map<String, String> atomicMap(final Item item) throws XPathException {
+    private Map<String, String> atomicMap(final Item item, final DBBroker broker, final Properties properties) throws XPathException {
         final Map<String, String> result = new HashMap<>();
 
         final int type = item.getType();
         result.put("type", Type.getTypeName(type));
-        result.put("value", item.getStringValue());
+        result.put("value", FunctionItemSerializer.textOf(broker, item, properties, Item::getStringValue));
 
         return result;
     }
@@ -1981,7 +1994,7 @@ public class RpcConnection implements RpcAPI {
 
             try {
                 final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, source, parameters)
-                        .apply(compiledQuery -> queryResultToRpcResponse(startTime, doQuery(broker, compiledQuery, null, parameters), sortBy));
+                        .apply(compiledQuery -> queryResultToRpcResponse(startTime, doQuery(broker, compiledQuery, null, parameters), sortBy, broker, parameters));
                 return rpcResponse;
             } catch (final XPathException e) {
                 throw new EXistException(e);
@@ -2000,7 +2013,7 @@ public class RpcConnection implements RpcAPI {
 
             try {
                 final Map<String, Object> rpcResponse = this.<Map<String, Object>>compileQuery(broker, source, parameters)
-                        .apply(compiledQuery -> queryResultToTypedRpcResponse(startTime, doQuery(broker, compiledQuery, null, parameters), sortBy));
+                        .apply(compiledQuery -> queryResultToTypedRpcResponse(startTime, doQuery(broker, compiledQuery, null, parameters), sortBy, broker, parameters));
                 return rpcResponse;
             } catch (final XPathException e) {
                 throw new EXistException(e);
@@ -2292,7 +2305,7 @@ public class RpcConnection implements RpcAPI {
             addQueryOptions(qr, parameters);
             serialize(broker, toProperties(parameters), saxSerializer -> saxSerializer.toSAX(nodeValue), writer);
         } else {
-            writer.write(item.getStringValue());
+            writer.write(FunctionItemSerializer.textOf(broker, item, resultProperties(parameters, qr), Item::getStringValue));
         }
     }
 
@@ -2314,9 +2327,10 @@ public class RpcConnection implements RpcAPI {
             final AttributesImpl attribs = new AttributesImpl();
             attribs.addAttribute("", "hitCount", "hitCount", "CDATA", Integer.toString(qr.result.getItemCount()));
             handler.startElement(Namespaces.EXIST_NS, "result", "exist:result", attribs);
+            final Properties valueProps = resultProperties(outputProperties, qr);
             try {
                 for (final SequenceIterator i = qr.result.iterate(); i.hasNext(); ) {
-                    writeMember(broker, i.nextItem(), typedValues, handler);
+                    writeMember(broker, i.nextItem(), typedValues, valueProps, handler);
                 }
             } catch (final XPathException e) {
                 throw new EXistException(e);
@@ -2333,7 +2347,7 @@ public class RpcConnection implements RpcAPI {
     }
 
     private static void writeMember(final DBBroker broker, final Item item, final boolean typedValues,
-            final SAXSerializer handler) throws SAXException {
+            final Properties valueProps, final SAXSerializer handler) throws SAXException, XPathException {
         if (Type.subTypeOf(item.getType(), Type.NODE)) {
             item.toSAX(broker, handler, null);
             return;
@@ -2344,7 +2358,7 @@ public class RpcConnection implements RpcAPI {
             typeAttr.addAttribute("", "type", "type", "CDATA", Type.getTypeName(item.getType()));
             handler.startElement(Namespaces.EXIST_NS, "value", "exist:value", typeAttr);
         }
-        final char[] value = item.toString().toCharArray();
+        final char[] value = FunctionItemSerializer.textOf(broker, item, valueProps, Item::toString).toCharArray();
         handler.characters(value, 0, value.length);
         if (typedValues) {
             handler.endElement(Namespaces.EXIST_NS, "value", "exist:value");
@@ -2974,6 +2988,31 @@ public class RpcConnection implements RpcAPI {
                 return List.of();
             }
         });
+    }
+
+    /** Keeps what the query request asked for, for the retrieve requests that follow. */
+    private static Properties rememberSerialization(final QueryResult queryResult, final Map<String, Object> parameters) {
+        for (final String name : FunctionItemSerializer.SETTINGS) {
+            if (parameters.get(name) instanceof String value) {
+                queryResult.requestedSerialization.setProperty(name, value);
+            }
+        }
+        return resultProperties(parameters, queryResult);
+    }
+
+    /** What the query request asked for, overridden by this request's parameters and then by the query's options. */
+    private static Properties resultProperties(final Map<?, ?> parameters, final QueryResult queryResult) {
+        final Properties properties = new Properties();
+        properties.putAll(queryResult.requestedSerialization);
+        properties.putAll(parameters);
+        if (queryResult.serialization != null) {
+            properties.putAll(queryResult.serialization);
+        }
+        return properties;
+    }
+
+    private static String escapeText(final String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\r", "&#xD;");
     }
 
     private Properties toProperties(final Map<String, Object> parameters) {
