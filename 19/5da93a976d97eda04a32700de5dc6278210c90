@@ -1,0 +1,35 @@
+exist-architecture-tests/pom.xml
+  s_e5206c93453c00::t_c7c5462b8ac7f0 305-313
+  s_e84902f729ea00::t_2fa67f1e3b64d1 40,72-263,297
+exist-architecture-tests/src/test/java/org/exist/architecture/OptimizerRules.java
+  s_e84902f729ea00::t_570eb7602a24da 24,29,42,55-57,99-100,104-117,134-136,141-170
+exist-architecture-tests/src/test/resources/archunit_store/afd30334-9891-48d2-973d-bbe6dcb36611
+  s_e84902f729ea00::t_41a54e9fa45c25 85-88,94-95
+  s_e84902f729ea00::t_3e01c66bf7615b 96-109
+exist-architecture-tests/AGENTS.md
+  s_e84902f729ea00::t_ac60ac0d8f911d 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "195da93a976d97eda04a32700de5dc6278210c90",
+  "prompts": {},
+  "sessions": {
+    "s_e5206c93453c00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91285408-4d6c-4cd6-9ef8-568e634eef07",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_e84902f729ea00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0e4d37f-1d01-49a6-8c9d-a6b05a0cbb25",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
