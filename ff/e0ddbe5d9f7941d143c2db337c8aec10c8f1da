@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/http/RESTServer.java
+  s_62f8601bb440d7::t_6a770905f67b4e 406
+exist-core/src/test/java/org/exist/xmlrpc/OutputPrecedenceTest.java
+  s_62f8601bb440d7::t_8160883de4b331 151,153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ffe0ddbe5d9f7941d143c2db337c8aec10c8f1da",
+  "prompts": {},
+  "sessions": {
+    "s_62f8601bb440d7": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "c55949a5-2763-4a60-ac47-1370a7cba761",
+        "model": "grok-4.7"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
