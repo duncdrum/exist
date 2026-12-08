@@ -185,7 +185,7 @@ public class RpcConnection implements RpcAPI {
 
             current = broker.getOrCreateCollection(transaction, collUri, Optional.ofNullable(created).map(c -> new Tuple2<>(null, c.getTime())));
 
-            try(final ManagedCollectionLock collectionLock = broker.getBrokerPool().getLockManager().acquireCollectionWriteLock(collUri)) {
+            try(@SuppressWarnings("PMD.UnusedLocalVariable") final ManagedCollectionLock collectionLock = broker.getBrokerPool().getLockManager().acquireCollectionWriteLock(collUri)) {
                 broker.saveCollection(transaction, current);
             }
 
@@ -476,7 +476,7 @@ public class RpcConnection implements RpcAPI {
             if (collection.getPermissionsNoLock().validate(user, Permission.READ)) {
                 for (final Iterator<DocumentImpl> i = collection.iterator(broker); i.hasNext(); ) {
                     final DocumentImpl doc = i.next();
-                    try(final ManagedDocumentLock documentLock = broker.getBrokerPool().getLockManager().acquireDocumentReadLock(doc.getURI())) {
+                    try(@SuppressWarnings("PMD.UnusedLocalVariable") final ManagedDocumentLock documentLock = broker.getBrokerPool().getLockManager().acquireDocumentReadLock(doc.getURI())) {
                         final Permission perms = doc.getPermissions();
 
                         final Map<String, Object> hash = new HashMap<>(5);
@@ -1147,7 +1147,7 @@ public class RpcConnection implements RpcAPI {
             for (final Iterator<DocumentImpl> i = collection.iterator(broker); i.hasNext(); ) {
                 final DocumentImpl doc = i.next();
 
-                try(final ManagedDocumentLock documentLock = broker.getBrokerPool().getLockManager().acquireDocumentReadLock(doc.getURI())) {
+                try(@SuppressWarnings("PMD.UnusedLocalVariable") final ManagedDocumentLock documentLock = broker.getBrokerPool().getLockManager().acquireDocumentReadLock(doc.getURI())) {
                     final Permission perm = doc.getPermissions();
                     result.put(doc.getFileURI().toString(), toList(perm));
                 }
@@ -1360,7 +1360,7 @@ public class RpcConnection implements RpcAPI {
             // the transaction stores this document only, so the document's lock can be held until it ends
             transaction.setHoldDocumentLocksUntilEnd(true);
 
-            try(final ManagedDocumentLock lockedDocument = broker.getBrokerPool().getLockManager().acquireDocumentWriteLock(docUri)) {
+            try(@SuppressWarnings("PMD.UnusedLocalVariable") final ManagedDocumentLock lockedDocument = broker.getBrokerPool().getLockManager().acquireDocumentWriteLock(docUri)) {
                 if (overwrite == 0) {
                     final DocumentImpl old = collection.getDocument(broker, docUri.lastSegment());      // NOTE: we have the document write lock above
                     if (old != null) {
@@ -1453,7 +1453,7 @@ public class RpcConnection implements RpcAPI {
             // the transaction stores this document only, so the document's lock can be held until it ends
             transaction.setHoldDocumentLocksUntilEnd(true);
 
-            try(final ManagedDocumentLock lockedDocument = broker.getBrokerPool().getLockManager().acquireDocumentWriteLock(docUri)) {
+            try(@SuppressWarnings("PMD.UnusedLocalVariable") final ManagedDocumentLock lockedDocument = broker.getBrokerPool().getLockManager().acquireDocumentWriteLock(docUri)) {
 
                 if (overwrite == 0) {
                     final DocumentImpl old = collection.getDocument(broker, docUri.lastSegment());  // NOTE: we have the document write lock above
@@ -1532,7 +1532,7 @@ public class RpcConnection implements RpcAPI {
             // the transaction stores this document only, so the document's lock can be held until it ends
             transaction.setHoldDocumentLocksUntilEnd(true);
 
-            try(final ManagedDocumentLock lockedDocument = broker.getBrokerPool().getLockManager().acquireDocumentWriteLock(docUri)) {
+            try(@SuppressWarnings("PMD.UnusedLocalVariable") final ManagedDocumentLock lockedDocument = broker.getBrokerPool().getLockManager().acquireDocumentWriteLock(docUri)) {
                 if (overwrite == 0) {
                     final DocumentImpl old = collection.getDocument(broker, docUri.lastSegment());  // NOTE: we have the document write lock above
 
@@ -3388,8 +3388,8 @@ public class RpcConnection implements RpcAPI {
             final String destDocUri = namedest + "/" + docName;
             withDb((broker, transaction) -> {
                 final LockManager lockManager = broker.getBrokerPool().getLockManager();
-                try (final ManagedDocumentLock srcDocLock = lockManager.acquireDocumentReadLock(XmldbURI.create(srcDocUri));
-                     final ManagedDocumentLock destDocLock = lockManager.acquireDocumentWriteLock(XmldbURI.create(destDocUri))) {
+                try (@SuppressWarnings("PMD.UnusedLocalVariable") final ManagedDocumentLock srcDocLock = lockManager.acquireDocumentReadLock(XmldbURI.create(srcDocUri));
+                     @SuppressWarnings("PMD.UnusedLocalVariable") final ManagedDocumentLock destDocLock = lockManager.acquireDocumentWriteLock(XmldbURI.create(destDocUri))) {
                     final byte[] xml = getDocument(srcDocUri, parameters);
                     parse(xml, destDocUri);
                     return null;
