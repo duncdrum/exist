@@ -241,12 +241,12 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
 
     @Override
     public ResourceSet execute(final Source source) throws XMLDBException {
-        return execute((broker, transaction) -> source);
+        return executeSource((broker, transaction) -> source);
     }
 	
     @Override
     public ResourceSet executeStoredQuery(final String uri) throws XMLDBException {
-        return execute((broker, transaction) -> {
+        return executeSource((broker, transaction) -> {
             final DocumentImpl resource = broker.getResource(new XmldbURI(uri), Permission.READ | Permission.EXECUTE);
             if (resource == null) {
                 throw new XMLDBException(ErrorCodes.INVALID_URI, "No stored XQuery exists at: " + uri);
@@ -255,7 +255,7 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
         });
     }
 
-    private ResourceSet execute(final LocalXmldbFunction<Source> sourceOp) throws XMLDBException {
+    private ResourceSet executeSource(final LocalXmldbFunction<Source> sourceOp) throws XMLDBException {
         return withDb((broker, transaction) -> {
 
             final long start = System.currentTimeMillis();
