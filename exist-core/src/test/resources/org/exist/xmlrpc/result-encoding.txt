@@ -39,7 +39,7 @@ rpc document retrieveFirstChunk => {data=<a>t</a>, offset=0}
 rpc document retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><a>t</a></exist:result>
 rpc document retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1"><a>t</a></exist:result>, offset=0}
 rpc string compile => {}
-rpc string query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="xs:string">p < q & r</exist:value>\n</exist:result>
+rpc string query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="xs:string">p &lt; q &amp; r</exist:value>\n</exist:result>
 rpc string queryP => {results=[p < q & r]}
 rpc string queryPT => {results=[{type=xs:string, value=p < q & r}]}
 rpc string retrieve => p < q & r
