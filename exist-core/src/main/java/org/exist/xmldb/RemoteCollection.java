@@ -386,54 +386,55 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
         } catch (final URISyntaxException e) {
             throw new XMLDBException(ErrorCodes.INVALID_URI, e);
         }
-        final String owner = (String) hash.get("owner");
-        final String group = (String) hash.get("group");
-        final int mode = (Integer) hash.get("permissions");
-        final Stream<ACEAider> aces = extractAces(hash.get("acl"));
-
-        final Permission perm;
-        try {
-            perm = getPermission(owner, group, mode, aces);
-        } catch (final PermissionDeniedException pde) {
-            throw new XMLDBException(ErrorCodes.PERMISSION_DENIED, "Unable to retrieve permissions for resource '" + name + "': " + pde.getMessage(), pde);
-        }
-        final String type = (String) hash.get("type");
-        long contentLen = 0;
-        if (hash.containsKey("content-length-64bit")) {
-            final Object o = hash.get("content-length-64bit");
-            if (o instanceof Long long1) {
-                contentLen = long1;
-            } else {
-                contentLen = Long.parseLong((String) o);
-            }
-        } else if (hash.containsKey("content-length")) {
-            contentLen = (Integer) hash.get("content-length");
-        }
-
-        final AbstractRemoteResource r;
-        if (type == null || "XMLResource".equals(type)) {
-            r = new RemoteXMLResource(this, -1, -1, docUri, Optional.empty());
-        } else {
-            r = new RemoteBinaryResource(this, docUri);
-            if (hash.containsKey("blob-id")) {
-                final byte[] blobId = (byte[]) hash.get("blob-id");
-                ((RemoteBinaryResource) r).setBlobId(new BlobId(blobId));
-            }
-            if (hash.containsKey("digest-algorithm") && hash.containsKey("digest")) {
-                final String digestAlgorithm = (String)hash.get("digest-algorithm");
-                final byte[] digest = (byte[])hash.get("digest");
-                final MessageDigest messageDigest = new MessageDigest(DigestType.forCommonName(digestAlgorithm), digest);
-                ((RemoteBinaryResource) r).setContentDigest(messageDigest);
-            }
-        }
+        final Permission perm = permissionsOf(hash, name);
+        final AbstractRemoteResource r = describedResource(docUri, hash);
         r.setPermissions(perm);
-        r.setContentLength(contentLen);
+        r.setContentLength(contentLengthOf(hash));
         r.dateCreated = toInstant(hash.get("created"));
         r.dateModified = toInstant(hash.get("modified"));
         if (hash.containsKey("mime-type")) {
             r.setMimeType((String) hash.get("mime-type"));
         }
         return r;
+    }
+
+    private Permission permissionsOf(final Map<?, ?> description, final String name) throws XMLDBException {
+        final String owner = (String) description.get("owner");
+        final String group = (String) description.get("group");
+        final int mode = (Integer) description.get("permissions");
+        final Stream<ACEAider> aces = extractAces(description.get("acl"));
+        try {
+            return getPermission(owner, group, mode, aces);
+        } catch (final PermissionDeniedException pde) {
+            throw new XMLDBException(ErrorCodes.PERMISSION_DENIED, "Unable to retrieve permissions for resource '" + name + "': " + pde.getMessage(), pde);
+        }
+    }
+
+    private static long contentLengthOf(final Map<?, ?> description) {
+        if (description.containsKey("content-length-64bit")) {
+            final Object length = description.get("content-length-64bit");
+            return length instanceof Long number ? number : Long.parseLong((String) length);
+        }
+        if (description.containsKey("content-length")) {
+            return (Integer) description.get("content-length");
+        }
+        return 0;
+    }
+
+    private AbstractRemoteResource describedResource(final XmldbURI docUri, final Map<?, ?> description) throws XMLDBException {
+        final String type = (String) description.get("type");
+        if (type == null || "XMLResource".equals(type)) {
+            return new RemoteXMLResource(this, -1, -1, docUri, Optional.empty());
+        }
+        final RemoteBinaryResource binary = new RemoteBinaryResource(this, docUri);
+        if (description.containsKey("blob-id")) {
+            binary.setBlobId(new BlobId((byte[]) description.get("blob-id")));
+        }
+        if (description.containsKey("digest-algorithm") && description.containsKey("digest")) {
+            final DigestType digestType = DigestType.forCommonName((String) description.get("digest-algorithm"));
+            binary.setContentDigest(new MessageDigest(digestType, (byte[]) description.get("digest")));
+        }
+        return binary;
     }
 
     private Instant toInstant(Object date) {
