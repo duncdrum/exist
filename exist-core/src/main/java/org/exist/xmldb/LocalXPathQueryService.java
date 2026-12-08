@@ -224,13 +224,16 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
             });
         }
         LOG.debug("query took {} ms.", System.currentTimeMillis() - start);
-        if(result != null) {
-            final Properties resourceSetProperties = new Properties(properties);
-            resourceSetProperties.setProperty(EXistOutputKeys.XDM_SERIALIZATION, "yes");
-            return new LocalResourceSet(user, brokerPool, collection, resourceSetProperties, result, sortExpr);
-        } else {
+        return resultSet(result, sortExpr);
+    }
+
+    private ResourceSet resultSet(final Sequence result, final String sortExpr) throws XMLDBException {
+        if (result == null) {
             return null;
         }
+        final Properties resourceSetProperties = new Properties(properties);
+        resourceSetProperties.setProperty(EXistOutputKeys.XDM_SERIALIZATION, "yes");
+        return new LocalResourceSet(user, brokerPool, collection, resourceSetProperties, result, sortExpr);
     }
 
     @Override
@@ -288,9 +291,7 @@ public class LocalXPathQueryService extends AbstractLocalService implements EXis
                 if(LOG.isDebugEnabled()) {
                     LOG.debug("query took {} ms.", System.currentTimeMillis() - start);
                 }
-                final Properties resourceSetProperties = new Properties(properties);
-                resourceSetProperties.setProperty(EXistOutputKeys.XDM_SERIALIZATION, "yes");
-                return result != null ? new LocalResourceSet(user, brokerPool, collection, resourceSetProperties, result, null) : null;
+                return resultSet(result, null);
             } finally {
                 compiled.getContext().runCleanupTasks();
                 pool.returnCompiledXQuery(source, compiled);
