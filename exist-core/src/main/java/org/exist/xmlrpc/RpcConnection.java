@@ -250,12 +250,12 @@ public class RpcConnection implements RpcAPI {
             if (lockedDocuments != null) {
                 compiled.getContext().setProtectedDocs(lockedDocuments);
             }
-            final Properties outputProperties = new Properties();
+            final Properties outputProperties = new QueryOutputProperties();
             final Sequence result = xquery.execute(broker, compiled, contextSet, outputProperties);
             // pass last modified date to the HTTP response
             HTTPUtils.addLastModifiedHeader(result, compiled.getContext());
             LOG.info("query took {}ms.", System.currentTimeMillis() - start);
-            return new QueryResult(result, outputProperties);
+            return new QueryResult(result, outputProperties).askedFor(parameters);
         } catch (final XPathException e) {
             return new QueryResult(e);
         } finally {
@@ -1632,7 +1632,7 @@ public class RpcConnection implements RpcAPI {
         writer.write("\">\n");
 
         final Properties serializationProps = toProperties(properties);
-        final Properties valueProps = resultProperties(properties, queryResult);
+        final Properties valueProps = queryResult.settingsFor(properties);
 
         for (int i = start - 1; i < start - 1 + count; i++) {
             final Item item = resultSet.itemAt(i);
@@ -1791,7 +1791,7 @@ public class RpcConnection implements RpcAPI {
         }
 
         final Sequence resultSeq = sorted(queryResult.result, sortBy);
-        final Properties properties = rememberSerialization(queryResult, parameters);
+        final Properties properties = queryResult.settingsFor(parameters);
         final List<Object> result = new ArrayList<>();
         for (final Item next : items(resultSeq)) {
             result.add(Type.subTypeOf(next.getType(), Type.NODE)
@@ -1919,7 +1919,7 @@ public class RpcConnection implements RpcAPI {
         }
 
         final Sequence resultSeq = sorted(queryResult.result, sortBy);
-        final Properties properties = rememberSerialization(queryResult, parameters);
+        final Properties properties = queryResult.settingsFor(parameters);
         final List<Map<String, String>> result = new ArrayList<>();
         for (final Item next : items(resultSeq)) {
             final Map<String, String> entry = Type.subTypeOf(next.getType(), Type.NODE)
@@ -2291,7 +2291,7 @@ public class RpcConnection implements RpcAPI {
             addQueryOptions(qr, parameters);
             serialize(broker, toProperties(parameters), saxSerializer -> saxSerializer.toSAX(nodeValue), writer);
         } else {
-            writer.write(FunctionItemSerializer.textOf(broker, item, resultProperties(parameters, qr), Item::getStringValue));
+            writer.write(FunctionItemSerializer.textOf(broker, item, qr.settingsFor(parameters), Item::getStringValue));
         }
     }
 
@@ -2313,7 +2313,7 @@ public class RpcConnection implements RpcAPI {
             final AttributesImpl attribs = new AttributesImpl();
             attribs.addAttribute("", "hitCount", "hitCount", "CDATA", Integer.toString(qr.result.getItemCount()));
             handler.startElement(Namespaces.EXIST_NS, "result", "exist:result", attribs);
-            final Properties valueProps = resultProperties(outputProperties, qr);
+            final Properties valueProps = qr.settingsFor(outputProperties);
             try {
                 for (final SequenceIterator i = qr.result.iterate(); i.hasNext(); ) {
                     writeMember(broker, i.nextItem(), typedValues, valueProps, handler);
@@ -2974,27 +2974,6 @@ public class RpcConnection implements RpcAPI {
                 return List.of();
             }
         });
-    }
-
-    /** Keeps what the query request asked for, for the retrieve requests that follow. */
-    private static Properties rememberSerialization(final QueryResult queryResult, final Map<String, Object> parameters) {
-        for (final String name : FunctionItemSerializer.SETTINGS) {
-            if (parameters.get(name) instanceof String value) {
-                queryResult.requestedSerialization.setProperty(name, value);
-            }
-        }
-        return resultProperties(parameters, queryResult);
-    }
-
-    /** What the query request asked for, overridden by this request's parameters and then by the query's options. */
-    private static Properties resultProperties(final Map<?, ?> parameters, final QueryResult queryResult) {
-        final Properties properties = new Properties();
-        properties.putAll(queryResult.requestedSerialization);
-        properties.putAll(parameters);
-        if (queryResult.serialization != null) {
-            properties.putAll(queryResult.serialization);
-        }
-        return properties;
     }
 
     private static String escapeText(final String text) {
