@@ -41,19 +41,12 @@ import org.exist.scheduler.SystemTaskJob;
 import org.exist.scheduler.impl.ShutdownTask;
 import org.exist.scheduler.impl.SystemTaskJobImpl;
 import org.exist.security.ACLPermission;
-import org.exist.security.AXSchemaType;
 import org.exist.security.Account;
-import org.exist.security.EXistSchemaType;
-import org.exist.security.Group;
 import org.exist.security.Permission;
 import org.exist.security.PermissionDeniedException;
-import org.exist.security.PermissionFactory;
-import org.exist.security.SchemaType;
 import org.exist.security.SecurityManager;
 import org.exist.security.Subject;
 import org.exist.security.internal.aider.ACEAider;
-import org.exist.security.internal.aider.GroupAider;
-import org.exist.security.internal.aider.UserAider;
 import org.exist.source.DBSource;
 import org.exist.source.Source;
 import org.exist.source.StringSource;
@@ -138,12 +131,14 @@ public class RpcConnection implements RpcAPI {
     private final ContentFilePool filePool;
     private final Subject user;
     private final Random random = new Random();
+    private final RpcSecurity security;
 
     public RpcConnection(final XmldbRequestProcessorFactory factory, final ContentFilePool filePool, final Subject user) {
         super();
         this.factory = factory;
         this.filePool = filePool;
         this.user = user;
+        this.security = new RpcSecurity(this, factory, user);
     }
 
     @Override
@@ -521,7 +516,7 @@ public class RpcConnection implements RpcAPI {
                 hash.put("permissions", perms.getMode());
 
                 if (perms instanceof ACLPermission) {
-                    hash.put("acl", getACEs(perms));
+                    hash.put("acl", RpcSecurity.getACEs(perms));
                 }
 
                 hash.put("type",
@@ -592,7 +587,7 @@ public class RpcConnection implements RpcAPI {
             desc.put("group", perms.getGroup().getName());
             desc.put("permissions", perms.getMode());
             if (perms instanceof ACLPermission) {
-                desc.put("acl", getACEs(perms));
+                desc.put("acl", RpcSecurity.getACEs(perms));
             }
             return desc;
         });
@@ -1033,38 +1028,17 @@ public class RpcConnection implements RpcAPI {
     @Override
     public Map<String, Object> getPermissions(final String name)
             throws EXistException, PermissionDeniedException, URISyntaxException {
-        return getPermissions(XmldbURI.xmldbUriFor(name));
-    }
-
-    private Map<String, Object> getPermissions(final XmldbURI uri) throws EXistException, PermissionDeniedException {
-        return withDb((broker, transaction) -> {
-            try(final Collection collection = broker.openCollection(uri, LockMode.READ_LOCK)) {
-                if (collection == null) {
-                    try(final LockedDocument lockedDoc = broker.getXMLResource(uri, LockMode.READ_LOCK)) {
-                        if (lockedDoc == null) {
-                            throw new EXistException("document or collection " + uri + " not found");
-                        }
-                        final Permission permission = lockedDoc.getDocument().getPermissions();
-                        return toMap(permission);
-                    }
-                } else {
-                    final Permission permission = collection.getPermissionsNoLock();
-                    return toMap(permission);
-                }
-            }
-        });
+        return security.getPermissions(name);
     }
 
     @Override
     public Map<String, Object> getSubCollectionPermissions(final String parentPath, final String name) throws EXistException, PermissionDeniedException, URISyntaxException {
-        final XmldbURI uri = XmldbURI.xmldbUriFor(parentPath);
-        return this.<Map<String, Object>>readCollection(uri).apply((collection, broker, transaction) -> toMap(collection.getChildCollectionEntry(broker, name).getPermissions()));
+        return security.getSubCollectionPermissions(parentPath, name);
     }
 
     @Override
     public Map<String, Object> getSubResourcePermissions(final String parentPath, final String name) throws EXistException, PermissionDeniedException, URISyntaxException {
-        final XmldbURI uri = XmldbURI.xmldbUriFor(parentPath);
-        return this.<Map<String, Object>>readCollection(uri).apply((collection, broker, transaction) -> toMap(collection.getResourceEntry(broker, name).getPermissions()));
+        return security.getSubResourcePermissions(parentPath, name);
     }
 
     @Override
@@ -1073,79 +1047,16 @@ public class RpcConnection implements RpcAPI {
         return this.<Long>readCollection(uri).apply((collection, broker, transaction) -> collection.getChildCollectionEntry(broker, name).getCreated());
     }
 
-    private Map<String, Object> toMap(final Permission permission) {
-        final Map<String, Object> result = new HashMap<>();
-        result.put("owner", permission.getOwner().getName());
-        result.put("group", permission.getGroup().getName());
-        result.put("permissions", permission.getMode());
-
-        if (permission instanceof ACLPermission) {
-            result.put("acl", getACEs(permission));
-        }
-
-        return result;
-    }
-
-    private List<ACEAider> getACEs(final Permission perm) {
-        final List<ACEAider> aces = new ArrayList<>();
-        final ACLPermission aclPermission = (ACLPermission) perm;
-        for (int i = 0; i < aclPermission.getACECount(); i++) {
-            aces.add(new ACEAider(aclPermission.getACEAccessType(i), aclPermission.getACETarget(i), aclPermission.getACEWho(i), aclPermission.getACEMode(i)));
-        }
-        return aces;
-    }
-
     @Override
     public Map<String, List<Object>> listDocumentPermissions(final String name)
             throws EXistException, PermissionDeniedException, URISyntaxException {
-        return listDocumentPermissions(XmldbURI.xmldbUriFor(name));
-    }
-
-    private Map<String, List<Object>> listDocumentPermissions(final XmldbURI collUri) throws EXistException, PermissionDeniedException {
-        return this.<Map<String, List<Object>>>readCollection(collUri).apply((collection, broker, transaction) -> {
-            final Map<String, List<Object>> result = new HashMap<>(collection.getDocumentCount(broker));
-            for (final Iterator<DocumentImpl> i = collection.iterator(broker); i.hasNext(); ) {
-                final DocumentImpl doc = i.next();
-
-                try(@SuppressWarnings("PMD.UnusedLocalVariable") final ManagedDocumentLock documentLock = broker.getBrokerPool().getLockManager().acquireDocumentReadLock(doc.getURI())) {
-                    final Permission perm = doc.getPermissions();
-                    result.put(doc.getFileURI().toString(), toList(perm));
-                }
-            }
-            return result;
-        });
+        return security.listDocumentPermissions(name);
     }
 
     @Override
     public Map<String, List<Object>> listCollectionPermissions(final String name)
             throws EXistException, PermissionDeniedException, URISyntaxException {
-        return listCollectionPermissions(XmldbURI.xmldbUriFor(name));
-    }
-
-    private Map<String, List<Object>> listCollectionPermissions(final XmldbURI collUri)
-            throws EXistException, PermissionDeniedException {
-        return this.<Map<String, List<Object>>>readCollection(collUri).apply((collection, broker, transaction) -> {
-            final Map<String, List<Object>> result = new HashMap<>(collection.getChildCollectionCount(broker));
-            for (final Iterator<XmldbURI> i = collection.collectionIterator(broker); i.hasNext(); ) {
-                final XmldbURI child = i.next();
-                final XmldbURI path = collUri.append(child);
-                final Collection childColl = broker.getCollection(path);
-                final Permission perm = childColl.getPermissionsNoLock();  // NOTE: we already have a READ lock on childColl implicitly
-                result.put(child.toString(), toList(perm));
-            }
-            return result;
-        });
-    }
-
-    private List<Object> toList(final Permission permission) {
-        final List<Object> result = new ArrayList<>(4);
-        result.add(permission.getOwner().getName());
-        result.add(permission.getGroup().getName());
-        result.add(permission.getMode());
-        if (permission instanceof ACLPermission) {
-            result.add(getACEs(permission));
-        }
-        return result;
+        return security.listCollectionPermissions(name);
     }
 
     @Override
@@ -1189,93 +1100,27 @@ public class RpcConnection implements RpcAPI {
 
     @Override
     public Map<String, Object> getAccount(final String name) throws EXistException, PermissionDeniedException {
-        return withDb((broker, transaction) -> {
-            final Account user = factory.getBrokerPool().getSecurityManager().getAccount(name);
-            if (user == null) {
-                throw new EXistException("account '" + name + "' does not exist");
-            }
-
-            return toMap(user);
-        });
+        return security.getAccount(name);
     }
 
     @Override
     public List<Map<String, Object>> getAccounts() throws EXistException, PermissionDeniedException {
-        final java.util.Collection<Account> users = factory.getBrokerPool().getSecurityManager().getUsers();
-        final List<Map<String, Object>> result = new ArrayList<>();
-        for (final Account user : users) {
-            result.add(toMap(user));
-        }
-        return result;
-    }
-
-    private Map<String, Object> toMap(final Account account) {
-        final Map<String, Object> result = new HashMap<>();
-        result.put("uid", account.getId());
-        result.put("name", account.getName());
-        result.put("groups", Arrays.asList(account.getGroups()));
-
-        final Group dg = account.getDefaultGroup();
-        if (dg != null) {
-            result.put("default-group-id", dg.getId());
-            result.put("default-group-realmId", dg.getRealmId());
-            result.put("default-group-name", dg.getName());
-        }
-
-        result.put("enabled", Boolean.toString(account.isEnabled()));
-        result.put("umask", account.getUserMask());
-
-        final Map<String, String> metadata = new HashMap<>();
-        for (final SchemaType key : account.getMetadataKeys()) {
-            metadata.put(key.getNamespace(), account.getMetadataValue(key));
-        }
-        result.put("metadata", metadata);
-        return result;
+        return security.getAccounts();
     }
 
     @Override
     public List<String> getGroups() throws EXistException, PermissionDeniedException {
-        final java.util.Collection<Group> groups = factory.getBrokerPool().getSecurityManager().getGroups();
-        final List<String> v = new ArrayList<>(groups.size());
-        for (final Group group : groups) {
-            v.add(group.getName());
-        }
-        return v;
+        return security.getGroups();
     }
 
     @Override
     public Map<String, Object> getGroup(final String name) throws EXistException, PermissionDeniedException {
-        return withDb((broker, transaction) -> {
-            final SecurityManager securityManager = factory.getBrokerPool().getSecurityManager();
-            final Group group = securityManager.getGroup(name);
-            if (group != null) {
-                final Map<String, Object> map = new HashMap<>();
-                map.put("id", group.getId());
-                map.put("realmId", group.getRealmId());
-                map.put("name", name);
-
-                final List<Account> groupManagers = group.getManagers();
-                final List<String> managers = new ArrayList<>(groupManagers.size());
-                for (final Account groupManager : groupManagers) {
-                    managers.add(groupManager.getName());
-                }
-                map.put("managers", managers);
-
-                final Map<String, String> metadata = new HashMap<>();
-                for (final SchemaType key : group.getMetadataKeys()) {
-                    metadata.put(key.getNamespace(), group.getMetadataValue(key));
-                }
-                map.put("metadata", metadata);
-
-                return map;
-            }
-            return null;
-        });
+        return security.getGroup(name);
     }
 
     @Override
     public void removeGroup(final String name) throws EXistException, PermissionDeniedException {
-        withDb((broker, transaction) -> broker.getBrokerPool().getSecurityManager().deleteGroup(name));
+        security.removeGroup(name);
     }
 
     @Override
@@ -1939,15 +1784,7 @@ public class RpcConnection implements RpcAPI {
 
     @Override
     public boolean removeAccount(final String name) throws EXistException, PermissionDeniedException {
-        final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
-
-        if (!manager.hasAdminPrivileges(user)) {
-            throw new PermissionDeniedException("you are not allowed to remove users");
-        }
-
-        withDb((broker, transaction) -> manager.deleteAccount(name));
-
-        return true;
+        return security.removeAccount(name);
     }
 
     @Override
@@ -2143,295 +1980,97 @@ public class RpcConnection implements RpcAPI {
 
     @Override
     public boolean chgrp(final String resource, final String group) throws EXistException, PermissionDeniedException, URISyntaxException {
-        final XmldbURI uri = XmldbURI.xmldbUriFor(resource);
-        return withDb((broker, transaction) -> {
-            PermissionFactory.chown(broker, transaction, uri, Optional.empty(), Optional.ofNullable(group));
-            return true;
-        });
+        return security.chgrp(resource, group);
     }
 
     @Override
     public boolean chown(final String resource, final String owner) throws EXistException, PermissionDeniedException, URISyntaxException {
-        final XmldbURI uri = XmldbURI.xmldbUriFor(resource);
-        return withDb((broker, transaction) -> {
-            PermissionFactory.chown(broker, transaction, uri, Optional.ofNullable(owner), Optional.empty());
-            return true;
-        });
+        return security.chown(resource, owner);
     }
 
     @Override
     public boolean chown(final String resource, final String owner, final String group) throws EXistException, PermissionDeniedException, URISyntaxException {
-        final XmldbURI uri = XmldbURI.xmldbUriFor(resource);
-        return withDb((broker, transaction) -> {
-            PermissionFactory.chown(broker, transaction, uri, Optional.ofNullable(owner), Optional.ofNullable(group));
-            return true;
-        });
+        return security.chown(resource, owner, group);
     }
 
     @Override
     public boolean setPermissions(final String resource, final int mode) throws EXistException, PermissionDeniedException, URISyntaxException {
-        final XmldbURI uri = XmldbURI.xmldbUriFor(resource);
-        return withDb((broker, transaction) -> {
-            PermissionFactory.chmod(broker, transaction, uri, Optional.of(mode), Optional.empty());
-            return true;
-        });
+        return security.setPermissions(resource, mode);
     }
 
     @Override
     public boolean setPermissions(final String resource, final String mode) throws EXistException, PermissionDeniedException, URISyntaxException {
-        final XmldbURI uri = XmldbURI.xmldbUriFor(resource);
-        return withDb((broker, transaction) -> {
-            PermissionFactory.chmod_str(broker, transaction, uri, Optional.ofNullable(mode), Optional.empty());
-            return true;
-        });
+        return security.setPermissions(resource, mode);
     }
 
     @Override
     public boolean setPermissions(final String resource, final String owner, final String group, final String mode) throws EXistException, PermissionDeniedException, URISyntaxException {
-        final XmldbURI uri = XmldbURI.xmldbUriFor(resource);
-        return withDb((broker, transaction) -> {
-            PermissionFactory.chown(broker, transaction, uri, Optional.ofNullable(owner), Optional.ofNullable(group));
-            PermissionFactory.chmod_str(broker, transaction, uri, Optional.ofNullable(mode), Optional.empty());
-            return true;
-        });
+        return security.setPermissions(resource, owner, group, mode);
     }
 
     @Override
     public boolean setPermissions(final String resource, final String owner, final String group, final int mode) throws EXistException, PermissionDeniedException, URISyntaxException {
-        final XmldbURI uri = XmldbURI.xmldbUriFor(resource);
-        return withDb((broker, transaction) -> {
-            PermissionFactory.chown(broker, transaction, uri, Optional.ofNullable(owner), Optional.ofNullable(group));
-            PermissionFactory.chmod(broker, transaction, uri, Optional.of(mode), Optional.empty());
-            return true;
-        });
+        return security.setPermissions(resource, owner, group, mode);
     }
 
     @Override
     public boolean setPermissions(final String resource, final String owner, final String group, final int mode, final List<ACEAider> aces) throws EXistException, PermissionDeniedException, URISyntaxException {
-        final XmldbURI uri = XmldbURI.xmldbUriFor(resource);
-        return withDb((broker, transaction) -> {
-            PermissionFactory.chown(broker, transaction, uri, Optional.ofNullable(owner), Optional.ofNullable(group));
-            PermissionFactory.chmod(broker, transaction, uri, Optional.of(mode), Optional.ofNullable(aces));
-            return true;
-        });
+        return security.setPermissions(resource, owner, group, mode, aces);
     }
 
     @Override
     public boolean addAccount(final String name, final String passwd, final String passwdDigest, final List<String> groups, final Boolean enabled, final Integer umask, final Map<String, String> metadata) throws EXistException, PermissionDeniedException {
-
-        final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
-
-        if (manager.hasAccount(name)) {
-            throw new PermissionDeniedException("Account '" + name + "' exist");
-        }
-
-        if (!manager.hasAdminPrivileges(user)) {
-            throw new PermissionDeniedException("Account '" + user.getName() + "' not allowed to create new account");
-        }
-
-        final UserAider u = new UserAider(name);
-        u.setEncodedPassword(emptyAsNull(passwd));
-        u.setPasswordDigest(passwdDigest);
-
-        for (final String g : groups) {
-            if (!u.hasGroup(g)) {
-                u.addGroup(g);
-            }
-        }
-
-        applySettings(u, enabled, umask, metadata);
-
-        withDb((broker, transaction) -> manager.addAccount(u));
-
-        return true;
+        return security.addAccount(name, passwd, passwdDigest, groups, enabled, umask, metadata);
     }
 
     @Override
     public boolean updateAccount(final String name, final String passwd, final String passwdDigest, final List<String> groups) throws EXistException, PermissionDeniedException {
-        return updateAccount(name, passwd, passwdDigest, groups, null, null, null);
+        return security.updateAccount(name, passwd, passwdDigest, groups);
     }
 
     @Override
     public boolean updateAccount(final String name, final String passwd, final String passwdDigest, final List<String> groups, final Boolean enabled, final Integer umask, final Map<String, String> metadata) throws EXistException, PermissionDeniedException {
-        final UserAider account = new UserAider(name);
-        account.setEncodedPassword(emptyAsNull(passwd));
-        account.setPasswordDigest(passwdDigest);
-
-        for (final String g : groups) {
-            account.addGroup(g);
-        }
-
-        applySettings(account, enabled, umask, metadata);
-
-        final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
-        withDb((broker, transaction) -> manager.updateAccount(account));
-        return true;
-    }
-
-    private static String emptyAsNull(final String password) {
-        return password.isEmpty() ? null : password;
-    }
-
-    private static void applySettings(final UserAider account, @Nullable final Boolean enabled, @Nullable final Integer umask,
-            @Nullable final Map<String, String> metadata) {
-        if (enabled != null) {
-            account.setEnabled(enabled);
-        }
-
-        if (umask != null) {
-            account.setUserMask(umask);
-        }
-
-        if (metadata != null) {
-            metadata.forEach((namespace, value) -> setMetadata(account, namespace, value));
-        }
-    }
-
-    private static void setMetadata(final UserAider account, final String namespace, final String value) {
-        if (AXSchemaType.valueOfNamespace(namespace) != null) {
-            account.setMetadataValue(AXSchemaType.valueOfNamespace(namespace), value);
-        } else if (EXistSchemaType.valueOfNamespace(namespace) != null) {
-            account.setMetadataValue(EXistSchemaType.valueOfNamespace(namespace), value);
-        }
+        return security.updateAccount(name, passwd, passwdDigest, groups, enabled, umask, metadata);
     }
 
     @Override
     public boolean addGroup(final String name, final Map<String, String> metadata) throws EXistException, PermissionDeniedException {
-
-        final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
-
-        if (!manager.hasGroup(name)) {
-
-            if (!manager.hasAdminPrivileges(user)) {
-                throw new PermissionDeniedException("Not allowed to create group");
-            }
-
-            final Group role = new GroupAider(name);
-
-            for (final Map.Entry<String, String> m : metadata.entrySet()) {
-                if (AXSchemaType.valueOfNamespace(m.getKey()) != null) {
-                    role.setMetadataValue(AXSchemaType.valueOfNamespace(m.getKey()), m.getValue());
-                } else if (EXistSchemaType.valueOfNamespace(m.getKey()) != null) {
-                    role.setMetadataValue(EXistSchemaType.valueOfNamespace(m.getKey()), m.getValue());
-                }
-            }
-
-            withDb((broker, transaction) -> manager.addGroup(broker, role));
-
-            return true;
-        }
-
-        return false;
+        return security.addGroup(name, metadata);
     }
 
     @Override
     public boolean setUserPrimaryGroup(final String username, final String groupName) throws EXistException, PermissionDeniedException {
-        final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
-
-        if (!manager.hasGroup(groupName)) {
-            throw new EXistException("Group '" + groupName + "' does not exist!");
-        }
-
-        if (!manager.hasAdminPrivileges(user)) {
-            throw new PermissionDeniedException("Not allowed to modify user");
-        }
-
-
-        withDb((broker, transaction) -> {
-            final Account account = manager.getAccount(username);
-            final Group group = manager.getGroup(groupName);
-            account.setPrimaryGroup(group);
-            manager.updateAccount(account);
-            return null;
-        });
-        return true;
+        return security.setUserPrimaryGroup(username, groupName);
     }
 
     @Override
     public boolean updateGroup(final String name, final List<String> managers, final Map<String, String> metadata) throws EXistException, PermissionDeniedException {
-
-        final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
-
-        if (manager.hasGroup(name)) {
-
-            final GroupAider group = new GroupAider(name);
-
-            for (final String groupManager : managers) {
-                group.addManager(new UserAider(groupManager));
-            }
-
-            if (metadata != null) {
-                for (final Map.Entry<String, String> m : metadata.entrySet()) {
-                    if (AXSchemaType.valueOfNamespace(m.getKey()) != null) {
-                        group.setMetadataValue(AXSchemaType.valueOfNamespace(m.getKey()), m.getValue());
-                    } else if (EXistSchemaType.valueOfNamespace(m.getKey()) != null) {
-                        group.setMetadataValue(EXistSchemaType.valueOfNamespace(m.getKey()), m.getValue());
-                    }
-                }
-            }
-
-            withDb((broker, transaction) -> manager.updateGroup(group));
-            return true;
-
-        } else {
-            return false;
-        }
+        return security.updateGroup(name, managers, metadata);
     }
 
     @Override
     public List<String> getGroupMembers(final String groupName) throws EXistException, PermissionDeniedException {
-        return withDb((broker, transaction) -> broker.getBrokerPool().getSecurityManager().findAllGroupMembers(groupName));
+        return security.getGroupMembers(groupName);
     }
 
     @Override
     public void addAccountToGroup(final String accountName, final String groupName) throws EXistException, PermissionDeniedException {
-        withDb((broker, transaction) -> {
-            final SecurityManager sm = broker.getBrokerPool().getSecurityManager();
-            final Account account = sm.getAccount(accountName);
-            account.addGroup(groupName);
-            sm.updateAccount(account);
-            return null;
-        });
+        security.addAccountToGroup(accountName, groupName);
     }
 
     @Override
     public void addGroupManager(final String manager, final String groupName) throws EXistException, PermissionDeniedException {
-        withDb((broker, transaction) -> {
-            final SecurityManager sm = broker.getBrokerPool().getSecurityManager();
-            final Account account = sm.getAccount(manager);
-            final Group group = sm.getGroup(groupName);
-            group.addManager(account);
-            sm.updateGroup(group);
-
-            return null;
-        });
+        security.addGroupManager(manager, groupName);
     }
 
     @Override
     public void removeGroupManager(final String groupName, final String manager) throws EXistException, PermissionDeniedException {
-        withDb((broker, transaction) -> {
-            final SecurityManager sm = broker.getBrokerPool().getSecurityManager();
-            final Group group = sm.getGroup(groupName);
-            final Account account = sm.getAccount(manager);
-
-            group.removeManager(account);
-            sm.updateGroup(group);
-
-            return null;
-        });
+        security.removeGroupManager(groupName, manager);
     }
 
     @Override
     public void removeGroupMember(final String group, final String member) throws EXistException, PermissionDeniedException {
-        withDb((broker, transaction) -> {
-            final SecurityManager sm = broker.getBrokerPool().getSecurityManager();
-
-            final Account account = sm.getAccount(member);
-            account.remGroup(group);
-            sm.updateAccount(account);
-
-            return null;
-        });
+        security.removeGroupMember(group, member);
     }
 
     /**
@@ -2449,33 +2088,7 @@ public class RpcConnection implements RpcAPI {
      */
     @Override
     public boolean updateAccount(final String name, final List<String> groups) {
-        try {
-            return withDb((broker, transaction) -> {
-                final SecurityManager manager = broker.getBrokerPool().getSecurityManager();
-
-                Account u;
-
-                if (!manager.hasAccount(name)) {
-                    u = new UserAider(name);
-                } else {
-                    u = manager.getAccount(name);
-                }
-
-                for (final String g : groups) {
-                    if (!u.hasGroup(g)) {
-                        u.addGroup(g);
-                    }
-                }
-
-                return manager.updateAccount(u);
-
-            });
-        } catch (final EXistException | PermissionDeniedException e) {
-            if(LOG.isDebugEnabled()) {
-                LOG.debug("addUserGroup encountered error", e);
-            }
-            return false;
-        }
+        return security.updateAccount(name, groups);
     }
 
     /**
@@ -2494,92 +2107,22 @@ public class RpcConnection implements RpcAPI {
      * @return true, if the action succeeded
      */
     public boolean updateAccount(final String name, final List<String> groups, final String rgroup) {
-
-        try {
-            return withDb((broker, transaction) -> {
-                final SecurityManager manager = broker.getBrokerPool().getSecurityManager();
-
-                final Account u = manager.getAccount(name);
-
-                for (final String g : groups) {
-                    if (g.equals(rgroup)) {
-                        u.remGroup(g);
-                    }
-                }
-
-                return manager.updateAccount(u);
-            });
-
-        } catch (final EXistException | PermissionDeniedException ex) {
-            if(LOG.isDebugEnabled()) {
-                LOG.debug("removeGroup encountered error", ex);
-            }
-            return false;
-        }
+        return security.updateAccount(name, groups, rgroup);
     }
 
     @Override
     public boolean lockResource(final String documentPath, final String userName) throws EXistException, PermissionDeniedException, URISyntaxException {
-        return lockResource(XmldbURI.xmldbUriFor(documentPath), userName);
-    }
-
-    private boolean lockResource(final XmldbURI docURI, final String userName) throws EXistException, PermissionDeniedException {
-        return this.<Boolean>writeDocument(docURI).apply((document, broker, transaction) -> {
-            //TODO : register the lock within the transaction ?
-            if (!document.getPermissions().validate(user, Permission.WRITE)) {
-                throw new PermissionDeniedException("User is not allowed to lock resource " + docURI);
-            }
-            final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
-            if (!(userName.equals(user.getName()) || manager.hasAdminPrivileges(user))) {
-                throw new PermissionDeniedException("User " + user.getName() + " is not allowed "
-                        + "to lock the resource for user " + userName);
-            }
-            final Account lockOwner = document.getUserLock();
-            if (lockOwner != null && (!lockOwner.equals(user)) && (!manager.hasAdminPrivileges(user))) {
-                throw new PermissionDeniedException("Resource is already locked by user "
-                        + lockOwner.getName());
-            }
-            document.setUserLock(user);
-            broker.storeXMLResource(transaction, document);
-            return true;
-        });
+        return security.lockResource(documentPath, userName);
     }
 
     @Override
     public String hasUserLock(final String documentPath) throws URISyntaxException, EXistException, PermissionDeniedException {
-        return hasUserLock(XmldbURI.xmldbUriFor(documentPath));
-    }
-
-    private String hasUserLock(final XmldbURI docURI) throws EXistException, PermissionDeniedException {
-        return this.<String>readDocument(docURI).apply((document, broker, transaction) -> {
-            if (!document.getPermissions().validate(user, Permission.READ)) {
-                throw new PermissionDeniedException("Insufficient privileges to read resource");
-            }
-            final Account u = document.getUserLock();
-            return u == null ? "" : u.getName();
-        });
+        return security.hasUserLock(documentPath);
     }
 
     @Override
     public boolean unlockResource(final String documentPath) throws URISyntaxException, EXistException, PermissionDeniedException {
-        return unlockResource(XmldbURI.xmldbUriFor(documentPath));
-    }
-
-    private boolean unlockResource(final XmldbURI docURI) throws EXistException, PermissionDeniedException {
-        return this.<Boolean>writeDocument(docURI).apply((document, broker, transaction) -> {
-            if (!document.getPermissions().validate(user, Permission.WRITE)) {
-                throw new PermissionDeniedException("User is not allowed to lock resource " + docURI);
-            }
-            final SecurityManager manager = factory.getBrokerPool().getSecurityManager();
-            final Account lockOwner = document.getUserLock();
-            if (lockOwner != null && (!lockOwner.equals(user)) && (!manager.hasAdminPrivileges(user))) {
-                throw new PermissionDeniedException("Resource is already locked by user "
-                        + lockOwner.getName());
-            }
-            document.setUserLock(null);
-            broker.storeXMLResource(transaction, document);
-            return true;
-        });
+        return security.unlockResource(documentPath);
     }
 
     public Map<String, Object> summary(final String xpath) throws EXistException, PermissionDeniedException {
@@ -3498,7 +3041,7 @@ public class RpcConnection implements RpcAPI {
      * @throws EXistException if an internal error occurs
      * @throws PermissionDeniedException If the current user is not allowed to perform this action
      */
-    private <R> Function2E<XmlRpcCollectionFunction<R>, R, EXistException, PermissionDeniedException> readCollection(final XmldbURI uri) throws EXistException, PermissionDeniedException {
+    <R> Function2E<XmlRpcCollectionFunction<R>, R, EXistException, PermissionDeniedException> readCollection(final XmldbURI uri) throws EXistException, PermissionDeniedException {
         return readOp -> withDb((broker, transaction) -> this.<R>readCollection(broker, transaction, uri).apply(readOp));
     }
 
@@ -3513,7 +3056,7 @@ public class RpcConnection implements RpcAPI {
      * @throws EXistException if an internal error occurs
      * @throws PermissionDeniedException If the current user is not allowed to perform this action
      */
-    private <R> Function2E<XmlRpcCollectionFunction<R>, R, EXistException, PermissionDeniedException> readCollection(final DBBroker broker, final Txn transaction, final XmldbURI uri) throws EXistException, PermissionDeniedException {
+    <R> Function2E<XmlRpcCollectionFunction<R>, R, EXistException, PermissionDeniedException> readCollection(final DBBroker broker, final Txn transaction, final XmldbURI uri) throws EXistException, PermissionDeniedException {
         return withCollection(LockMode.READ_LOCK, broker, transaction, uri);
     }
 
@@ -3580,7 +3123,7 @@ public class RpcConnection implements RpcAPI {
      * @throws EXistException if an internal error occurs
      * @throws PermissionDeniedException If the current user is not allowed to perform this action
      */
-    private <R> Function2E<XmlRpcDocumentFunction<R>, R, EXistException, PermissionDeniedException> readDocument(final XmldbURI uri) throws EXistException, PermissionDeniedException {
+    <R> Function2E<XmlRpcDocumentFunction<R>, R, EXistException, PermissionDeniedException> readDocument(final XmldbURI uri) throws EXistException, PermissionDeniedException {
         return readOp -> withDb((broker, transaction) -> this.<R>readDocument(broker, transaction, uri).apply(readOp));
     }
 
@@ -3594,7 +3137,7 @@ public class RpcConnection implements RpcAPI {
      * @throws EXistException if an internal error occurs
      * @throws PermissionDeniedException If the current user is not allowed to perform this action
      */
-    private <R> Function2E<XmlRpcDocumentFunction<R>, R, EXistException, PermissionDeniedException> readDocument(final DBBroker broker, final Txn transaction, final XmldbURI uri) throws EXistException, PermissionDeniedException {
+    <R> Function2E<XmlRpcDocumentFunction<R>, R, EXistException, PermissionDeniedException> readDocument(final DBBroker broker, final Txn transaction, final XmldbURI uri) throws EXistException, PermissionDeniedException {
         return withDocument(LockMode.READ_LOCK, broker, transaction, uri);
     }
 
@@ -3604,7 +3147,7 @@ public class RpcConnection implements RpcAPI {
      * @param uri The full XmldbURI of the document
      * @return A function to receive an operation to perform on the locked database document
      */
-    private <R> Function2E<XmlRpcDocumentFunction<R>, R, EXistException, PermissionDeniedException> writeDocument(final XmldbURI uri) {
+    <R> Function2E<XmlRpcDocumentFunction<R>, R, EXistException, PermissionDeniedException> writeDocument(final XmldbURI uri) {
         return writeOp -> withDb((broker, transaction) -> this.<R>writeDocument(broker, transaction, uri).apply(writeOp));
     }
 
@@ -3618,7 +3161,7 @@ public class RpcConnection implements RpcAPI {
      * @throws EXistException if an internal error occurs
      * @throws PermissionDeniedException If the current user is not allowed to perform this action
      */
-    private <R> Function2E<XmlRpcDocumentFunction<R>, R, EXistException, PermissionDeniedException> writeDocument(final DBBroker broker, final Txn transaction, final XmldbURI uri) throws EXistException, PermissionDeniedException {
+    <R> Function2E<XmlRpcDocumentFunction<R>, R, EXistException, PermissionDeniedException> writeDocument(final DBBroker broker, final Txn transaction, final XmldbURI uri) throws EXistException, PermissionDeniedException {
         return withDocument(LockMode.WRITE_LOCK, broker, transaction, uri);
     }
 
@@ -3692,7 +3235,7 @@ public class RpcConnection implements RpcAPI {
      * @throws EXistException if an internal error occurs
      * @throws PermissionDeniedException If the current user is not allowed to perform this action
      */
-    private <R> R withDb(final XmlRpcFunction<R> dbOperation) throws EXistException, PermissionDeniedException {
+    <R> R withDb(final XmlRpcFunction<R> dbOperation) throws EXistException, PermissionDeniedException {
         return withDb(user, dbOperation);
     }
 
@@ -3706,7 +3249,7 @@ public class RpcConnection implements RpcAPI {
      * @throws EXistException if an internal error occurs
      * @throws PermissionDeniedException If the current user is not allowed to perform this action
      */
-    private <R> R withDb(final Subject user, final XmlRpcFunction<R> dbOperation) throws EXistException, PermissionDeniedException {
+    <R> R withDb(final Subject user, final XmlRpcFunction<R> dbOperation) throws EXistException, PermissionDeniedException {
         try (final DBBroker broker = factory.getBrokerPool().get(Optional.of(user));
              final Txn transaction = factory.getBrokerPool().getTransactionManager().beginTransaction()) {
             final R result = dbOperation.apply(broker, transaction);
