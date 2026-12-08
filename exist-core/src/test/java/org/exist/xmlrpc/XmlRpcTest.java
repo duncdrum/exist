@@ -400,6 +400,15 @@ public class XmlRpcTest {
     }
 
     @Test
+    void queryReturnsADocumentWithItsMarkup() throws XmlRpcException, MalformedURLException {
+        final List<Object> params = List.of("document { <a>t</a> }".getBytes(UTF_8), 1, 1, new HashMap<>());
+
+        final String reply = new String((byte[]) getClient().execute("query", params), UTF_8);
+
+        assertThat(reply).contains("<a>t</a>").doesNotContain("exist:value");
+    }
+
+    @Test
     void testRetrieveDoc() throws XmlRpcException, MalformedURLException {
         final XmlRpcClient xmlrpc = storeData();
         final Map<String, String> options = new HashMap<>();

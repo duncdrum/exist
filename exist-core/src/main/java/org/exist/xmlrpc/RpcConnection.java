@@ -1669,7 +1669,7 @@ public class RpcConnection implements RpcAPI {
 
     private void printItem(final DBBroker broker, final Item item, final Properties serializationProps,
             final Properties valueProps, final Writer writer) throws IOException, SAXException, XPathException {
-        if (item.getType() == Type.ELEMENT) {
+        if (item.getType() == Type.ELEMENT || item.getType() == Type.DOCUMENT) {
             final NodeValue node = (NodeValue) item;
             serialize(broker, serializationProps, saxSerializer -> saxSerializer.toSAX(node), writer);
         } else {
