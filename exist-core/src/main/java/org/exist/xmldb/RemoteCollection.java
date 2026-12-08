@@ -21,7 +21,6 @@
  */
 package org.exist.xmldb;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.xmldb.api.base.ResourceType.BINARY_RESOURCE;
 import static org.xmldb.api.base.ResourceType.XML_RESOURCE;
 
@@ -51,7 +50,6 @@ import org.exist.util.Leasable;
 import org.exist.util.crypto.digest.DigestType;
 import org.exist.util.crypto.digest.MessageDigest;
 import org.apache.commons.io.IOUtils;
-import org.apache.commons.io.input.UnsynchronizedByteArrayInputStream;
 import org.xml.sax.InputSource;
 import org.xmldb.api.base.*;
 import org.xmldb.api.base.Collection;
@@ -569,21 +567,36 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
         } catch (final IOException e) {
             throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, "failed to read resource from " + source.description(), e);
         } finally {
-            IOUtils.closeQuietly(source.stream(), e -> LOG.warn(e.getMessage(), e));
+            source.release();
         }
     }
 
-    /** The bytes to upload, and where they come from for error messages. */
-    private record UploadSource(InputStream stream, String description) {
+    /** The bytes to upload, where they come from for error messages, and whose stream it is. */
+    private record UploadSource(InputStream stream, String description, boolean callersStream) {
+
+        /** Closes a stream opened for the upload. A caller's stream is left open, and rewound if it can be. */
+        private void release() {
+            if (!callersStream) {
+                IOUtils.closeQuietly(stream, e -> LOG.warn(e.getMessage(), e));
+            } else if (stream.markSupported()) {
+                try {
+                    stream.reset();
+                } catch (final IOException e) {
+                    LOG.debug(e.getMessage(), e);
+                }
+            }
+        }
     }
 
     private static UploadSource openForUpload(final Resource res) throws XMLDBException {
-        if (res instanceof RemoteBinaryResource binary) {
-            return new UploadSource(binary.getStreamContent(), binary.getStreamSymbolicPath());
-        }
-        // TODO(AR) we really should not upload a String, as we lose the encoding info and default to UTF-8!
-        final String text = (String) res.getContent();
-        return new UploadSource(new UnsynchronizedByteArrayInputStream(text.getBytes(UTF_8)), "<unknown>");
+        return switch (res) {
+            case RemoteBinaryResource binary ->
+                    new UploadSource(binary.getStreamContent(), binary.getStreamSymbolicPath(), false);
+            // the bytes as they are: decoding them here would lose the encoding the document declares
+            case RemoteXMLResource xml ->
+                    new UploadSource(xml.getStreamContent(), "<unknown>", xml.getExtendedContent() instanceof InputSource);
+            default -> throw new XMLDBException(ErrorCodes.UNKNOWN_RESOURCE_TYPE, "Unknown resource type: " + res.getClass().getName());
+        };
     }
 
     private static int uploadChunkSize(final Resource res) throws XMLDBException {

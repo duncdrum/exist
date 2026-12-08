@@ -27,6 +27,7 @@ import org.exist.util.Leasable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.xml.sax.InputSource;
 import org.xmldb.api.base.Resource;
@@ -42,11 +43,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
+import static java.nio.charset.StandardCharsets.ISO_8859_1;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -156,7 +159,36 @@ class RemoteCollectionUploadTest {
                 .hasMessageContaining("disk full");
     }
 
-    static Stream<Object> contents() {
+    @Test
+    void anXmlStreamIsSentByteForByte() throws XMLDBException {
+        final byte[] latin1 = "<?xml version='1.0' encoding='ISO-8859-1'?><a>caf\u00e9</a>".getBytes(ISO_8859_1);
+
+        store("latin1.xml", XMLResource.class, new InputSource(new ByteArrayInputStream(latin1)));
+
+        assertThat(client.uploaded).isEqualTo(latin1);
+    }
+
+    @Test
+    void anXmlStreamStaysOpenAndCanBeStoredAgain() throws XMLDBException {
+        final AtomicBoolean closed = new AtomicBoolean();
+        final InputStream stream = new FilterInputStream(new ByteArrayInputStream("<a/>".getBytes(UTF_8))) {
+            @Override
+            public void close() throws IOException {
+                closed.set(true);
+                super.close();
+            }
+        };
+        final InputSource source = new InputSource(stream);
+
+        store("once.xml", XMLResource.class, source);
+        client.uploaded = null;
+        store("twice.xml", XMLResource.class, source);
+
+        assertThat(closed).isFalse();
+        assertThat(client.uploaded).asString(UTF_8).isEqualTo("<a/>");
+    }
+
+    static Stream<Arguments> contents() {
         return Stream.of(
                 arguments(XMLResource.class, "<a/>"),
                 arguments(BinaryResource.class, "data".getBytes(UTF_8)),
@@ -190,14 +222,19 @@ class RemoteCollectionUploadTest {
     private static final class RecordingClient extends XmlRpcClient {
         private final List<String> requests = new ArrayList<>();
         private String refusal;
+        /** the data of the last uncompressed chunk */
+        private byte[] uploaded;
         /** the arguments of the request that stored the resource */
         private List<Object> stored;
 
         @Override
         public Object execute(final String method, final List params) throws XmlRpcException {
+            if ("upload".equals(method)) {
+                uploaded = Arrays.copyOf((byte[]) params.get(params.size() - 2), (Integer) params.getLast());
+            }
             if (method.startsWith("upload")) {
                 // the data is a reused buffer: note the handle, if any, and the length
-                requests.add(method + (params.size() == 3 ? " " + params.get(0) : "") + " " + params.getLast());
+                requests.add(method + (params.size() == 3 ? " " + params.getFirst() : "") + " " + params.getLast());
                 return "1";
             }
             if (method.startsWith("parse") || "storeBinary".equals(method)) {
