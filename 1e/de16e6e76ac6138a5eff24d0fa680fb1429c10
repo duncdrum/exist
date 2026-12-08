@@ -1,0 +1,23 @@
+exist-architecture-tests/AGENTS.md
+  s_e84902f729ea00::t_ac60ac0d8f911d 3
+exist-architecture-tests/pom.xml
+  s_e84902f729ea00::t_2fa67f1e3b64d1 40,72-263,297
+exist-architecture-tests/src/test/resources/archunit_store/afd30334-9891-48d2-973d-bbe6dcb36611
+  s_e84902f729ea00::t_3e01c66bf7615b 96-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1ede16e6e76ac6138a5eff24d0fa680fb1429c10",
+  "prompts": {},
+  "sessions": {
+    "s_e84902f729ea00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0e4d37f-1d01-49a6-8c9d-a6b05a0cbb25",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
