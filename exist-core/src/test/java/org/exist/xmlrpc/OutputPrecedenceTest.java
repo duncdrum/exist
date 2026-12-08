@@ -156,6 +156,14 @@ class OutputPrecedenceTest {
         assertThat(row(Setting.METHOD, call(name))).isEqualTo(expected);
     }
 
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"embedded", "remote"})
+    void aSettingOfNodesAloneAlsoReachesThem(final String name) throws Exception {
+        rpc().execute("parse", List.of("<a/>".getBytes(UTF_8), "/db/stored.xml", 1));
+
+        assertThat(call(name).run("doc('/db/stored.xml')/a", Map.of("add-exist-id", "all"))).contains("exist:id");
+    }
+
     private static String row(final Setting setting, final Call call) throws Exception {
         final String a = setting.first;
         final String b = setting.second;
