@@ -389,6 +389,17 @@ public class XmlRpcTest {
     }
 
     @Test
+    void retrieveOfAStoredNodeReturnsIt() throws XmlRpcException, MalformedURLException {
+        final XmlRpcClient xmlrpc = storeData();
+        final List<Object> params = List.of(TARGET_RESOURCE.toString(), "1", new HashMap<>());
+
+        final String node = new String((byte[]) xmlrpc.execute("retrieve", params), UTF_8);
+        final Map<?, ?> chunk = (Map<?, ?>) xmlrpc.execute("retrieveFirstChunk", params);
+
+        assertThat(node).isNotEmpty().isEqualTo(new String((byte[]) chunk.get("data"), UTF_8));
+    }
+
+    @Test
     void testRetrieveDoc() throws XmlRpcException, MalformedURLException {
         final XmlRpcClient xmlrpc = storeData();
         final Map<String, String> options = new HashMap<>();
