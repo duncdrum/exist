@@ -2162,7 +2162,7 @@ public class RpcConnection implements RpcAPI {
             final NodeProxy node = new NodeProxy(null, document, nodeId);
 
             try (final StringWriter writer = new StringWriter()) {
-                serialize(broker, toProperties(parameters), saxSerializer -> saxSerializer.serialize(node), writer);
+                serialize(broker, toProperties(parameters), saxSerializer -> saxSerializer.toSAX(node), writer);
                 return writer.toString();
             }
         });
