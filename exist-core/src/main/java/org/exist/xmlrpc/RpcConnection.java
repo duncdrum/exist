@@ -1437,29 +1437,17 @@ public class RpcConnection implements RpcAPI {
         return parseLocalExt(localFile, documentPath, overwrite, mimeType, isXML, null, null);
     }
 
-    @SuppressWarnings("unused")
-    private boolean parseLocal(final String localFile, final XmldbURI docUri,
-                               final int overwrite, final String mimeType) throws EXistException, PermissionDeniedException {
-        return parseLocal(localFile, docUri, overwrite, mimeType, null, null, null);
-    }
-
-    @SuppressWarnings("unused")
-    private boolean parseLocalExt(final String localFile, final XmldbURI docUri,
-                                  final int overwrite, final String mimeType, final int isXML) throws EXistException, PermissionDeniedException {
-        return parseLocal(localFile, docUri, overwrite, mimeType, isXML != 0, null, null);
-    }
-
     public boolean parseLocal(final String localFile, final String documentPath, final int overwrite,
                               final String mimeType, final Date created, final Date modified) throws URISyntaxException, EXistException, PermissionDeniedException {
-        return parseLocal(localFile, XmldbURI.xmldbUriFor(documentPath), overwrite, mimeType, null, created, modified);
+        return parseLocal(localFile, XmldbURI.xmldbUriFor(documentPath), overwrite, mimeType, created, modified);
     }
 
     public boolean parseLocalExt(final String localFile, final String documentPath, final int overwrite,
                                  final String mimeType, final int isXML, final Date created, final Date modified) throws URISyntaxException, EXistException, PermissionDeniedException {
-        return parseLocal(localFile, XmldbURI.xmldbUriFor(documentPath), overwrite, mimeType, isXML != 0, created, modified);
+        return parseLocal(localFile, XmldbURI.xmldbUriFor(documentPath), overwrite, mimeType, created, modified);
     }
 
-    private boolean parseLocal(final String localFile, final XmldbURI docUri, final int overwrite, final String mimeType, final Boolean isXML, final Date created, final Date modified)
+    private boolean parseLocal(final String localFile, final XmldbURI docUri, final int overwrite, final String mimeType, final Date created, final Date modified)
             throws EXistException, PermissionDeniedException {
         return this.<Boolean>writeCollection(docUri.removeLastSegment()).apply((collection, broker, transaction) -> {
             // the transaction stores this document only, so the document's lock can be held until it ends
