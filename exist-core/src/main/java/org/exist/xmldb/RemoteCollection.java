@@ -667,8 +667,7 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
                     params.add(rxres.getMimeType());
                     paramsEx.add(rxres.getMimeType());
                     // This one is only for the new style!!!!
-                    paramsEx.add((XML_RESOURCE.equals(res.getResourceType()))
-                            ? Boolean.FALSE : Boolean.TRUE);
+                    paramsEx.add(XML_RESOURCE.equals(res.getResourceType()));
                     if (rxres.getCreationTime() != null) {
                         params.add(rxres.getCreationTime());
                         paramsEx.add(rxres.getCreationTime());
