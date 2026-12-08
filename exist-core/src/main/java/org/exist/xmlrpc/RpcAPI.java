@@ -1049,7 +1049,7 @@ public interface RpcAPI {
         }
 
         public static RestoreTaskEvent fromCode(final char code) {
-            for (final RestoreTaskEvent restoreTaskEvent : RestoreTaskEvent.values()) {
+            for (final RestoreTaskEvent restoreTaskEvent : values()) {
                 if (restoreTaskEvent.code == code) {
                     return restoreTaskEvent;
                 }

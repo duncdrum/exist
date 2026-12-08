@@ -50,7 +50,6 @@ import javax.xml.transform.Source;
 import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 
 import org.exist.security.Permission;
 
@@ -165,7 +164,7 @@ public class XmlRpcTest {
 
         params.clear();
         params.add(TARGET_RESOURCE.toString());
-        params.add(StandardCharsets.UTF_8.name());
+        params.add(UTF_8.name());
         params.add(0);
 
         assertThat((byte[])xmlrpc.execute("getDocument", params)).isNotEmpty();
@@ -237,7 +236,7 @@ public class XmlRpcTest {
     }
 
     @Test
-    void getDocumentDataChunked_nextChunk() throws IOException, XmlRpcException {
+    void getDocumentDataChunkedNextChunk() throws IOException, XmlRpcException {
         final XmlRpcClient xmlrpc = createCollection(TARGET_COLLECTION);
         final List<Object> params = new ArrayList<>();
         final String generatedXml = generateXml((int) (MAX_DOWNLOAD_CHUNK_SIZE * 1.5));
@@ -273,7 +272,7 @@ public class XmlRpcTest {
     }
 
     @Test
-    void getDocumentDataChunked_nextExtendedChunk() throws IOException, XmlRpcException {
+    void getDocumentDataChunkedNextExtendedChunk() throws IOException, XmlRpcException {
         final XmlRpcClient xmlrpc = createCollection(TARGET_COLLECTION);
         final List<Object> params = new ArrayList<>();
         final String generatedXml = generateXml((int) (MAX_DOWNLOAD_CHUNK_SIZE * 1.75));
@@ -413,7 +412,7 @@ public class XmlRpcTest {
         final XmlRpcClient xmlrpc = storeData();
         final Map<String, String> options = new HashMap<>();
         options.put("indent", "yes");
-        options.put("encoding", StandardCharsets.UTF_8.name());
+        options.put("encoding", UTF_8.name());
         options.put("expand-xincludes", "yes");
         options.put("process-xsl-pi", "no");
 
@@ -682,7 +681,7 @@ public class XmlRpcTest {
 
         final Map<String, String> options = new HashMap<>();
         options.put("indent", "yes");
-        options.put("encoding", StandardCharsets.UTF_8.name());
+        options.put("encoding", UTF_8.name());
         options.put("expand-xincludes", "yes");
         options.put("process-xsl-pi", "no");
 
