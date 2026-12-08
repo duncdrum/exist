@@ -1,0 +1,27 @@
+exist-core/src/main/java/org/exist/client/ClientFrame.java
+  s_c8e85ad05ec8b9::t_1c28c99555d4fc 1310-1315,1809
+exist-core/src/main/java/org/exist/client/DocumentView.java
+  s_c8e85ad05ec8b9::t_a0f2d10b586c32 67-68,86-87,111,134,144,200-208,451,456,465
+exist-core/src/main/java/org/exist/client/InteractiveClient.java
+  s_c8e85ad05ec8b9::t_77b28980fb424c 379-386,2347-2353
+exist-core/src/main/java/org/exist/client/QueryDialog.java
+  s_c8e85ad05ec8b9::t_147dfb59019ea9 64-65,90-91,129-134,138-149
+exist-core/src/test/java/org/exist/client/ClientWindowCollectionTest.java
+  s_c8e85ad05ec8b9::t_80c46f0a4d301d 1-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "87dfa6c8f15ba6bf3e454a3e42ed886ff73e8724",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
