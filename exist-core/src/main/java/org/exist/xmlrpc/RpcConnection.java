@@ -1631,13 +1631,12 @@ public class RpcConnection implements RpcAPI {
         writer.write(Integer.toString(count));
         writer.write("\">\n");
 
-        final Properties serializationProps = toProperties(properties);
-        final Properties valueProps = queryResult.settingsFor(properties);
+        final Properties settings = queryResult.settingsFor(properties);
 
         for (int i = start - 1; i < start - 1 + count; i++) {
             final Item item = resultSet.itemAt(i);
             if (item != null) {
-                printItem(broker, item, serializationProps, valueProps, writer);
+                printItem(broker, item, settings, writer);
             }
         }
         writer.write("\n</exist:result>");
@@ -1655,16 +1654,15 @@ public class RpcConnection implements RpcAPI {
         return buf.toString();
     }
 
-    private void printItem(final DBBroker broker, final Item item, final Properties serializationProps,
-            final Properties valueProps, final Writer writer) throws IOException, SAXException, XPathException {
+    private void printItem(final DBBroker broker, final Item item, final Properties settings, final Writer writer) throws IOException, SAXException, XPathException {
         if (item.getType() == Type.ELEMENT || item.getType() == Type.DOCUMENT) {
             final NodeValue node = (NodeValue) item;
-            serialize(broker, serializationProps, saxSerializer -> saxSerializer.toSAX(node), writer);
+            serialize(broker, settings, saxSerializer -> saxSerializer.toSAX(node), writer);
         } else {
             writer.write("<exist:value type=\"");
             writer.write(Type.getTypeName(item.getType()));
             writer.write("\">");
-            writer.write(escapeText(FunctionItemSerializer.textOf(broker, item, valueProps, Item::getStringValue)));
+            writer.write(escapeText(FunctionItemSerializer.textOf(broker, item, settings, Item::getStringValue)));
             writer.write("</exist:value>");
         }
     }
@@ -2242,7 +2240,7 @@ public class RpcConnection implements RpcAPI {
         return withDb((broker, transaction) -> {
             final QueryResult qr = cachedResult(resultId, "result set unknown or timed out");
             try (final StringWriter writer = new StringWriter()) {
-                writeAll(broker, qr, toProperties(parameters), true, writer);
+                writeAll(broker, qr, parameters, wrapperSettings(qr, parameters, (String) parameters.get(OutputKeys.METHOD)), true, writer);
                 return writer.toString();
             }
         });
@@ -2254,9 +2252,10 @@ public class RpcConnection implements RpcAPI {
         final boolean compression = useCompression(parameters);
         return withDb((broker, transaction) -> {
             final QueryResult qr = cachedResult(resultId, "result set unknown or timed out");
-            addQueryOptions(qr, parameters);
             return firstChunk("retrieveAllFirstChunk", compression, parameters,
-                    writer -> writeAll(broker, qr, toProperties(parameters), false, writer));
+                    writer -> writeAll(broker, qr, parameters,
+                            wrapperSettings(qr, parameters, qr.serialization.getProperty(OutputKeys.METHOD, (String) parameters.get(OutputKeys.METHOD))),
+                            false, writer));
         });
     }
 
@@ -2277,12 +2276,6 @@ public class RpcConnection implements RpcAPI {
         return item;
     }
 
-    private static void addQueryOptions(final QueryResult qr, final Map<String, Object> parameters) {
-        for (final Map.Entry<Object, Object> entry : qr.serialization.entrySet()) {
-            parameters.put(entry.getKey().toString(), entry.getValue().toString());
-        }
-    }
-
     /** One item of a result set: a node is serialized with the query's options, any other item is its string value. */
     private void writeItem(final DBBroker broker, final QueryResult qr, final Item item, final Map<String, Object> parameters,
             final Writer writer) throws IOException, SAXException, XPathException {
@@ -2295,12 +2288,25 @@ public class RpcConnection implements RpcAPI {
     }
 
     /**
+     * The settings of the exist:result element around all items. Its method decides what the element itself becomes,
+     * so that is not taken from the query request or, unchunked, from the query.
+     */
+    private static Properties wrapperSettings(final QueryResult qr, final Map<String, Object> request, @Nullable final String method) {
+        final Properties settings = qr.settingsFor(request);
+        settings.remove(OutputKeys.METHOD);
+        if (method != null) {
+            settings.setProperty(OutputKeys.METHOD, method);
+        }
+        return settings;
+    }
+
+    /**
      * All items of a result set inside one exist:result element.
      *
      * @param typedValues whether each value that is not a node is wrapped in an exist:value element naming its type
      */
-    private void writeAll(final DBBroker broker, final QueryResult qr, final Properties outputProperties,
-            final boolean typedValues, final Writer writer) throws EXistException, SAXException {
+    private void writeAll(final DBBroker broker, final QueryResult qr, final Map<String, Object> request,
+            final Properties outputProperties, final boolean typedValues, final Writer writer) throws EXistException, SAXException {
         final SAXSerializer handler = (SAXSerializer) SerializerPool.getInstance().borrowObject(SAXSerializer.class);
         try {
             handler.setOutput(writer, outputProperties);
@@ -2312,7 +2318,7 @@ public class RpcConnection implements RpcAPI {
             final AttributesImpl attribs = new AttributesImpl();
             attribs.addAttribute("", "hitCount", "hitCount", "CDATA", Integer.toString(qr.result.getItemCount()));
             handler.startElement(Namespaces.EXIST_NS, "result", "exist:result", attribs);
-            final Properties valueProps = qr.settingsFor(outputProperties);
+                        final Properties valueProps = qr.settingsFor(request);
             try {
                 for (final SequenceIterator i = qr.result.iterate(); i.hasNext(); ) {
                     writeMember(broker, i.nextItem(), typedValues, valueProps, handler);
