@@ -1,0 +1,19 @@
+exist-core/src/test/java/org/exist/xmlrpc/OutputPrecedenceTest.java
+  s_c8e85ad05ec8b9::t_4a109537cb4c34 270-271
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5abdaa50741833cc7f230244926f2655ff464bba",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}

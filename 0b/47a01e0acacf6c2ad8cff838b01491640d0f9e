@@ -1,0 +1,23 @@
+exist-core/src/main/java/org/exist/xmldb/AbstractRemoteResource.java
+  s_c8e85ad05ec8b9::t_86b2f70a9b486d 472
+exist-core/src/main/java/org/exist/xmldb/RemoteCollection.java
+  s_c8e85ad05ec8b9::t_70be5162225ac1 371-372,376,380-381,383-387,392,394,400-401,405-406,408-409,429
+exist-core/src/main/java/org/exist/xmldb/ResourceDescription.java
+  s_c8e85ad05ec8b9::t_0106427ed038ea 1-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0b47a01e0acacf6c2ad8cff838b01491640d0f9e",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}

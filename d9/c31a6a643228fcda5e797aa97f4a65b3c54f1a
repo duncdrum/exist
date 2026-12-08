@@ -1,0 +1,23 @@
+exist-core/src/main/java/org/exist/client/QueryDialog.java
+  s_c8e85ad05ec8b9::t_6e4d8e483d0fb1 104,124,142,144,168,178,246,369,521,583
+exist-core/src/main/java/org/exist/client/WindowCollections.java
+  s_c8e85ad05ec8b9::t_7723ce88fcb5ab 1-72
+exist-core/src/test/java/org/exist/client/ClientWindowCollectionTest.java
+  s_c8e85ad05ec8b9::t_f020fe9fb5f25b 119-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d9c31a6a643228fcda5e797aa97f4a65b3c54f1a",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
