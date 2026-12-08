@@ -64,6 +64,8 @@ import javax.swing.KeyStroke;
 import javax.swing.border.BevelBorder;
 import javax.xml.transform.OutputKeys;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.exist.security.Account;
 import org.exist.storage.ElementIndex;
 import org.exist.util.ProgressIndicator;
@@ -81,6 +83,8 @@ import org.xmldb.api.modules.XMLResource;
 import static org.xmldb.api.base.ResourceType.XML_RESOURCE;
 
 class DocumentView extends JFrame {
+
+    private static final Logger LOG = LogManager.getLogger(DocumentView.class);
     @Serial
     private static final long serialVersionUID = 1L;
 
@@ -104,7 +108,7 @@ class DocumentView extends JFrame {
         this.resourceName = resourceName;
         this.resource = resource;
         this.client = client;
-        this.collection = client.getCollection();
+        this.collection = client.openCurrentCollection();
         this.properties = properties;
         InteractiveClient.setExistImage(getClass(), this::setIconImage);
         getContentPane().setLayout(new BorderLayout());
@@ -127,7 +131,7 @@ class DocumentView extends JFrame {
             }
 
             // lock the resource for editing
-            final UserManagementService service = client.current.getService(UserManagementService.class);
+            final UserManagementService service = collection.getService(UserManagementService.class);
             final Account user = service.getAccount(properties.getProperty("user")); //$NON-NLS-1$
             final String lockOwner = service.hasUserLock(resource);
             if (lockOwner != null) {
@@ -137,6 +141,7 @@ class DocumentView extends JFrame {
                         Messages.getString("DocumentView.8"), //$NON-NLS-1$
                         JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
                     dispose();
+                    closeCollection();
                     this.setCursor(Cursor.getDefaultCursor());
                     return;
                 }
@@ -192,6 +197,15 @@ class DocumentView extends JFrame {
 
     private void close() {
         unlockView();
+        closeCollection();
+    }
+
+    private void closeCollection() {
+        try {
+            collection.close();
+        } catch (final XMLDBException e) {
+            LOG.warn(e.getMessage(), e);
+        }
     }
 
     private void unlockView() {
@@ -434,12 +448,12 @@ class DocumentView extends JFrame {
         }
     }
 
-    private void refresh() throws XMLDBException {
+    void refresh() throws XMLDBException {
         //First unlock the resource
         unlockView();
 
         //Reload the resource
-        this.resource = client.retrieve(resourceName, properties.getProperty(OutputKeys.INDENT, "yes")); //$NON-NLS-1$
+        this.resource = collection.getResource(resourceName.toString());
 
         //View and lock the resource
         viewDocument();
@@ -448,7 +462,7 @@ class DocumentView extends JFrame {
     public void setText(String content) throws XMLDBException {
         text.setText(content);
         text.setCaretPosition(0);
-        statusMessage.setText(Messages.getString("DocumentView.52") + XmldbURI.create(client.getCollection().getName()).append(resourceName) + Messages.getString("DocumentView.53") + properties.getProperty("uri")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        statusMessage.setText(Messages.getString("DocumentView.52") + XmldbURI.create(collection.getName()).append(resourceName) + Messages.getString("DocumentView.53") + properties.getProperty("uri")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     class ProgressObserver implements Observer {
