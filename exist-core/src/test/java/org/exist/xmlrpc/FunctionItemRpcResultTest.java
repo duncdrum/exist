@@ -36,16 +36,15 @@ import java.util.List;
 import java.util.Map;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Maps returned by the XML-RPC methods that the XML:DB API does not use.
  */
-public class FunctionItemRpcResultTest {
+class FunctionItemRpcResultTest {
 
     @RegisterExtension
-    public static final ExistWebServer existWebServer = new ExistWebServer(true, false, true, true);
+    static final ExistWebServer existWebServer = new ExistWebServer(true, false, true, true);
 
     private static final byte[] QUERY = "map { 'prop1' : 'value 1' }".getBytes(UTF_8);
     private static final String ADAPTIVE = "map{\"prop1\":\"value 1\"}";
@@ -54,7 +53,15 @@ public class FunctionItemRpcResultTest {
     void query() throws XmlRpcException, MalformedURLException {
         final byte[] result = (byte[]) client().execute("query", List.of(QUERY, 1, 1, new HashMap<>()));
         final String xml = new String(result, UTF_8);
-        assertTrue(xml.contains("map{&quot;prop1&quot;:&quot;value 1&quot;}") || xml.contains(ADAPTIVE), xml);
+        assertThat(xml).containsAnyOf("map{&quot;prop1&quot;:&quot;value 1&quot;}", ADAPTIVE);
+    }
+
+    @Test
+    void queryEscapesAString() throws XmlRpcException, MalformedURLException {
+        final byte[] query = "'a &lt; b &amp; c'".getBytes(UTF_8);
+        final byte[] result = (byte[]) client().execute("query", List.of(query, 1, 1, new HashMap<>()));
+        final String xml = new String(result, UTF_8);
+        assertThat(xml).contains(">a &lt; b &amp; c</exist:value>");
     }
 
     @Test
@@ -65,27 +72,35 @@ public class FunctionItemRpcResultTest {
                 map { 'a' : 1 }""".getBytes(UTF_8);
         final byte[] result = (byte[]) client().execute("query", List.of(query, 1, 1, new HashMap<>()));
         final String xml = new String(result, UTF_8);
-        assertTrue(xml.contains(">{\"a\":1}</exist:value>"), xml);
+        assertThat(xml).contains(">{\"a\":1}</exist:value>");
+    }
+
+    @Test
+    void queryKeepsACarriageReturn() throws XmlRpcException, MalformedURLException {
+        final byte[] query = "'a&#13;b'".getBytes(UTF_8);
+        final byte[] result = (byte[]) client().execute("query", List.of(query, 1, 1, new HashMap<>()));
+        final String xml = new String(result, UTF_8);
+        assertThat(xml).contains(">a&#xD;b</exist:value>");
     }
 
     @Test
     void queryP() throws XmlRpcException, MalformedURLException {
         final Map<?, ?> response = (Map<?, ?>) client().execute("queryP", List.of(QUERY, new HashMap<>()));
-        assertEquals(ADAPTIVE, ((Object[]) response.get("results"))[0]);
+        assertThat(((Object[]) response.get("results"))[0]).isEqualTo(ADAPTIVE);
     }
 
     @Test
     void retrieve() throws XmlRpcException, MalformedURLException {
         final XmlRpcClient client = client();
         final byte[] result = (byte[]) client.execute("retrieve", List.of(resultId(client), 0, new HashMap<>()));
-        assertEquals(ADAPTIVE, new String(result, UTF_8));
+        assertThat(new String(result, UTF_8)).isEqualTo(ADAPTIVE);
     }
 
     @Test
     void retrieveFirstChunk() throws XmlRpcException, MalformedURLException {
         final XmlRpcClient client = client();
         final Map<?, ?> chunk = (Map<?, ?>) client.execute("retrieveFirstChunk", List.of(resultId(client), 0, new HashMap<>()));
-        assertEquals(ADAPTIVE, new String((byte[]) chunk.get("data"), UTF_8));
+        assertThat(new String((byte[]) chunk.get("data"), UTF_8)).isEqualTo(ADAPTIVE);
     }
 
     @Test
@@ -93,7 +108,7 @@ public class FunctionItemRpcResultTest {
         final XmlRpcClient client = client();
         final byte[] result = (byte[]) client.execute("retrieveAll", List.of(resultId(client), new HashMap<>()));
         final String xml = new String(result, UTF_8);
-        assertTrue(xml.contains("map{&quot;prop1&quot;:&quot;value 1&quot;}") || xml.contains(ADAPTIVE), xml);
+        assertThat(xml).containsAnyOf("map{&quot;prop1&quot;:&quot;value 1&quot;}", ADAPTIVE);
     }
 
     private static int resultId(final XmlRpcClient client) throws XmlRpcException {

@@ -1676,9 +1676,7 @@ public class RpcConnection implements RpcAPI {
             writer.write("<exist:value type=\"");
             writer.write(Type.getTypeName(item.getType()));
             writer.write("\">");
-            writer.write(FunctionItemSerializer.isFunctionItem(item)
-                    ? escapeText(FunctionItemSerializer.serialize(broker, item, valueProps))
-                    : item.getStringValue());
+            writer.write(escapeText(FunctionItemSerializer.textOf(broker, item, valueProps, Item::getStringValue)));
             writer.write("</exist:value>");
         }
     }
