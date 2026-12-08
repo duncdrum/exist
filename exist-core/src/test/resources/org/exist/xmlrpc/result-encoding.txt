@@ -98,7 +98,7 @@ rpc syntax-error compile => {column=1, error=err:XPST0003 org.exist.xquery.XPath
 rpc syntax-error query => ERROR XmlRpcException: Failed to invoke method query in class org.exist.xmlrpc.RpcConnection: org.exist.xquery.StaticXQueryException: err:XPST0003 org.exist.xquery.XPathException: err:XPST0003 unexpected token: null [at line 1, column 4]\n [at line 4, column 1]
 rpc syntax-error queryP => ERROR XmlRpcException: Failed to invoke method queryP in class org.exist.xmlrpc.RpcConnection: org.exist.xquery.StaticXQueryException: err:XPST0003 org.exist.xquery.XPathException: err:XPST0003 unexpected token: null [at line 1, column 4]\n [at line 4, column 1]
 rpc syntax-error queryPT => ERROR XmlRpcException: Failed to invoke method queryPT in class org.exist.xmlrpc.RpcConnection: org.exist.xquery.StaticXQueryException: err:XPST0003 org.exist.xquery.XPathException: err:XPST0003 unexpected token: null [at line 1, column 4]\n [at line 4, column 1]
-rpc stored node retrieve => 
+rpc stored node retrieve => <b k="v">x</b>
 rpc stored node retrieveFirstChunk => {data=<b k="v">x</b>, offset=0}
 embedded stored-element size => 1
 embedded stored-element content => <b k="v">x</b>
