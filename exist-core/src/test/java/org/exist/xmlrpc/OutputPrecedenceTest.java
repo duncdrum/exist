@@ -148,9 +148,9 @@ class OutputPrecedenceTest {
             queryP+retrieveFirstChunk           | adaptive json adaptive json adaptive adaptive json json adaptive
             executeQuery+retrieveAll            | adaptive json adaptive json adaptive adaptive json json adaptive
             executeQuery+retrieveAllFirstChunk  | adaptive json adaptive json adaptive adaptive json json adaptive
-            rest-get                            | error json adaptive error error json adaptive json adaptive
+            rest-get                            | error json adaptive json adaptive adaptive json json adaptive
             rest-post                           | error json adaptive json adaptive adaptive json json adaptive
-            rest-stored                         | error json adaptive error error json adaptive json adaptive
+            rest-stored                         | error json adaptive json adaptive adaptive json json adaptive
             """)
     void methodForAMap(final String name, final String expected) throws Exception {
         assertThat(row(Setting.METHOD, call(name))).isEqualTo(expected);
