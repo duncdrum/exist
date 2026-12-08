@@ -1,0 +1,28 @@
+exist-core/src/test/java/org/exist/xmlrpc/OutputPrecedenceTest.java
+  s_c8e85ad05ec8b9::t_58a804000c83b4 1-144,150-261,264-271
+  s_c8e85ad05ec8b9::t_64f3db2afd2281 145-149
+exist-core/src/main/java/org/exist/xmlrpc/QueryResult.java
+  s_c8e85ad05ec8b9::t_2403484846d51d 26,30,49-50,68-95
+exist-core/src/main/java/org/exist/xquery/QueryOutputProperties.java
+  s_c8e85ad05ec8b9::t_80e7f09c169fdf 1-41
+exist-core/src/main/java/org/exist/xquery/XQueryContext.java
+  s_c8e85ad05ec8b9::t_8278ee1f36c0b8 3650-3653,3746-3748
+exist-core/src/main/java/org/exist/xmlrpc/RpcConnection.java
+  s_c8e85ad05ec8b9::t_acc39338f600f8 253,258,1635,1794,1922,2294,2316
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b2cd1358418dc4db1ade8da9d336ba1d5db4e5ff",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
