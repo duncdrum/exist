@@ -1,11 +1,18 @@
 exist-docker/pom.xml
   s_9866b72b2e3ec2::t_1ea6f080bde7ee 245,281
+  s_9866b72b2e3ec2::t_22271697ec8ecc 245,281
+  s_9866b72b2e3ec2::t_bffff1c522bfef 245,281
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.7",
   "base_commit_sha": "df9642f75279a2a09cd23143710c468c6baf8dee",
   "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  },
   "sessions": {
     "s_9866b72b2e3ec2": {
       "agent_id": {
