@@ -1,0 +1,29 @@
+exist-docker/src/assembly/dist-assembly-docker.xml
+  s_9866b72b2e3ec2::t_017bca5a045d55 44-55,58-65
+exist-docker/src/main/resources-filtered/Dockerfile
+  s_9866b72b2e3ec2::t_d1e73490cadb65 23-32,34-52,66,68,97-98,108-109
+exist-docker/src/main/resources-filtered/jvm-jdwp-false.args
+  s_9866b72b2e3ec2::t_f86caa7d5d91dd 1-3
+exist-docker/src/main/resources-filtered/jvm-jdwp-true.args
+  s_9866b72b2e3ec2::t_dbbb5e4983a363 1-5
+exist-docker/pom.xml
+  s_9866b72b2e3ec2::t_e4bbff8b41f88c 59-63,253,261
+exist-docker/src/main/resources-filtered/README.md
+  s_9866b72b2e3ec2::t_33a9804f1843c5 28,313
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ecad6d2a00dbeb23d46a6ee2eccfe87180013449",
+  "prompts": {},
+  "sessions": {
+    "s_9866b72b2e3ec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05da5129-28f1-4c80-89f2-3dee02981a42",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
