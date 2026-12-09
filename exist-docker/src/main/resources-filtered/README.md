@@ -448,6 +448,26 @@ The entrypoint of the images is `java @/exist/etc/jvm.args org.exist.start.Main`
     A mounted file replaces the one of the image.
 
 Do not set `-e JAVA_TOOL_OPTIONS=…`: it replaces *all* defaults of the image (`exist.home`, the configuration paths, the garbage collector) and eXist-db does not find its configuration.
+For the cache size and the number of brokers see [Cache Size and Brokers](#cache-size-and-brokers).
+
+#### JMX
+To connect a JMX client such as `jconsole` or VisualVM, put the JMX options into a file that you mount over `/exist/etc/jvm.args`, and publish the port:
+
+```bash
+cat > jvm.args <<'EOF'
+-Dcom.sun.management.jmxremote=true
+-Dcom.sun.management.jmxremote.port=1099
+-Dcom.sun.management.jmxremote.rmi.port=1099
+-Dcom.sun.management.jmxremote.authenticate=false
+-Dcom.sun.management.jmxremote.ssl=false
+-Djava.rmi.server.hostname=127.0.0.1
+EOF
+docker run -d --name exist -p 8080:8080 -p 127.0.0.1:1099:1099 -v "$PWD/jvm.args:/exist/etc/jvm.args:ro" existdb/existdb:latest
+```
+
+Connect your client to `service:jmx:rmi:///jndi/rmi://127.0.0.1:1099/jmxrmi`. These options switch off authentication and encryption, so publish the port to your own machine only.
+
+Do not put these options into `JAVA_TOOL_OPTIONS` or `JDK_JAVA_OPTIONS`, not even with an `ENV` line in your own image. The healthcheck is a second JVM that inherits both, tries to open the same port, fails, and the container is reported `unhealthy`.
 
 #### Vector search (SIMD)
 The `experimental` image has everything for vector search: the `exist-vector` module, enabled in `conf.xml`, the ONNX runtime, the embedding model
