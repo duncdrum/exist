@@ -1,0 +1,19 @@
+.github/workflows/ci-container.yml
+  s_9866b72b2e3ec2::t_21039102131414 32-33,35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ef5c277bb68281946da5794b430f0717024d70ea",
+  "prompts": {},
+  "sessions": {
+    "s_9866b72b2e3ec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05da5129-28f1-4c80-89f2-3dee02981a42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
