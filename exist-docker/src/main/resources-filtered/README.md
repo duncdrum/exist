@@ -322,14 +322,8 @@ To build a docker image from a local clone of exist:
 mvn -Pdocker -DskipTests -Ddependency-check.skip=true clean package
 ```
 
-`-P` activates the docker profile. The maven plugin provides for a number of usefull commands to work with containers, e.g.:
-
-```bash
-cd exist-docker
-mvn docker:push
-```
-
-For a full list see the plugin documentation.
+`-P` activates the docker profile. The image that this builds is a local image for testing, for the architecture of your machine.
+Images are published by CI only, see `.github/workflows/ci-container.yml`; `docker:push` does nothing. The plugin has more commands to work with containers, for a full list see its documentation.
 
 The Maven build builds the default image. The build context is in `exist-docker/target/exist-docker-<version>-docker-dir`, the Dockerfile in `exist-docker/target/classes/Dockerfile`.
 

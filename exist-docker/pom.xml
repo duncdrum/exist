@@ -51,14 +51,10 @@
         <assemble.dir>${project.build.directory}/exist-docker-${project.version}-docker-dir</assemble.dir>
 
         <docker.tag>latest</docker.tag>
-        <docker.platforms>linux/amd64, linux/arm64</docker.platforms>
         <!-- extra JVM arguments for the entrypoint (jvm.args in the image); set by the onnx-model profile -->
         <docker.jvm.args></docker.jvm.args>
         <!-- whether to skip enabling vector search in conf.xml; set to false by the onnx-model profile -->
         <docker.conf.vector.skip>true</docker.conf.vector.skip>
-        <!-- attestations -->
-        <docker.sbom>false</docker.sbom>
-        <docker.provenance>false</docker.provenance>
 
         <!-- base image: single source of truth for the Dockerfile's FROM and its
              org.opencontainers.image.base.name label (filtered into the Dockerfile).
@@ -210,7 +206,9 @@
                 <version>0.49.0</version>
                 <configuration>
                     <verbose>true</verbose>
-                    <pushRegistry>registry.hub.docker.com</pushRegistry>
+                    <!-- Images are published by .github/workflows/ci-container.yml only. Without this,
+                         docker:push would push the local test image, including its latest tag. -->
+                    <skipPush>true</skipPush>
                     <images>
                         <!-- test build: classic (non-buildx) build for the host architecture, loaded into the local daemon -->
                         <image>
@@ -224,30 +222,6 @@
                                 <contextDir>${assemble.dir}</contextDir>
                             </build>
                         </image>
-                        <!-- release/staging build: multi-arch, push, attestations.
-                             The single pushed tag is fully controlled by ${docker.tag}
-                             so CI can push a `-staging` tag and later promote it
-                             (see .github/workflows/ci-container.yml). Do NOT reintroduce
-                             a %v name or a <tags> block here: either would publish an
-                             un-suffixed, untested tag alongside the staging one. -->
-                        <image>
-                            <name>existdb/existdb:${docker.tag}</name>
-                            <registry>registry.hub.docker.com</registry>
-                            <alias>exist</alias>
-                            <build>
-                                <buildx>
-                                    <platforms>
-                                        <platform>${docker.platforms}</platform>
-                                    </platforms>
-                                    <attestations>
-                                        <provenance>${docker.provenance}</provenance>
-                                        <sbom>${docker.sbom}</sbom>
-                                    </attestations>
-                                </buildx>
-                                <dockerFile>${project.build.outputDirectory}/Dockerfile</dockerFile>
-                                <contextDir>${assemble.dir}</contextDir>
-                            </build>
-                        </image>
                     </images>
                 </configuration>
                 <executions>
@@ -255,17 +229,6 @@
                         <id>build test image</id>
                         <phase>package</phase>
                         <goals><goal>build</goal></goals>
-                        <configuration>
-                            <filter>exist-test</filter>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>build and push release image</id>
-                        <phase>deploy</phase>
-                        <goals><goal>build</goal><goal>push</goal></goals>
-                        <configuration>
-                            <filter>exist</filter>
-                        </configuration>
                     </execution>
                 </executions>
             </plugin>
