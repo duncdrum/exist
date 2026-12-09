@@ -52,6 +52,8 @@
 
         <docker.tag>latest</docker.tag>
         <docker.platforms>linux/amd64, linux/arm64</docker.platforms>
+        <!-- extra JVM arguments for the entrypoint (jvm.args in the image); set by the onnx-model profile -->
+        <docker.jvm.args></docker.jvm.args>
         <!-- attestations -->
         <docker.sbom>false</docker.sbom>
         <docker.provenance>false</docker.provenance>
@@ -266,4 +268,46 @@
 
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <!-- Same id as the profiles in exist-parent (downloads the model) and exist-distribution
+                 (adds exist-vector): one -Ponnx-model run builds the vector flavor, the context of the
+                 :experimental image. It is a second Maven run; its target/ replaces the default one. -->
+            <id>onnx-model</id>
+            <properties>
+                <docker.tag>experimental</docker.tag>
+                <docker.jvm.args>--add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED</docker.jvm.args>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>xml-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>enable-vector-in-conf</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>transform</goal>
+                                </goals>
+                                <configuration>
+                                    <transformationSets>
+                                        <transformationSet>
+                                            <dir>${assemble.dir}/etc</dir>
+                                            <includes>
+                                                <include>conf.xml</include>
+                                            </includes>
+                                            <stylesheet>src/main/xslt/conf-vector.xslt</stylesheet>
+                                            <outputDir>${assemble.dir}/etc</outputDir>
+                                        </transformationSet>
+                                    </transformationSets>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

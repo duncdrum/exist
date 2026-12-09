@@ -53,6 +53,19 @@
                 <exclude>**/*</exclude>
             </excludes>
         </fileSet>
+        <fileSet>
+            <directory>autodeploy</directory>
+            <outputDirectory>onnx-models</outputDirectory>
+            <excludes>
+                <exclude>**/*</exclude>
+            </excludes>
+        </fileSet>
+        <!-- the model that the onnx-model profile downloads into target/onnx-models of this module
+             (skipped when absent); relative to the archiveBaseDirectory, which is the distribution -->
+        <fileSet>
+            <directory>../../../exist-docker/target/onnx-models</directory>
+            <outputDirectory>onnx-models</outputDirectory>
+        </fileSet>
     </fileSets>
     <files>
         <file>

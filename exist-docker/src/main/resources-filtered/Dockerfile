@@ -37,17 +37,20 @@ ARG USR=root
 ARG FLAVOR
 ARG JDWP
 
-# Copy eXist-db. The build context holds both autodeploy-full and an empty autodeploy-slim.
+# Copy eXist-db. The build context holds both autodeploy-full and an empty autodeploy-slim,
+# and an empty onnx-models folder, which the vector search build (-Ponnx-model) fills.
 COPY --chown=${USR} LICENSE /exist/LICENSE
 COPY --chown=${USR} autodeploy-${FLAVOR} /exist/autodeploy
 COPY --chown=${USR} etc /exist/etc
 COPY --chown=${USR} healthcheck /exist/healthcheck
 COPY --chown=${USR} lib /exist/lib
+COPY --chown=${USR} onnx-models /exist/onnx-models
 COPY --chown=${USR} logs /exist/logs
 COPY --chown=${USR} schema /exist/schema
 
 # Extra JVM arguments of the entrypoint (a JDK argument file). Empty, except for JDWP=true,
-# which adds the debugger agent here. It is not set in JAVA_TOOL_OPTIONS: the healthcheck
+# which adds the debugger agent here, and the vector search build (-Ponnx-model), which adds
+# the vector module. It is not set in JAVA_TOOL_OPTIONS: the healthcheck
 # JVM inherits that variable and would fail to bind the debugger port.
 COPY --chown=${USR} jvm-jdwp-${JDWP}.args /exist/etc/jvm.args
 
