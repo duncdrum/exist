@@ -1,23 +1,43 @@
 exist-docker/pom.xml
   s_9866b72b2e3ec2::t_41b9752a099394 103-118
+  s_9866b72b2e3ec2::t_a857c7305983b9 103-118
+  s_9866b72b2e3ec2::t_b73c58dabbbd01 105-118
+  s_9866b72b2e3ec2::t_580aa280d33805 103-104
 exist-docker/src/assembly/dist-assembly-docker.xml
   s_9866b72b2e3ec2::t_8875585b304fdc 46-52
+  s_9866b72b2e3ec2::t_c9a6e744e765d7 46-52
+  s_9866b72b2e3ec2::t_72691eb2b6699b 46-52
 exist-docker/src/main/java/org/exist/docker/HealthCheck.java
   s_9866b72b2e3ec2::t_2a6aa86af75d1e 1-87
+  s_9866b72b2e3ec2::t_1ecccd8ddbedd8 1-87
+  s_9866b72b2e3ec2::t_3c45fbec3b9498 1-87
 exist-docker/src/main/resources-filtered/Dockerfile
   s_9866b72b2e3ec2::t_ebf0f7aa0698fb 29,76-83
+  s_9866b72b2e3ec2::t_04910cddb0e55e 29,76-83
+  s_9866b72b2e3ec2::t_b73c58dabbbd01 29,76-83
 exist-docker/src/test/bats/01-connect-spec.bats
   s_9866b72b2e3ec2::t_3585b887a95b24 15
+  s_9866b72b2e3ec2::t_621631cf39850e 15
+  s_9866b72b2e3ec2::t_baa9e835327815 15
 exist-docker/src/test/bats/05-healthcheck-spec.bats
   s_9866b72b2e3ec2::t_38515a64d5717d 1-35
+  s_9866b72b2e3ec2::t_fa4aa93981ccdf 1-35
+  s_9866b72b2e3ec2::t_7d59dee6176a41 1-35
 exist-docker/src/main/resources-filtered/Dockerfile-DEBUG
   s_9866b72b2e3ec2::t_92415d89b172fd 31,82-89
+  s_9866b72b2e3ec2::t_43be8aea729b29 31,82-89
+  s_9866b72b2e3ec2::t_b73c58dabbbd01 31,82-89
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.7",
   "base_commit_sha": "5eb0bbe82a2e4351d60820fb3ff0cbf72dd1fbae",
   "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  },
   "sessions": {
     "s_9866b72b2e3ec2": {
       "agent_id": {
