@@ -54,7 +54,7 @@ ARG JVM_MAX_RAM_PERCENTAGE
 ARG JVM_JDWP_SUSPEND
 
 ENV EXIST_HOME=/exist
-ENV CLASSPATH=/exist/lib/${exist.uber.jar.filename}
+ENV CLASSPATH=/exist/lib/*
 
 # FIXME: For vector search SIMD acceleration, add --add-modules jdk.incubator.vector
 #        and --enable-native-access=ALL-UNNAMED to JAVA_TOOL_OPTIONS.
