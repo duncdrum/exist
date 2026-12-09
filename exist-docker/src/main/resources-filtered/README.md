@@ -123,6 +123,13 @@ docker cp exist:/exist/logs/restxq.log .
 
 With this configuration `EXIST_REQUEST_LOG_LEVEL=info` writes the HTTP requests to `logs/jetty/requests.log`.
 
+The request log then also shows the requests of the health check.
+
+To change the logging, mount your own configuration over the file, or copy it in a derived image:
+```bash
+docker run -d --name exist -p 8080:8080 -v "$PWD/my-log4j2.xml:/exist/etc/log4j2-container.xml:ro" existdb/existdb:latest
+```
+
 ## Heap dumps and debugging
 The default images have no shell and no JDK tools such as `jcmd` or `jmap`, so you can not `docker exec` into them for a heap or thread dump.
 These are the ways to get them. The examples use a container called `exist`.
@@ -421,7 +428,7 @@ You can also modify eXist-db's configuration files via xslt scripts located at `
 For multi-stage builds e.g. [xmlstarlet](http://xmlstar.sourceforge.net) let's you modify the default config files from within the builder stage, 
 e.g.:
 ```docker
-# Config files are modified here
+# Config files are modified here: raise the level of the root logger to WARN
 RUN echo 'modifying conf files'\
 && cd $EXIST_HOME/etc \
 && xmlstarlet ed -L -u '/Configuration/Loggers/Root/@level' -v 'debug' \
