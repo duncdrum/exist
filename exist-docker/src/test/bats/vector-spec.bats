@@ -4,7 +4,8 @@
 # They expect a running container named `exist-ci` and fail against the default image.
 
 @test "logs show use of incubator module" {
-  result=$(docker logs exist-ci | grep -o 'Using incubator modules: jdk.incubator.vector')
+  # the JVM prints this warning to stderr; without a TTY docker logs keeps the streams apart
+  result=$(docker logs exist-ci 2>&1 | grep -o 'Using incubator modules: jdk.incubator.vector')
   [ "$result" == 'Using incubator modules: jdk.incubator.vector' ]
 }
 

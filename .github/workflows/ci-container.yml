@@ -19,11 +19,15 @@ concurrency:
   group: ci-container-${{ github.ref }}
   cancel-in-progress: false
 
+# Three stages:
+#   context  builds the two Docker build contexts with Maven (default and vector search)
+#   image    one job per image flavor: build, push a -staging image, smoke test it
+#   promote  only if every flavor passed: copy the tested staging images to the public tags
 jobs:
-  build:
-    name: Test and Publish Container Images
+  context:
+    name: Build image contexts
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     # Publish on develop (latest) and eXist-* tags (versioned + release); test on PRs against these branches.
     if: >
       github.ref == 'refs/heads/develop' ||
@@ -31,6 +35,11 @@ jobs:
       startsWith(github.ref, 'refs/tags/eXist-') ||
       github.base_ref == 'develop' ||
       github.base_ref == 'master'
+    outputs:
+      publish: ${{ steps.meta.outputs.publish }}
+      channel: ${{ steps.meta.outputs.channel }}
+      version: ${{ steps.ver.outputs.version }}
+      flavors: ${{ steps.flavors.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,20 +49,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
-        with:
-          platforms: linux/amd64,linux/arm64
-      - name: Verify containerd snapshotter is active
-        run: docker info -f '{{.DriverStatus}}'
-      - name: Make BuildKit default
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
       - uses: ./.github/actions/maven-cache
       - uses: ./.github/actions/maven-github-settings
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Install bats
-        run: sudo apt-get install bats
 
       # Decide, once, whether this run publishes and under which channel.
       # publish=true only on the upstream repo for develop (latest) and eXist-* tags (release);
@@ -80,9 +79,45 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Resolved: publish=$publish channel=$channel version=$version"
 
-      # Assemble the distribution + Dockerfile context and build the local
-      # single-arch amd64 test image (fabric8 `build test image` execution).
-      - name: Build distribution and local test image
+      # The image flavors, defined once for the image and promote jobs.
+      #   flavor      name of the flavor, and of the bats suite selection (EXIST_FLAVOR)
+      #   context     which of the two Maven builds supplies the Docker build context
+      #   build_args  --build-arg values of the Dockerfile (DISTRO_TAG, USR, FLAVOR, JDWP)
+      #   moving      public tag that follows the branch; @CH@ is the channel (latest or release)
+      #   version     public tag of this exact version; @V@ is the version
+      #   bats        bats files run against the flavor
+      - name: Define image flavors
+        id: flavors
+        run: |
+          cat > flavors.json <<'EOF'
+          [
+            {"flavor": "default", "context": "default", "build_args": "",
+             "moving": "@CH@", "version": "@V@",
+             "bats": "exist-docker/src/test/bats/[0-9]*.bats exist-docker/src/test/bats/flavor-spec.bats"},
+            {"flavor": "slim", "context": "default", "build_args": "FLAVOR=slim",
+             "moving": "@CH@-slim", "version": "@V@-slim",
+             "bats": "exist-docker/src/test/bats/flavor-spec.bats"},
+            {"flavor": "debug", "context": "default", "build_args": "DISTRO_TAG=debug\nJDWP=true",
+             "moving": "debug", "version": "@V@-debug",
+             "bats": "exist-docker/src/test/bats/flavor-spec.bats"},
+            {"flavor": "debug-slim", "context": "default", "build_args": "DISTRO_TAG=debug\nJDWP=true\nFLAVOR=slim",
+             "moving": "debug-slim", "version": "@V@-debug-slim",
+             "bats": "exist-docker/src/test/bats/flavor-spec.bats"},
+            {"flavor": "nonroot", "context": "default", "build_args": "DISTRO_TAG=nonroot\nUSR=nonroot:nonroot",
+             "moving": "nonroot", "version": "@V@-nonroot",
+             "bats": "exist-docker/src/test/bats/flavor-spec.bats"},
+            {"flavor": "nonroot-slim", "context": "default", "build_args": "DISTRO_TAG=nonroot\nUSR=nonroot:nonroot\nFLAVOR=slim",
+             "moving": "nonroot-slim", "version": "@V@-nonroot-slim",
+             "bats": "exist-docker/src/test/bats/flavor-spec.bats"},
+            {"flavor": "experimental", "context": "experimental", "build_args": "",
+             "moving": "experimental", "version": "@V@-experimental",
+             "bats": "exist-docker/src/test/bats/flavor-spec.bats exist-docker/src/test/bats/vector-spec.bats"}
+          ]
+          EOF
+          echo "matrix=$(jq -c . flavors.json)" >> "$GITHUB_OUTPUT"
+
+      # --- Context 1: the default image (also builds the local test image, as before) ---
+      - name: Build default context
         timeout-minutes: 35
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -97,7 +132,7 @@ jobs:
             $REVISION_ARG \
             clean package
 
-      # The exact version string used for the immutable version tag at promote time.
+      # The exact version string used for the immutable version tags at promote time.
       - name: Resolve project version
         id: ver
         run: |
@@ -109,38 +144,130 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "Project version: $v"
 
-      - name: Check local images
-        run: docker image ls
       - name: Check license headers
         run: mvn --no-transfer-progress license:check
         working-directory: exist-docker
 
-      # --- Non-publish (PR/fork): test the locally-built amd64 image ---
-      - name: Tag local image for tests
-        if: steps.meta.outputs.publish != 'true'
-        run: docker tag existdb/existdb:latest existdb/existdb:ci
+      # The context travels between jobs as a tar archive: upload-artifact drops empty
+      # directories (autodeploy-slim, onnx-models), which the Dockerfile copies.
+      - name: Pack default context
+        run: |
+          ctx="exist-docker/target/exist-docker-${{ steps.ver.outputs.version }}-docker-dir"
+          cp exist-docker/target/classes/Dockerfile "$ctx/Dockerfile"
+          tar -C "$ctx" -cf context-default.tar .
+      - name: Upload default context
+        uses: actions/upload-artifact@v7
+        with:
+          name: context-default
+          path: context-default.tar
+          compression-level: 0
+          retention-days: 1
 
-      # --- Publish: build & push the multi-arch, attested staging images ---
-      # Pushed as <channel>-staging (+ <channel>-debug-staging) so nothing
-      # un-suffixed reaches Docker Hub until the tests below pass.
+      # --- Context 2: the vector search image. A second Maven run: it writes the same
+      # target/ directory and context folder, so it must come after the packing above. ---
+      - name: Build vector search context
+        timeout-minutes: 35
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REVISION_ARG=""
+          if [[ -n "${{ steps.meta.outputs.version }}" ]]; then
+            REVISION_ARG="-Drevision=${{ steps.meta.outputs.version }}"
+          fi
+          mvn -V -B --no-transfer-progress \
+            -Pdocker,skip-build-dist-archives,onnx-model \
+            -DskipTests \
+            $REVISION_ARG \
+            clean package
+      - name: Pack vector search context
+        run: |
+          ctx="exist-docker/target/exist-docker-${{ steps.ver.outputs.version }}-docker-dir"
+          cp exist-docker/target/classes/Dockerfile "$ctx/Dockerfile"
+          tar -C "$ctx" -cf context-experimental.tar .
+      - name: Upload vector search context
+        uses: actions/upload-artifact@v7
+        with:
+          name: context-experimental
+          path: context-experimental.tar
+          compression-level: 0
+          retention-days: 1
+
+  image:
+    name: Image ${{ matrix.flavor }}
+    needs: context
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.context.outputs.flavors) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Download build context
+        uses: actions/download-artifact@v8
+        with:
+          name: context-${{ matrix.context }}
+          path: context-tar
+      - name: Unpack build context
+        run: |
+          mkdir context
+          tar -C context -xf context-tar/context-${{ matrix.context }}.tar
+      - name: Install bats
+        run: sudo apt-get install bats
+
+      - name: Set up QEMU
+        if: needs.context.outputs.publish == 'true'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+        with:
+          platforms: linux/amd64,linux/arm64
+      - name: Verify containerd snapshotter is active
+        run: docker info -f '{{.DriverStatus}}'
+      - name: Make BuildKit default
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      # --- Non-publish (PR/fork): build a local single-arch image from the context ---
+      - name: Build image for tests
+        if: needs.context.outputs.publish != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: context
+          file: context/Dockerfile
+          build-args: ${{ matrix.build_args }}
+          load: true
+          tags: existdb/existdb:ci
+          cache-from: type=gha,scope=${{ matrix.flavor }}
+
+      # --- Publish: build & push the multi-arch, attested staging image ---
+      # Pushed as <channel>-staging (default) or <channel>-<flavor>-staging so nothing
+      # un-suffixed reaches Docker Hub until every flavor has passed its tests.
       #
-      # The build context and both Dockerfiles are produced by the Maven
-      # `package` above (assembly + shade + resource filtering resolve the
-      # OCI LABELs and the version-stamped context dir). docker/build-push-action
-      # only builds & pushes that pre-assembled context — it does not re-run Maven.
+      # The build context and the Dockerfile are produced by the Maven build of the
+      # context job (assembly + resource filtering resolve the OCI LABELs). docker/build-push-action
+      # only builds & pushes that pre-assembled context: it does not re-run Maven.
+      - name: Resolve staging tag
+        id: tag
+        run: |
+          s="${{ needs.context.outputs.channel }}"
+          if [[ "${{ matrix.flavor }}" == "default" ]]; then
+            echo "staging=existdb/existdb:${s}-staging" >> "$GITHUB_OUTPUT"
+          else
+            echo "staging=existdb/existdb:${s}-${{ matrix.flavor }}-staging" >> "$GITHUB_OUTPUT"
+          fi
       - name: Log in to Docker Hub
-        if: steps.meta.outputs.publish == 'true'
+        if: needs.context.outputs.publish == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Build & push staging image (main)
-        if: steps.meta.outputs.publish == 'true'
+      - name: Build & push staging image
+        if: needs.context.outputs.publish == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
-          context: exist-docker/target/exist-docker-${{ steps.ver.outputs.version }}-docker-dir
-          file: exist-docker/target/classes/Dockerfile
+          context: context
+          file: context/Dockerfile
+          build-args: ${{ matrix.build_args }}
           platforms: linux/amd64,linux/arm64
           # oci-artifact must stay false: Docker Hub/Scout ingestion drops
           # subject-bearing artifact-style attestation manifests (empty config,
@@ -150,38 +277,29 @@ jobs:
           outputs: type=image,oci-mediatypes=true,oci-artifact=false,push=true
           provenance: mode=max
           sbom: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          tags: existdb/existdb:${{ steps.meta.outputs.channel }}-staging
-
-      - name: Build & push staging image (DEBUG)
-        if: steps.meta.outputs.publish == 'true'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
-        with:
-          context: exist-docker/target/exist-docker-${{ steps.ver.outputs.version }}-docker-dir
-          file: exist-docker/target/classes/Dockerfile-DEBUG
-          platforms: linux/amd64,linux/arm64
-          # oci-artifact=false: see comment on the main image push above.
-          outputs: type=image,oci-mediatypes=true,oci-artifact=false,push=true
-          provenance: mode=max
-          sbom: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          tags: existdb/existdb:${{ steps.meta.outputs.channel }}-debug-staging
-
+          cache-from: type=gha,scope=${{ matrix.flavor }}
+          cache-to: type=gha,scope=${{ matrix.flavor }},mode=max
+          tags: ${{ steps.tag.outputs.staging }}
       - name: Pull & tag staging image for tests
-        if: steps.meta.outputs.publish == 'true'
+        if: needs.context.outputs.publish == 'true'
         run: |
-          docker pull existdb/existdb:${{ steps.meta.outputs.channel }}-staging
-          docker tag existdb/existdb:${{ steps.meta.outputs.channel }}-staging existdb/existdb:ci
+          docker pull ${{ steps.tag.outputs.staging }}
+          docker tag ${{ steps.tag.outputs.staging }} existdb/existdb:ci
 
-      # --- Common: run the bats suite against the amd64 image under test (:ci) ---
+      # --- Common: run the bats suites against the amd64 image under test (:ci) ---
       - name: Start exist-ci container
         run: |
-          docker run -dit -p 8080:8080 --name exist-ci --rm existdb/existdb:ci
-          sleep 35s
+          docker run -dit -p 8080:8080 -p 127.0.0.1:5005:5005 --name exist-ci --rm existdb/existdb:ci
+          for _ in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' exist-ci)" == healthy ] && exit 0
+            sleep 5
+          done
+          echo "::error::exist-ci did not become healthy"
+          exit 1
       - name: Run tests
-        run: bats --tap exist-docker/src/test/bats/*.bats
+        env:
+          EXIST_FLAVOR: ${{ matrix.flavor }}
+        run: bats --tap ${{ matrix.bats }}
 
       - name: debug logs
         if: failure()
@@ -197,36 +315,58 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: exist-core-failed-log
+          name: exist-${{ matrix.flavor }}-failed-log
           path: exist.log
 
       # --- Test: Dropped testing of an image running in emulation. The outcome is meaningless at best according to DP
 
-      # --- Publish: promote the tested staging digest to the public tags ---
-      # imagetools copies the whole OCI index (both architectures + attestation manifests)
-      # server-side, no rebuild. The `-staging`
-      # tag is deliberately left in place as the inspectable "last CI build".
-      # (Docker Hub login already happened before the staging build & push above.)
-      - name: Promote staging images to public tags
-        if: steps.meta.outputs.publish == 'true'
+  # --- Publish: promote the tested staging digests to the public tags ---
+  # imagetools copies the whole OCI index (both architectures + attestation manifests)
+  # server-side, no rebuild. The `-staging` tags are deliberately left in place as the
+  # inspectable "last CI build". Needs every image job to have passed.
+  promote:
+    name: Promote ${{ matrix.flavor }}
+    needs: [context, image]
+    if: needs.context.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.context.outputs.flavors) }}
+    steps:
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - name: Promote staging image to public tags
+        id: promote
         run: |
-          CH="${{ steps.meta.outputs.channel }}"
-          V="${{ steps.ver.outputs.version }}"
+          CH="${{ needs.context.outputs.channel }}"
+          V="${{ needs.context.outputs.version }}"
+          if [[ "${{ matrix.flavor }}" == "default" ]]; then
+            staging="existdb/existdb:${CH}-staging"
+          else
+            staging="existdb/existdb:${CH}-${{ matrix.flavor }}-staging"
+          fi
+          moving="${{ matrix.moving }}"
+          moving="${moving//@CH@/$CH}"
+          versioned="${{ matrix.version }}"
+          versioned="${versioned//@V@/$V}"
           docker buildx imagetools create \
-            -t existdb/existdb:${CH} \
-            -t existdb/existdb:${V} \
-            existdb/existdb:${CH}-staging
-          docker buildx imagetools create \
-            -t existdb/existdb:debug \
-            -t existdb/existdb:${V}-DEBUG \
-            existdb/existdb:${CH}-debug-staging
+            -t "existdb/existdb:${moving}" \
+            -t "existdb/existdb:${versioned}" \
+            "$staging"
+          echo "moving=existdb/existdb:${moving}" >> "$GITHUB_OUTPUT"
+          echo "versioned=existdb/existdb:${versioned}" >> "$GITHUB_OUTPUT"
 
       # --- Publish: verify the promoted image carries both arches + attestations ---
       - name: Verify published manifest (arch + attestations)
-        if: steps.meta.outputs.publish == 'true'
         run: |
-          CH="${{ steps.meta.outputs.channel }}"
-          for ref in "existdb/existdb:${CH}" "existdb/existdb:debug"; do
+          for ref in "${{ steps.promote.outputs.moving }}" "${{ steps.promote.outputs.versioned }}"; do
             echo "== $ref =="
             raw=$(docker buildx imagetools inspect "$ref" --raw)
             archs=$(echo "$raw" | jq -r '.manifests[].platform.architecture' | sort -u | tr '\n' ' ')
@@ -237,13 +377,3 @@ jobs:
             [[ "$att" -ge 1 ]] || { echo "::error::$ref has no attestation manifests (SBOM/provenance missing)"; exit 1; }
             echo "OK: arches=[$archs] attestation-manifests=$att"
           done
-
-      # NOTE (DP): This is for debugging, publishes an experimental image from inside PRs against develop
-      # - name: Publish experimental images
-      #   if: github.base_ref == 'develop'
-      #   env:
-      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      #     DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      #     DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-      #   run: mvn -q -Ddocker.tag=experimental -Ddocker.username=$DOCKER_USERNAME -Ddocker.password=$DOCKER_PASSWORD docker:build docker:push
-      #   working-directory: ./exist-docker
