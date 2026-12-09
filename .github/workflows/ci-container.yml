@@ -27,9 +27,12 @@ jobs:
   context:
     name: Build image contexts
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     # Publish on develop (latest) and eXist-* tags (versioned + release); test on PRs against these branches.
+    # A manual run (workflow_dispatch) builds and tests any branch. It publishes nothing unless it is
+    # started on upstream develop or an eXist-* tag, see "Determine publish target".
     if: >
+      github.event_name == 'workflow_dispatch' ||
       github.ref == 'refs/heads/develop' ||
       github.ref == 'refs/heads/master' ||
       startsWith(github.ref, 'refs/tags/eXist-') ||
@@ -39,7 +42,7 @@ jobs:
       publish: ${{ steps.meta.outputs.publish }}
       channel: ${{ steps.meta.outputs.channel }}
       version: ${{ steps.ver.outputs.version }}
-      flavors: ${{ steps.flavors.outputs.matrix }}
+      flavors: ${{ steps.select.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -114,9 +117,43 @@ jobs:
              "bats": "exist-docker/src/test/bats/flavor-spec.bats exist-docker/src/test/bats/vector-spec.bats"}
           ]
           EOF
-          echo "matrix=$(jq -c . flavors.json)" >> "$GITHUB_OUTPUT"
 
-      # --- Context 1: the default image (also builds the local test image, as before) ---
+      # A pull request that does not touch the images builds and tests the default flavor only, as the
+      # workflow did before there were flavors. A change in exist-docker/, in this workflow or in the
+      # local actions builds all flavors, and so does every push, scheduled and manual run. If the
+      # changed files cannot be read, all flavors are built.
+      - name: Select flavors
+        id: select
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          all=true
+          if [[ "$EVENT" == pull_request ]]; then
+            if files=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename'); then
+              if ! grep -q -E '^(exist-docker/|\.github/workflows/ci-container\.yml$|\.github/actions/)' <<<"$files"; then
+                all=false
+              fi
+            fi
+          fi
+          if [[ "$all" == true ]]; then
+            matrix=$(jq -c . flavors.json)
+            vector=true
+          else
+            matrix=$(jq -c '[.[] | select(.flavor == "default")]' flavors.json)
+            vector=false
+          fi
+          {
+            echo "matrix=$matrix"
+            echo "vector=$vector"
+          } >> "$GITHUB_OUTPUT"
+          echo "Selected flavors: $(jq -r '[.[].flavor] | join(", ")' <<<"$matrix")"
+
+      # --- Context 1: the default image. Only the modules that the image needs are built (-am), without
+      # compiling their tests (the bats tests of the image jobs are the tests here), and without the
+      # local test image of the Maven build: the image jobs build from the context. ---
       - name: Build default context
         timeout-minutes: 35
         env:
@@ -128,11 +165,13 @@ jobs:
           fi
           mvn -V -B --no-transfer-progress \
             -Pdocker,skip-build-dist-archives \
-            -DskipTests \
+            -Dmaven.test.skip=true \
+            -Ddocker.skip.build=true \
+            -pl exist-docker -am \
             $REVISION_ARG \
             clean package
 
-      # The exact version string used for the immutable version tags at promote time.
+      # The exact version string used for the version tags at promote time.
       - name: Resolve project version
         id: ver
         run: |
@@ -164,8 +203,11 @@ jobs:
           retention-days: 1
 
       # --- Context 2: the vector search image. A second Maven run: it writes the same
-      # target/ directory and context folder, so it must come after the packing above. ---
+      # target/ directory and context folder, so it must come after the packing above. Only the
+      # distribution and the docker module are cleaned. The profile changes nothing in the other
+      # modules, so their classes are reused. ---
       - name: Build vector search context
+        if: steps.select.outputs.vector == 'true'
         timeout-minutes: 35
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -174,17 +216,23 @@ jobs:
           if [[ -n "${{ steps.meta.outputs.version }}" ]]; then
             REVISION_ARG="-Drevision=${{ steps.meta.outputs.version }}"
           fi
+          mvn -V -B --no-transfer-progress -Pdocker $REVISION_ARG \
+            -pl exist-distribution,exist-docker clean
           mvn -V -B --no-transfer-progress \
             -Pdocker,skip-build-dist-archives,onnx-model \
-            -DskipTests \
+            -Dmaven.test.skip=true \
+            -Ddocker.skip.build=true \
+            -pl exist-docker -am \
             $REVISION_ARG \
-            clean package
+            package
       - name: Pack vector search context
+        if: steps.select.outputs.vector == 'true'
         run: |
           ctx="exist-docker/target/exist-docker-${{ steps.ver.outputs.version }}-docker-dir"
           cp exist-docker/target/classes/Dockerfile "$ctx/Dockerfile"
           tar -C "$ctx" -cf context-experimental.tar .
       - name: Upload vector search context
+        if: steps.select.outputs.vector == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: context-experimental
@@ -323,7 +371,9 @@ jobs:
   # --- Publish: promote the tested staging digests to the public tags ---
   # imagetools copies the whole OCI index (both architectures + attestation manifests)
   # server-side, no rebuild. The `-staging` tags are deliberately left in place as the
-  # inspectable "last CI build". Needs every image job to have passed.
+  # inspectable "last CI build". Runs only if every image job passed. Every flavor is
+  # copied by its own job, so a registry error can leave some tags promoted and others not:
+  # the run then fails, and a re-run promotes the rest.
   promote:
     name: Promote ${{ matrix.flavor }}
     needs: [context, image]
@@ -371,7 +421,7 @@ jobs:
             raw=$(docker buildx imagetools inspect "$ref" --raw)
             archs=$(echo "$raw" | jq -r '.manifests[].platform.architecture' | sort -u | tr '\n' ' ')
             for a in amd64 arm64; do
-              echo "$archs" | grep -qw "$a" || { echo "::error::$ref is missing arch $a (found: $archs)"; exit 1; }
+              grep -qw "$a" <<<"$archs" || { echo "::error::$ref is missing arch $a (found: $archs)"; exit 1; }
             done
             att=$(echo "$raw" | jq '[.manifests[] | select(.annotations["vnd.docker.reference.type"] == "attestation-manifest")] | length')
             [[ "$att" -ge 1 ]] || { echo "::error::$ref has no attestation manifests (SBOM/provenance missing)"; exit 1; }
