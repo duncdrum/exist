@@ -1,5 +1,6 @@
 exist-docker/src/main/resources-filtered/README.md
   s_9866b72b2e3ec2::t_b1c8218fbbe5b7 381-384,386-388,391-395,398-399,402-405,408-410
+  s_c8e85ad05ec8b9::t_a9c575f3097717 381-384,386-388,391-395,398-399,402-405,408-410
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -11,6 +12,14 @@ exist-docker/src/main/resources-filtered/README.md
       "agent_id": {
         "tool": "claude",
         "id": "05da5129-28f1-4c80-89f2-3dee02981a42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
         "model": "claude-sonnet-5-5"
       },
       "human_author": "duncdrum <d.paterson@me.com>"
