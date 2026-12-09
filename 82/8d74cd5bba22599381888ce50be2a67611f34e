@@ -1,17 +1,26 @@
 exist-docker/pom.xml
   s_9866b72b2e3ec2::t_f9e37549008f37 130
+  s_9866b72b2e3ec2::t_30f8f21b34838f 130
 exist-docker/src/assembly/dist-assembly-docker.xml
   s_9866b72b2e3ec2::t_c9187250e4aa83 39
+  s_9866b72b2e3ec2::t_0a24fa4e2d327a 39
 exist-docker/src/main/resources-filtered/Dockerfile
   s_9866b72b2e3ec2::t_e107b77bee8b8b 55
+  s_9866b72b2e3ec2::t_0a24fa4e2d327a 55
 exist-docker/src/main/resources-filtered/Dockerfile-DEBUG
   s_9866b72b2e3ec2::t_ec2282aac69ed1 57
+  s_9866b72b2e3ec2::t_0a24fa4e2d327a 57
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.7",
   "base_commit_sha": "828d74cd5bba22599381888ce50be2a67611f34e",
   "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  },
   "sessions": {
     "s_9866b72b2e3ec2": {
       "agent_id": {
