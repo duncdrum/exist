@@ -22,14 +22,25 @@ The images are based on Google Cloud Platform's ["Distroless" Docker Images](htt
 
 ## How to use
 Pre-build images are available on [DockerHub](https://hub.docker.com/r/existdb/existdb/). 
-There are two image variants:
+The images are built on [Distroless](https://github.com/GoogleContainerTools/distroless) Java 21. 
+The default image has no shell and is the smallest. The other tags differ in the Distroless variant, in whether they ship the packages
+from the `autodeploy` folder, and in what they add for debugging or vector search.
 
-*   **`existdb/existdb:latest`** (and **`existdb/existdb:release`**) — minimal image based on [Distroless](https://github.com/GoogleContainerTools/distroless) Java 21. No shell; smallest footprint.
-*   **`existdb/existdb:debug`** — based on the Distroless `debug` variant of Java 21, which adds a shell and the JDK tools such as `jcmd`, with a JDWP debugger agent on port 5005.
+| Tags | What it is |
+|------|------------|
+| `latest`, `release` | The default image. No shell. |
+| `latest-slim`, `release-slim` | Same, with an empty `autodeploy` folder, e.g. as a base for your own image. |
+| `latest-debug`, `release-debug`, `debug` | The Distroless `debug` variant: adds a shell (`/busybox/sh`) and the JDK tools such as `jcmd`, and starts the JVM with a JDWP debugger agent on port 5005. Runs as `root`. See [Heap dumps and debugging](#heap-dumps-and-debugging). |
+| `latest-debug-slim`, `release-debug-slim`, `debug-slim` | `debug` with an empty `autodeploy` folder. |
+| `latest-nonroot`, `release-nonroot`, `nonroot` | The Distroless `nonroot` variant: runs as the user `nonroot` (uid 65532). |
+| `latest-nonroot-slim`, `release-nonroot-slim`, `nonroot-slim` | `nonroot` with an empty `autodeploy` folder. |
+| `latest-experimental`, `release-experimental`, `experimental` | The default image plus vector search: the `exist-vector` module, the ONNX runtime, the `all-MiniLM-L6-v2` embedding model in `/exist/onnx-models`, and the JDK incubator vector module. See [Vector search](#vector-search-simd). |
 
-Channels:
-*   `release` for stable releases (from [`master`](https://github.com/eXist-db/exist/tree/master))
-*   `latest` for the latest commit on [`develop`](https://github.com/eXist-db/exist/tree/develop)
+Two channels, which never write the same tag:
+*   `release-*` and `release` follow the stable releases (from [`master`](https://github.com/eXist-db/exist/tree/master))
+*   `latest-*` and `latest` follow the latest commit on [`develop`](https://github.com/eXist-db/exist/tree/develop). The plain names `debug`, `debug-slim`, `nonroot`, `nonroot-slim` and `experimental` are aliases of the `latest-*` tags, so they follow `develop` as well. Use the `release-*` tags for stable releases.
+
+Every image also exists with the exact version in its name, e.g. `existdb/existdb:7.0.0`, `existdb/existdb:7.0.0-slim`, `existdb/existdb:7.0.0-debug`. Builds of `develop` carry the snapshot version, e.g. `existdb/existdb:7.0.0-SNAPSHOT-debug`.
 
 To download the image run:
 ```bash
@@ -87,6 +98,69 @@ docker logs exist
 ```
 
 This works best when providing the `-t` flag when running an image.
+
+## Heap dumps and debugging
+The default images have no shell and no JDK tools such as `jcmd` or `jmap`, so you can not `docker exec` into them for a heap or thread dump.
+These are the ways to get them. The examples use a container called `exist`.
+
+Heap dumps contain everything that is in memory, including data and credentials: handle them like a database backup.
+
+### Heap dump when the JVM runs out of memory
+This works with every image. Mount a folder for the dump and add the options with `JDK_JAVA_OPTIONS` (see [Adding JVM options](#adding-jvm-options)):
+
+```bash
+mkdir dumps
+docker run -d --name exist -p 8080:8080 -v "$PWD/dumps:/dumps" \
+  -e JDK_JAVA_OPTIONS="-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/dumps" \
+  existdb/existdb:latest
+```
+
+After an `OutOfMemoryError` the JVM writes `dumps/java_pid1.hprof` and then exits, because the image sets `-XX:+ExitOnOutOfMemoryError`.
+The folder must be writable for the user of the image. A new named volume belongs to `root`: with a `nonroot` image no dump was written to one in our tests, use a folder owned by the `nonroot` user instead.
+
+### Heap and thread dumps of a running container
+**With a JDK container, for any image.** Share the process namespace of the running container with a JDK image and run `jcmd` against process 1:
+
+```bash
+# thread dump
+docker run --rm --pid=container:exist --user 0 eclipse-temurin:21-jdk-noble jcmd 1 Thread.print
+
+# heap dump: the JVM of the exist container writes the file, so write it to /tmp there and copy it out
+docker run --rm --pid=container:exist --user 0 eclipse-temurin:21-jdk-noble jcmd 1 GC.heap_dump /tmp/exist.hprof
+docker cp exist:/tmp/exist.hprof .
+```
+
+`--user` has to be the user of the exist container: `0` for `root`, which is the user of every image except `nonroot`.
+
+**With a `debug` image.** These ship `jcmd` and a shell:
+
+```bash
+docker exec exist /busybox/sh -c '$(ls /usr/lib/jvm/*/bin/jcmd) 1 GC.heap_dump /tmp/exist.hprof'
+docker cp exist:/tmp/exist.hprof .
+```
+
+### Attaching a debugger
+The `debug` images start the JVM with a [JDWP](https://docs.oracle.com/en/java/javase/21/docs/specs/jdwp/jdwp-spec.html) agent that listens on port 5005 inside the container.
+Publish the port to your own machine only: JDWP has no authentication, anyone who can reach the port can run code in the JVM.
+
+```bash
+docker run -d --name exist -p 8080:8080 -p 127.0.0.1:5005:5005 existdb/existdb:debug
+```
+
+Then attach your IDE, or `jdb -attach localhost:5005`, to port 5005.
+
+The agent options are in the file `/exist/etc/jvm.args` of the image. To stop the JVM at startup until a debugger has attached, mount a file with `suspend=y` over it.
+This works with any image, not only the `debug` ones. The healthcheck JVM does not read the file, so it does not clash with the agent. eXist-db itself does not start, and the container is not healthy, until a debugger has attached and resumed the JVM:
+
+```bash
+echo '-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:5005' > jvm.args
+docker run -d --name exist -p 8080:8080 -p 127.0.0.1:5005:5005 -v "$PWD/jvm.args:/exist/etc/jvm.args:ro" existdb/existdb:latest
+```
+
+Use `address=*:5005`. With `address=5005` the agent only listens on the loopback interface *inside* the container and the published port refuses connections.
+
+Do not put the agent into `JAVA_TOOL_OPTIONS` or `JDK_JAVA_OPTIONS`: the healthcheck is a second JVM that inherits both, fails to bind the port, and the container is reported `unhealthy`.
+If you still do, run the container with `--no-healthcheck`.
 
 ## Use as base image
 A common usage of these images is as a base image for your own applications. 
@@ -243,15 +317,51 @@ cd exist-docker
 mvn docker:push
 ```
 
-For a full list see the plugin documentation. 
+For a full list see the plugin documentation.
+
+The Maven build builds the default image. The build context is in `exist-docker/target/exist-docker-<version>-docker-dir`, the Dockerfile in `exist-docker/target/classes/Dockerfile`.
+
+### Image flavors
+All flavors are built from the same Dockerfile with build arguments. CI builds and publishes them, see the table of tags above.
+
+| Argument | Values | Effect |
+|----------|--------|--------|
+| `DISTRO_TAG` | `latest` (default), `debug`, `nonroot` | Tag of the Distroless base image. |
+| `USR` | `root` (default), `nonroot:nonroot` | User that owns `/exist` and runs the image. Use `nonroot:nonroot` together with `DISTRO_TAG=nonroot`. |
+| `FLAVOR` | `full` (default), `slim` | `slim` has an empty `autodeploy` folder. |
+| `JDWP` | `false` (default), `true` | `true` puts a debugger agent on port 5005 into `/exist/etc/jvm.args`. |
+
+To build a flavor from the context of a Maven build, e.g. the `debug-slim` image:
+
+```bash
+docker buildx build -f exist-docker/target/classes/Dockerfile \
+  --build-arg DISTRO_TAG=debug --build-arg JDWP=true --build-arg FLAVOR=slim \
+  -t existdb/existdb:debug-slim exist-docker/target/exist-docker-*-docker-dir
+```
+
+### Vector search image
+The `experimental` image comes from a second Maven build with the profile `onnx-model`. It downloads the embedding model (once, into `~/.m2/onnx-models`) and adds the vector search module to the distribution:
+
+```bash
+mvn -Pdocker,onnx-model -DskipTests -Ddependency-check.skip=true clean package
+```
+
+Both builds write to the same `target` folder: build and use the default image first, then run this one.
+The result is the local image `existdb/existdb:experimental`. 
 
 ### Testing
 There are unit tests for our images that run on CI using the [bats](https://github.com/bats-core/bats-core) framework. The test are located in `exist-docker/src/test/bats`.
 
 To execute them run:
 ```bash
-bats exist-docker/src/test/bats/*.bats 
+bats exist-docker/src/test/bats/[0-9]*.bats 
 ```
+`flavor-spec.bats` checks one image flavor and needs the name of the flavor (`default`, `slim`, `debug`, `debug-slim`, `nonroot`, `nonroot-slim` or `experimental`):
+```bash
+EXIST_FLAVOR=debug bats exist-docker/src/test/bats/flavor-spec.bats
+```
+It expects a container `exist-ci` that also publishes the debugger port: `-p 127.0.0.1:5005:5005`. `vector-spec.bats` only passes against the `experimental` image.
+
 The tests use fixtures and are creating a modified image call `ex-mod`. By default they expect a name container `exist-ci` to be up and running. When running test locally you must ensure that no previous image `ex-mod` exists, and that `exist-ci` is running before starting the testsuite. 
 
 ### Available Arguments and Defaults
@@ -305,9 +415,29 @@ Lastly, this image uses a new garbage collection mechanism
 [The Z Garbage Collector](https://docs.oracle.com/en/java/javase/11/gctuning/z-garbage-collector1.html) `-XX:+UseZGC`
 and [string deduplication](http://openjdk.java.net/jeps/192) `-XX:+UseStringDeduplication` to improve performance.
 
-To disable or further tweak these features edit the relevant parts of the `Dockerfile`, or when running the image. 
+To disable or further tweak these features edit the relevant parts of the `Dockerfile`, or when running the image, see [Adding JVM options](#adding-jvm-options). 
 As always when using the latest and greatest, YMMV. 
 Feedback about real world experiences with these features in connection with eXist-db is very much welcome.
 
-**Vector search (SIMD)**  
-Neither the default image nor the debug image set `--add-modules jdk.incubator.vector` in `JAVA_TOOL_OPTIONS`. On JDK 24+, also enable native access to avoid restricted-method warnings from vectorized Lucene paths. To use vector search with SIMD acceleration, build a custom image that adds both options to a JDK 16+ base, or pass them when running the container (e.g. `docker run -e JAVA_TOOL_OPTIONS="--add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED ..." existdb/existdb:debug`).
+#### Adding JVM options
+The entrypoint of the images is `java @/exist/etc/jvm.args org.exist.start.Main`. There are two ways to add JVM options at run time without losing the defaults of `JAVA_TOOL_OPTIONS`:
+
+*   `-e JDK_JAVA_OPTIONS="…"` is read by the `java` launcher in addition to `JAVA_TOOL_OPTIONS`. If both set the same option, `JDK_JAVA_OPTIONS` wins.
+    The healthcheck JVM sees it as well, so it is not the place for options that open a port.
+*   Mount a file over `/exist/etc/jvm.args`. The options are separated by white space or new lines, `#` starts a comment. Only the JVM of eXist-db reads the file.
+    It is empty in most images; in the `debug` images it holds the debugger agent, and the `experimental` image holds the vector module options.
+    A mounted file replaces the one of the image.
+
+Do not set `-e JAVA_TOOL_OPTIONS=…`: it replaces *all* defaults of the image (`exist.home`, the configuration paths, the garbage collector) and eXist-db does not find its configuration.
+
+#### Vector search (SIMD)
+The `experimental` image has everything for vector search: the `exist-vector` module, enabled in `conf.xml`, the ONNX runtime, the embedding model
+`all-MiniLM-L6-v2` in `/exist/onnx-models`, and the JDK incubator vector module with native access in `/exist/etc/jvm.args`, so that Lucene can use SIMD instructions.
+Try it with:
+
+```bash
+docker run -d --name exist -p 8080:8080 existdb/existdb:experimental
+docker exec exist java org.exist.start.Main client --no-gui -u admin -P '' -x 'vector:diagnostics()'
+```
+
+The other images neither contain the module, nor a model. To build your own image with vector search, see [Vector search image](#vector-search-image) below.
