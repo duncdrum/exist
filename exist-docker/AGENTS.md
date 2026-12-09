@@ -39,3 +39,4 @@ Pitfalls:
 * Plugins of one phase run in POM order, and a profile appends its plugins last: anything that must run before the image build belongs in the assembly.
 * Distroless images have no shell, `ls` or `grep`: tests read files with `docker cp`.
 * Bats: `[0-9]*.bats` run against the default image, `flavor-spec.bats` against any flavor (`EXIST_FLAVOR`), `vector-spec.bats` only against `experimental`.
+* Images are published by `.github/workflows/ci-container.yml` only, never by Maven: the plugin has no release entry and `docker:push` is skipped. A Maven `deploy` once pushed `latest` of a release (issue #4117).
