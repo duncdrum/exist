@@ -242,16 +242,11 @@
                     <verbose>true</verbose>
                     <pushRegistry>registry.hub.docker.com</pushRegistry>
                     <images>
-                        <!-- test build: single-arch, load, no attestations -->
+                        <!-- test build: classic (non-buildx) build for the host architecture, loaded into the local daemon -->
                         <image>
                             <name>existdb/existdb:%v</name>
                             <alias>exist-test</alias>
                             <build>
-                                <buildx>
-                                    <platforms>
-                                        <platform>linux/amd64</platform>
-                                    </platforms>
-                                </buildx>
                                 <tags>
                                     <tag>${docker.tag}</tag>
                                 </tags>
@@ -283,16 +278,11 @@
                                 <contextDir>${assemble.dir}</contextDir>
                             </build>
                         </image>
-                        <!-- test debug build: single-arch, load, no attestations -->
+                        <!-- test debug build: same as above -->
                         <image>
                             <name>existdb/existdb:%v-DEBUG</name>
                             <alias>exist-test-debug</alias>
                             <build>
-                                <buildx>
-                                    <platforms>
-                                        <platform>linux/amd64</platform>
-                                    </platforms>
-                                </buildx>
                                 <tags>
                                     <tag>${docker.debug.tag}</tag>
                                 </tags>
