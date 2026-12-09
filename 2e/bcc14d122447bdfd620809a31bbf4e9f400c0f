@@ -1,7 +1,13 @@
 exist-docker/AGENTS.md
   s_9866b72b2e3ec2::t_8cf5730d5e0fba 18-41
+  s_9866b72b2e3ec2::t_db3e136f7d7707 18-37,39-41
+  s_9866b72b2e3ec2::t_8476506cc20a13 38
 exist-docker/src/main/resources-filtered/README.md
   s_9866b72b2e3ec2::t_ca5c0ad5e0294d 25-39,45-46,104-166,322-352,359,361-366,420,424-445
+  s_9866b72b2e3ec2::t_45863b18bff34e 104-166,323-352,359,361-366,420,424-445
+  s_9866b72b2e3ec2::t_a2b639e0ea5b5d 322
+  s_9866b72b2e3ec2::t_55711983abc7ac 25-39,45
+  s_9866b72b2e3ec2::t_c6901e50b191aa 46
 ---
 {
   "schema_version": "authorship/3.0.0",
