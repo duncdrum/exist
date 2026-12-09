@@ -34,7 +34,6 @@
             <outputDirectory></outputDirectory>
             <directory>/</directory>
             <includes>
-                <include>autodeploy/**</include>
                 <include>etc/**</include>
                 <include>lib/**</include>
                 <include>logs/**</include>
@@ -42,8 +41,28 @@
                 <include>LICENSE</include>
             </includes>
         </fileSet>
+        <!-- the flavors of the Dockerfile's FLAVOR build-arg -->
+        <fileSet>
+            <directory>autodeploy</directory>
+            <outputDirectory>autodeploy-full</outputDirectory>
+        </fileSet>
+        <fileSet>
+            <directory>autodeploy</directory>
+            <outputDirectory>autodeploy-slim</outputDirectory>
+            <excludes>
+                <exclude>**/*</exclude>
+            </excludes>
+        </fileSet>
     </fileSets>
     <files>
+        <file>
+            <source>${project.build.outputDirectory}/jvm-jdwp-false.args</source>
+            <outputDirectory></outputDirectory>
+        </file>
+        <file>
+            <source>${project.build.outputDirectory}/jvm-jdwp-true.args</source>
+            <outputDirectory></outputDirectory>
+        </file>
         <!-- <fileSet> directories resolve against the archiveBaseDirectory (the distribution), <files> do not -->
         <file>
             <source>${project.build.outputDirectory}/org/exist/docker/HealthCheck.class</source>

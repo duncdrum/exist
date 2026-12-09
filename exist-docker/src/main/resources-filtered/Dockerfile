@@ -20,16 +20,36 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 #
 
-FROM ${docker.base.image}
+# Flavors, selected with --build-arg. A plain build gives the default image
+# (latest, root, full, no debugger).
+#   DISTRO_TAG  tag of the distroless base image: latest, debug (adds a shell and
+#               the JDK tools such as jcmd) or nonroot
+#   USR         user and group the image runs as and owns /exist: root or nonroot:nonroot
+#   FLAVOR      full (ships the autodeploy packages) or slim (empty autodeploy folder)
+#   JDWP        false, or true to start the JVM with a debugger agent on port 5005
+ARG DISTRO_TAG=${docker.base.tag}
+ARG FLAVOR=full
+ARG JDWP=false
 
-# Copy eXist-db
-COPY LICENSE /exist/LICENSE
-COPY autodeploy /exist/autodeploy
-COPY etc /exist/etc
-COPY healthcheck /exist/healthcheck
-COPY lib /exist/lib
-COPY logs /exist/logs
-COPY schema /exist/schema
+FROM ${docker.base.image}:${DISTRO_TAG}
+ARG DISTRO_TAG
+ARG USR=root
+ARG FLAVOR
+ARG JDWP
+
+# Copy eXist-db. The build context holds both autodeploy-full and an empty autodeploy-slim.
+COPY --chown=${USR} LICENSE /exist/LICENSE
+COPY --chown=${USR} autodeploy-${FLAVOR} /exist/autodeploy
+COPY --chown=${USR} etc /exist/etc
+COPY --chown=${USR} healthcheck /exist/healthcheck
+COPY --chown=${USR} lib /exist/lib
+COPY --chown=${USR} logs /exist/logs
+COPY --chown=${USR} schema /exist/schema
+
+# Extra JVM arguments of the entrypoint (a JDK argument file). Empty, except for JDWP=true,
+# which adds the debugger agent here. It is not set in JAVA_TOOL_OPTIONS: the healthcheck
+# JVM inherits that variable and would fail to bind the debugger port.
+COPY --chown=${USR} jvm-jdwp-${JDWP}.args /exist/etc/jvm.args
 
 
 # Build-time metadata as defined by OCI
@@ -43,8 +63,9 @@ LABEL org.opencontainers.image.created="${maven.build.timestamp}" \
       org.opencontainers.image.vendor="${docker.vendor}" \
       org.opencontainers.image.licenses="${docker.licenses}" \
       org.opencontainers.image.title="${docker.title}" \
-      org.opencontainers.image.base.name=${docker.base.image}
+      org.opencontainers.image.base.name=${docker.base.image}:${DISTRO_TAG}
 
+# 5005 is the debugger port of JDWP=true; publish it explicitly, for example -p 127.0.0.1:5005:5005
 EXPOSE 8080 8443
 
 # make CACHE_MEM, MAX_BROKER, and JVM_MAX_RAM_PERCENTAGE available to users
@@ -73,6 +94,8 @@ ENV JAVA_TOOL_OPTIONS="\
   -XX:MaxRAMPercentage=${JVM_MAX_RAM_PERCENTAGE:-75.0} \
   -XX:+ExitOnOutOfMemoryError"
 
+USER ${USR}
+
 # Probe a lightweight class instead of a second full eXist client JVM. The healthcheck JVM
 # inherits JAVA_TOOL_OPTIONS, so the garbage collector and heap are set explicitly here.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD [ \
@@ -82,6 +105,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD [ \
     "-XX:TieredStopAtLevel=1", "-XX:ActiveProcessorCount=1", \
     "-cp", "/exist/healthcheck", "org.exist.docker.HealthCheck" ]
 
-ENTRYPOINT [ "java", \
-    "org.exist.start.Main"]
-CMD ["jetty" ]
+ENTRYPOINT [ "java", "@/exist/etc/jvm.args", "org.exist.start.Main" ]
+CMD [ "jetty" ]

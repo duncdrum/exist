@@ -51,16 +51,16 @@
         <assemble.dir>${project.build.directory}/exist-docker-${project.version}-docker-dir</assemble.dir>
 
         <docker.tag>latest</docker.tag>
-        <docker.debug.tag>debug</docker.debug.tag>
         <docker.platforms>linux/amd64, linux/arm64</docker.platforms>
         <!-- attestations -->
         <docker.sbom>false</docker.sbom>
         <docker.provenance>false</docker.provenance>
 
-        <!-- base images: single source of truth for each Dockerfile's FROM and its
-             org.opencontainers.image.base.name label (filtered into the Dockerfile). -->
-        <docker.base.image>gcr.io/distroless/java21-debian13:latest</docker.base.image>
-        <docker.base.image.debug>eclipse-temurin:21-jdk-noble</docker.base.image.debug>
+        <!-- base image: single source of truth for the Dockerfile's FROM and its
+             org.opencontainers.image.base.name label (filtered into the Dockerfile).
+             The tag is the default of the DISTRO_TAG build-arg (latest, debug or nonroot). -->
+        <docker.base.image>gcr.io/distroless/java21-debian13</docker.base.image>
+        <docker.base.tag>latest</docker.base.tag>
 
         <!-- container metadata -->
         <docker.source>https://github.com/exist-db/exist.git</docker.source>
@@ -242,38 +242,6 @@
                                 <contextDir>${assemble.dir}</contextDir>
                             </build>
                         </image>
-                        <!-- test debug build: same as above -->
-                        <image>
-                            <name>existdb/existdb:%v-DEBUG</name>
-                            <alias>exist-test-debug</alias>
-                            <build>
-                                <tags>
-                                    <tag>${docker.debug.tag}</tag>
-                                </tags>
-                                <dockerFile>${project.build.outputDirectory}/Dockerfile-DEBUG</dockerFile>
-                                <contextDir>${assemble.dir}</contextDir>
-                            </build>
-                        </image>
-                        <!-- release/staging DEBUG build: tag controlled by ${docker.debug.tag}
-                             (same staging/promote rationale as the image above). -->
-                        <image>
-                            <name>existdb/existdb:${docker.debug.tag}</name>
-                            <registry>registry.hub.docker.com</registry>
-                            <alias>exist-debug</alias>
-                            <build>
-                                <buildx>
-                                    <platforms>
-                                        <platform>${docker.platforms}</platform>
-                                    </platforms>
-                                    <attestations>
-                                        <provenance>${docker.provenance}</provenance>
-                                        <sbom>${docker.sbom}</sbom>
-                                    </attestations>
-                                </buildx>
-                                <dockerFile>${project.build.outputDirectory}/Dockerfile-DEBUG</dockerFile>
-                                <contextDir>${assemble.dir}</contextDir>
-                            </build>
-                        </image>
                     </images>
                 </configuration>
                 <executions>
@@ -282,7 +250,7 @@
                         <phase>package</phase>
                         <goals><goal>build</goal></goals>
                         <configuration>
-                            <filter>exist-test,exist-test-debug</filter>
+                            <filter>exist-test</filter>
                         </configuration>
                     </execution>
                     <execution>
@@ -290,7 +258,7 @@
                         <phase>deploy</phase>
                         <goals><goal>build</goal><goal>push</goal></goals>
                         <configuration>
-                            <filter>exist,exist-debug</filter>
+                            <filter>exist</filter>
                         </configuration>
                     </execution>
                 </executions>

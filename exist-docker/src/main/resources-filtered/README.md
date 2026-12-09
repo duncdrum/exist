@@ -25,7 +25,7 @@ Pre-build images are available on [DockerHub](https://hub.docker.com/r/existdb/e
 There are two image variants:
 
 *   **`existdb/existdb:latest`** (and **`existdb/existdb:release`**) — minimal image based on [Distroless](https://github.com/GoogleContainerTools/distroless) Java 21. No shell; smallest footprint.
-*   **`existdb/existdb:debug`** — based on Eclipse Temurin JDK 21, with a shell and JDWP port 5005 for debugging. See `Dockerfile-DEBUG`; a FIXME there notes how to enable `jdk.incubator.vector` for vector search SIMD if you build a custom image or pass options at run time.
+*   **`existdb/existdb:debug`** — based on the Distroless `debug` variant of Java 21, which adds a shell and the JDK tools such as `jcmd`, with a JDWP debugger agent on port 5005.
 
 Channels:
 *   `release` for stable releases (from [`master`](https://github.com/eXist-db/exist/tree/master))
@@ -310,4 +310,4 @@ As always when using the latest and greatest, YMMV.
 Feedback about real world experiences with these features in connection with eXist-db is very much welcome.
 
 **Vector search (SIMD)**  
-Neither the default image nor the debug image set `--add-modules jdk.incubator.vector` in `JAVA_TOOL_OPTIONS` (see FIXME in `Dockerfile-DEBUG`). On JDK 24+, also enable native access to avoid restricted-method warnings from vectorized Lucene paths. To use vector search with SIMD acceleration, build a custom image that adds both options to a JDK 16+ base, or pass them when running the container (e.g. `docker run -e JAVA_TOOL_OPTIONS="--add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED ..." existdb/existdb:debug`).
+Neither the default image nor the debug image set `--add-modules jdk.incubator.vector` in `JAVA_TOOL_OPTIONS`. On JDK 24+, also enable native access to avoid restricted-method warnings from vectorized Lucene paths. To use vector search with SIMD acceleration, build a custom image that adds both options to a JDK 16+ base, or pass them when running the container (e.g. `docker run -e JAVA_TOOL_OPTIONS="--add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED ..." existdb/existdb:debug`).
