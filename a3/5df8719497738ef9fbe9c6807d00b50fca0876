@@ -1,0 +1,29 @@
+.github/workflows/ci-container.yml
+  s_9866b72b2e3ec2::t_1045a737e56921 106,109
+exist-docker/AGENTS.md
+  s_9866b72b2e3ec2::t_33c317c47fad38 22
+exist-docker/src/assembly/dist-assembly-docker.xml
+  s_9866b72b2e3ec2::t_3901f631810e95 63-69
+exist-docker/src/main/resources-filtered/Dockerfile
+  s_9866b72b2e3ec2::t_09b61f6e2ca7a3 27-28,45-47
+exist-docker/src/main/resources-filtered/README.md
+  s_9866b72b2e3ec2::t_6de0e2d669bdf5 35,344
+exist-docker/src/test/bats/flavor-spec.bats
+  s_9866b72b2e3ec2::t_43f47ed259880e 8,39-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a35df8719497738ef9fbe9c6807d00b50fca0876",
+  "prompts": {},
+  "sessions": {
+    "s_9866b72b2e3ec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05da5129-28f1-4c80-89f2-3dee02981a42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
