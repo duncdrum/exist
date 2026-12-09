@@ -1,0 +1,21 @@
+exist-docker/AGENTS.md
+  s_9866b72b2e3ec2::t_8cf5730d5e0fba 18-41
+exist-docker/src/main/resources-filtered/README.md
+  s_9866b72b2e3ec2::t_ca5c0ad5e0294d 25-39,45-46,104-166,322-352,359,361-366,420,424-445
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2ebcc14d122447bdfd620809a31bbf4e9f400c0f",
+  "prompts": {},
+  "sessions": {
+    "s_9866b72b2e3ec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05da5129-28f1-4c80-89f2-3dee02981a42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
