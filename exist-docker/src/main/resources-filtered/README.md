@@ -92,12 +92,24 @@ docker inspect --format='{{json .State.Health}}' exist
 ```
 
 ### Logging
-There is a slight modification to eXist's logger to ease access to the logs via:
+The images write all logs to the console and create no log files, so you can read them with:
 ```bash
 docker logs exist
 ```
 
 This works best when providing the `-t` flag when running an image.
+
+The configuration is `/exist/etc/log4j2-container.xml`, which `JAVA_TOOL_OPTIONS` selects with `-Dlog4j.configurationFile`.
+eXist-db logs at `INFO` level and Jetty internals at `WARN`. 
+
+The Jetty request (access) log is off by default, because it records the IP addresses of clients (GDPR).
+To switch it on run the container with `-e EXIST_REQUEST_LOG_LEVEL=info`. The request log then also shows the requests of the healthcheck.
+
+To change the logging, mount your own configuration over the file, or copy it in a derived image:
+```bash
+docker run -d --name exist -p 8080:8080 -v "$PWD/my-log4j2.xml:/exist/etc/log4j2-container.xml:ro" existdb/existdb:latest
+```
+The other file `/exist/etc/log4j2.xml` is the configuration of a standalone installation, which writes to files. The images do not use it.
 
 ## Heap dumps and debugging
 The default images have no shell and no JDK tools such as `jcmd` or `jmap`, so you can not `docker exec` into them for a heap or thread dump.
@@ -387,13 +399,10 @@ Or modify eXist-db's configuration files via xslt scripts located at `exist-dock
 For multi-stage builds e.g. [xmlstarlet](http://xmlstar.sourceforge.net) let's you modify the default config files from within the builder stage, 
 e.g.:
 ```docker
-# Config files are modified here
+# Config files are modified here: raise the level of the root logger to WARN
 RUN echo 'modifying conf files'\
 && cd $EXIST_HOME/etc \
-&& xmlstarlet ed  -L -s '/Configuration/Loggers/Root' -t elem -n 'AppenderRefTMP' -v '' \
- -i //AppenderRefTMP -t attr -n 'ref' -v 'STDOUT'\
- -r //AppenderRefTMP -v AppenderRef \
- log4j2.xml
+&& xmlstarlet ed -L -u '/Configuration/Loggers/Root/@level' -v 'warn' log4j2-container.xml
 ```
 
 

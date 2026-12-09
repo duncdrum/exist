@@ -54,6 +54,8 @@
         <docker.platforms>linux/amd64, linux/arm64</docker.platforms>
         <!-- extra JVM arguments for the entrypoint (jvm.args in the image); set by the onnx-model profile -->
         <docker.jvm.args></docker.jvm.args>
+        <!-- whether to skip enabling vector search in conf.xml; set to false by the onnx-model profile -->
+        <docker.conf.vector.skip>true</docker.conf.vector.skip>
         <!-- attestations -->
         <docker.sbom>false</docker.sbom>
         <docker.provenance>false</docker.provenance>
@@ -179,19 +181,21 @@
                 <artifactId>xml-maven-plugin</artifactId>
                 <executions>
                     <execution>
-                        <id>adjust-log4j-for-docker</id>
+                        <!-- enables vector search in conf.xml; skipped unless the onnx-model profile is active -->
+                        <id>enable-vector-in-conf</id>
                         <phase>package</phase>
                         <goals>
                             <goal>transform</goal>
                         </goals>
                         <configuration>
+                            <skip>${docker.conf.vector.skip}</skip>
                             <transformationSets>
                                 <transformationSet>
                                     <dir>${assemble.dir}/etc</dir>
                                     <includes>
-                                        <include>log4j2.xml</include>
+                                        <include>conf.xml</include>
                                     </includes>
-                                    <stylesheet>src/main/xslt/log4j2-docker.xslt</stylesheet>
+                                    <stylesheet>src/main/xslt/conf-vector.xslt</stylesheet>
                                     <outputDir>${assemble.dir}/etc</outputDir>
                                 </transformationSet>
                             </transformationSets>
@@ -278,36 +282,8 @@
             <properties>
                 <docker.tag>experimental</docker.tag>
                 <docker.jvm.args>--add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED</docker.jvm.args>
+                <docker.conf.vector.skip>false</docker.conf.vector.skip>
             </properties>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>xml-maven-plugin</artifactId>
-                        <executions>
-                            <execution>
-                                <id>enable-vector-in-conf</id>
-                                <phase>package</phase>
-                                <goals>
-                                    <goal>transform</goal>
-                                </goals>
-                                <configuration>
-                                    <transformationSets>
-                                        <transformationSet>
-                                            <dir>${assemble.dir}/etc</dir>
-                                            <includes>
-                                                <include>conf.xml</include>
-                                            </includes>
-                                            <stylesheet>src/main/xslt/conf-vector.xslt</stylesheet>
-                                            <outputDir>${assemble.dir}/etc</outputDir>
-                                        </transformationSet>
-                                    </transformationSets>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
-            </build>
         </profile>
     </profiles>
 </project>
