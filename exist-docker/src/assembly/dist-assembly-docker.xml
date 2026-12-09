@@ -60,6 +60,13 @@
                 <exclude>**/*</exclude>
             </excludes>
         </fileSet>
+        <fileSet>
+            <directory>autodeploy</directory>
+            <outputDirectory>data</outputDirectory>
+            <excludes>
+                <exclude>**/*</exclude>
+            </excludes>
+        </fileSet>
         <!-- the model that the onnx-model profile downloads into target/onnx-models of this module
              (skipped when absent); relative to the archiveBaseDirectory, which is the distribution -->
         <fileSet>
