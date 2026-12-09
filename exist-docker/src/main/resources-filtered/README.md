@@ -32,7 +32,7 @@ from the `autodeploy` folder, and in what they add for debugging or vector searc
 | `latest-slim`, `release-slim` | Same, with an empty `autodeploy` folder, e.g. as a base for your own image. |
 | `latest-debug`, `release-debug`, `debug` | The Distroless `debug` variant: adds a shell (`/busybox/sh`) and the JDK tools such as `jcmd`, and starts the JVM with a JDWP debugger agent on port 5005. Runs as `root`. See [Heap dumps and debugging](#heap-dumps-and-debugging). |
 | `latest-debug-slim`, `release-debug-slim`, `debug-slim` | `debug` with an empty `autodeploy` folder. |
-| `latest-nonroot`, `release-nonroot`, `nonroot` | The Distroless `nonroot` variant: runs as the user `nonroot` (uid 65532). |
+| `latest-nonroot`, `release-nonroot`, `nonroot` | The Distroless `nonroot` variant: runs as uid and gid 65532. Fresh named volumes work; a host directory you mount has to be writable for uid 65532. |
 | `latest-nonroot-slim`, `release-nonroot-slim`, `nonroot-slim` | `nonroot` with an empty `autodeploy` folder. |
 | `latest-experimental`, `release-experimental`, `experimental` | The default image plus vector search: the `exist-vector` module, the ONNX runtime, the `all-MiniLM-L6-v2` embedding model in `/exist/onnx-models`, and the JDK incubator vector module. See [Vector search](#vector-search-simd). |
 
@@ -339,7 +339,7 @@ All flavors are built from the same Dockerfile with build arguments. CI builds a
 | Argument | Values | Effect |
 |----------|--------|--------|
 | `DISTRO_TAG` | `latest` (default), `debug`, `nonroot` | Tag of the Distroless base image. |
-| `USR` | `root` (default), `nonroot:nonroot` | User that owns `/exist` and runs the image. Use `nonroot:nonroot` together with `DISTRO_TAG=nonroot`. |
+| `USR` | `root` (default), `65532:65532` | User that owns `/exist` and runs the image. Use `65532:65532`, the user of the Distroless `nonroot` variant, together with `DISTRO_TAG=nonroot`. The number is needed: Kubernetes can only verify `runAsNonRoot` for a numeric user. |
 | `FLAVOR` | `full` (default), `slim` | `slim` has an empty `autodeploy` folder. |
 | `JDWP` | `false` (default), `true` | `true` puts a debugger agent on port 5005 into `/exist/etc/jvm.args`. |
 

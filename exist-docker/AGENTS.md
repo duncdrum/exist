@@ -19,7 +19,7 @@ docker run -d --name existdb -p 8080:8080 -p 8443:8443 existdb/existdb:local
 ## Flavors and the vector search image
 
 One Dockerfile builds all flavors from the same build context, selected by build-args:
-`DISTRO_TAG` (latest, debug, nonroot), `USR`, `FLAVOR` (full, slim), `JDWP` (false, true).
+`DISTRO_TAG` (latest, debug, nonroot), `USR` (root, or the numeric `65532:65532` for nonroot), `FLAVOR` (full, slim), `JDWP` (false, true).
 The entrypoint is `java @/exist/etc/jvm.args org.exist.start.Main`; `jvm.args` is empty unless `JDWP=true` or the vector build fills it.
 Build a flavor from the context of a Maven build:
 

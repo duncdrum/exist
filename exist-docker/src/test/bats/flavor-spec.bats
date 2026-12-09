@@ -5,6 +5,7 @@
 # default, slim, debug, debug-slim, nonroot, nonroot-slim or experimental.
 #
 # Distroless images have no shell, ls or grep: files are read with docker cp.
+# TEST_TAG is the image under test, default existdb/existdb:ci.
 
 setup_file() {
   : "${EXIST_FLAVOR:?set EXIST_FLAVOR to the flavor of the container exist-ci}"
@@ -33,6 +34,30 @@ cat_file() {
   if is_nonroot; then expected=nonroot; else expected=root; fi
   result=$(docker exec exist-ci java -XshowSettings:properties -version 2>&1 | grep -o 'user.name = .*')
   [ "$result" == "user.name = $expected" ]
+}
+
+@test "image user is the number 65532 in nonroot images" {
+  # Kubernetes can only verify runAsNonRoot for a numeric user
+  user=$(docker inspect -f '{{.Config.User}}' exist-ci)
+  if is_nonroot; then [ "$user" == '65532:65532' ]; else [ "$user" == 'root' ]; fi
+}
+
+@test "a new named volume on /exist/data is writable for the user of the image" {
+  case "$EXIST_FLAVOR" in default|nonroot) ;; *) skip "tested for the default and nonroot images" ;; esac
+  # eXist-db creates its data folder at start. If the folder is not in the image, Docker creates the
+  # mount point of a new volume as root and a non-root user can not write to it.
+  docker rm -f exist-vol >/dev/null 2>&1 || true
+  docker volume rm -f exist-ci-data >/dev/null 2>&1 || true
+  docker run -d --name exist-vol -v exist-ci-data:/exist/data "${TEST_TAG:-existdb/existdb:ci}"
+  status=starting
+  for _ in $(seq 1 40); do
+    sleep 3
+    status=$(docker inspect -f '{{.State.Health.Status}}' exist-vol)
+    [ "$status" == healthy ] && break
+  done
+  docker rm -f exist-vol >/dev/null 2>&1 || true
+  docker volume rm -f exist-ci-data >/dev/null 2>&1 || true
+  [ "$status" == healthy ]
 }
 
 @test "autodeploy folder matches the flavor" {

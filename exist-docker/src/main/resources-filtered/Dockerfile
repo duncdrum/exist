@@ -24,7 +24,8 @@
 # (latest, root, full, no debugger).
 #   DISTRO_TAG  tag of the distroless base image: latest, debug (adds a shell and
 #               the JDK tools such as jcmd) or nonroot
-#   USR         user and group the image runs as and owns /exist: root or nonroot:nonroot
+#   USR         user and group the image runs as and owns /exist: root, or 65532:65532 with DISTRO_TAG=nonroot.
+#               Use the numbers: Kubernetes can only verify runAsNonRoot for a numeric user
 #   FLAVOR      full (ships the autodeploy packages) or slim (empty autodeploy folder)
 #   JDWP        false, or true to start the JVM with a debugger agent on port 5005
 ARG DISTRO_TAG=${docker.base.tag}
@@ -41,6 +42,9 @@ ARG JDWP
 # and an empty onnx-models folder, which the vector search build (-Ponnx-model) fills.
 COPY --chown=${USR} LICENSE /exist/LICENSE
 COPY --chown=${USR} autodeploy-${FLAVOR} /exist/autodeploy
+# eXist-db creates its data folder at start. It has to exist, owned by the user of the image: Docker creates the
+# mount point of a new named volume as root otherwise, which a non-root user can not write to.
+COPY --chown=${USR} data /exist/data
 COPY --chown=${USR} etc /exist/etc
 COPY --chown=${USR} healthcheck /exist/healthcheck
 COPY --chown=${USR} lib /exist/lib

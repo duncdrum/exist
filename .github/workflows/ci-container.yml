@@ -86,8 +86,13 @@ jobs:
       #   flavor      name of the flavor, and of the bats suite selection (EXIST_FLAVOR)
       #   context     which of the two Maven builds supplies the Docker build context
       #   build_args  --build-arg values of the Dockerfile (DISTRO_TAG, USR, FLAVOR, JDWP)
-      #   moving      public tag that follows the branch; @CH@ is the channel (latest or release)
+      #   moving      public tag of the channel; @CH@ is the channel (latest or release)
       #   version     public tag of this exact version; @V@ is the version
+      #   alias       plain tag (debug, nonroot, ...); written by the latest channel only
+      #
+      # Every public tag has exactly one writer: develop pushes write latest*, the aliases and the
+      # SNAPSHOT version tags, eXist-* tags write release* and the release version tags. A release
+      # never moves a tag that follows develop.
       #   bats        bats files run against the flavor
       - name: Define image flavors
         id: flavors
@@ -95,25 +100,25 @@ jobs:
           cat > flavors.json <<'EOF'
           [
             {"flavor": "default", "context": "default", "build_args": "",
-             "moving": "@CH@", "version": "@V@",
+             "moving": "@CH@", "version": "@V@", "alias": "",
              "bats": "exist-docker/src/test/bats/[0-9]*.bats exist-docker/src/test/bats/flavor-spec.bats"},
             {"flavor": "slim", "context": "default", "build_args": "FLAVOR=slim",
-             "moving": "@CH@-slim", "version": "@V@-slim",
+             "moving": "@CH@-slim", "version": "@V@-slim", "alias": "",
              "bats": "exist-docker/src/test/bats/flavor-spec.bats"},
             {"flavor": "debug", "context": "default", "build_args": "DISTRO_TAG=debug\nJDWP=true",
-             "moving": "debug", "version": "@V@-debug",
+             "moving": "@CH@-debug", "version": "@V@-debug", "alias": "debug",
              "bats": "exist-docker/src/test/bats/flavor-spec.bats"},
             {"flavor": "debug-slim", "context": "default", "build_args": "DISTRO_TAG=debug\nJDWP=true\nFLAVOR=slim",
-             "moving": "debug-slim", "version": "@V@-debug-slim",
+             "moving": "@CH@-debug-slim", "version": "@V@-debug-slim", "alias": "debug-slim",
              "bats": "exist-docker/src/test/bats/flavor-spec.bats"},
-            {"flavor": "nonroot", "context": "default", "build_args": "DISTRO_TAG=nonroot\nUSR=nonroot:nonroot",
-             "moving": "nonroot", "version": "@V@-nonroot",
+            {"flavor": "nonroot", "context": "default", "build_args": "DISTRO_TAG=nonroot\nUSR=65532:65532",
+             "moving": "@CH@-nonroot", "version": "@V@-nonroot", "alias": "nonroot",
              "bats": "exist-docker/src/test/bats/flavor-spec.bats"},
-            {"flavor": "nonroot-slim", "context": "default", "build_args": "DISTRO_TAG=nonroot\nUSR=nonroot:nonroot\nFLAVOR=slim",
-             "moving": "nonroot-slim", "version": "@V@-nonroot-slim",
+            {"flavor": "nonroot-slim", "context": "default", "build_args": "DISTRO_TAG=nonroot\nUSR=65532:65532\nFLAVOR=slim",
+             "moving": "@CH@-nonroot-slim", "version": "@V@-nonroot-slim", "alias": "nonroot-slim",
              "bats": "exist-docker/src/test/bats/flavor-spec.bats"},
             {"flavor": "experimental", "context": "experimental", "build_args": "",
-             "moving": "experimental", "version": "@V@-experimental",
+             "moving": "@CH@-experimental", "version": "@V@-experimental", "alias": "experimental",
              "bats": "exist-docker/src/test/bats/flavor-spec.bats exist-docker/src/test/bats/vector-spec.bats"}
           ]
           EOF
@@ -406,17 +411,24 @@ jobs:
           moving="${moving//@CH@/$CH}"
           versioned="${{ matrix.version }}"
           versioned="${versioned//@V@/$V}"
-          docker buildx imagetools create \
-            -t "existdb/existdb:${moving}" \
-            -t "existdb/existdb:${versioned}" \
-            "$staging"
-          echo "moving=existdb/existdb:${moving}" >> "$GITHUB_OUTPUT"
-          echo "versioned=existdb/existdb:${versioned}" >> "$GITHUB_OUTPUT"
+          tags=(-t "existdb/existdb:${moving}" -t "existdb/existdb:${versioned}")
+          alias=""
+          if [[ "$CH" == "latest" && -n "${{ matrix.alias }}" ]]; then
+            alias="existdb/existdb:${{ matrix.alias }}"
+            tags+=(-t "$alias")
+          fi
+          docker buildx imagetools create "${tags[@]}" "$staging"
+          {
+            echo "moving=existdb/existdb:${moving}"
+            echo "versioned=existdb/existdb:${versioned}"
+            echo "alias=${alias}"
+          } >> "$GITHUB_OUTPUT"
 
       # --- Publish: verify the promoted image carries both arches + attestations ---
       - name: Verify published manifest (arch + attestations)
         run: |
-          for ref in "${{ steps.promote.outputs.moving }}" "${{ steps.promote.outputs.versioned }}"; do
+          for ref in "${{ steps.promote.outputs.moving }}" "${{ steps.promote.outputs.versioned }}" "${{ steps.promote.outputs.alias }}"; do
+            [[ -n "$ref" ]] || continue
             echo "== $ref =="
             raw=$(docker buildx imagetools inspect "$ref" --raw)
             archs=$(echo "$raw" | jq -r '.manifests[].platform.architecture' | sort -u | tr '\n' ' ')
