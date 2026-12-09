@@ -1,0 +1,3 @@
+# Extra JVM arguments of the entrypoint: java @/exist/etc/jvm.args ...
+# One option per line, "#" starts a comment. Empty in this image flavor; replace the file
+# (for example with a bind mount) to add options without repeating JAVA_TOOL_OPTIONS.
