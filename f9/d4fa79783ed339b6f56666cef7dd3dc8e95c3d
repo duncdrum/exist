@@ -1,0 +1,21 @@
+exist-docker/src/main/resources-filtered/README.md
+  s_9866b72b2e3ec2::t_433c9fa00fba22 97,104-115,404,407
+exist-docker/pom.xml
+  s_9866b72b2e3ec2::t_2de9ccc71bb4c6 57-58,184-185,191,196,198,285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9d4fa79783ed339b6f56666cef7dd3dc8e95c3d",
+  "prompts": {},
+  "sessions": {
+    "s_9866b72b2e3ec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05da5129-28f1-4c80-89f2-3dee02981a42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
