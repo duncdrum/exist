@@ -12,7 +12,7 @@
 }
 
 @test "container reports healthy to docker" {
-  result=$(docker ps | grep -o 'healthy')
+  result=$(docker inspect -f '{{.State.Health.Status}}' exist-ci)
   [ "$result" == 'healthy' ]
 }
 

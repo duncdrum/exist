@@ -43,4 +43,11 @@
             </includes>
         </fileSet>
     </fileSets>
+    <files>
+        <!-- <fileSet> directories resolve against the archiveBaseDirectory (the distribution), <files> do not -->
+        <file>
+            <source>${project.build.outputDirectory}/org/exist/docker/HealthCheck.class</source>
+            <outputDirectory>healthcheck/org/exist/docker</outputDirectory>
+        </file>
+    </files>
 </assembly>

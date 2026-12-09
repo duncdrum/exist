@@ -26,6 +26,7 @@ FROM ${docker.base.image}
 COPY LICENSE /exist/LICENSE
 COPY autodeploy /exist/autodeploy
 COPY etc /exist/etc
+COPY healthcheck /exist/healthcheck
 COPY lib /exist/lib
 COPY logs /exist/logs
 COPY schema /exist/schema
@@ -72,11 +73,14 @@ ENV JAVA_TOOL_OPTIONS="\
   -XX:MaxRAMPercentage=${JVM_MAX_RAM_PERCENTAGE:-75.0} \
   -XX:+ExitOnOutOfMemoryError"
 
-HEALTHCHECK CMD [ "java", \
-    "org.exist.start.Main", "client", \
-    "--no-gui",  \
-    "--user", "guest", "--password", "guest", \
-    "--xpath", "system:get-version()" ]
+# Probe a lightweight class instead of a second full eXist client JVM. The healthcheck JVM
+# inherits JAVA_TOOL_OPTIONS, so the garbage collector and heap are set explicitly here.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD [ \
+    "java", "-Xms4m", "-Xmx16m", \
+    "-XX:-UseZGC", "-XX:-UseG1GC", "-XX:+UseSerialGC", \
+    "-XX:-UseStringDeduplication", "-XX:-UseNUMA", \
+    "-XX:TieredStopAtLevel=1", "-XX:ActiveProcessorCount=1", \
+    "-cp", "/exist/healthcheck", "org.exist.docker.HealthCheck" ]
 
 ENTRYPOINT [ "java", \
     "org.exist.start.Main"]
