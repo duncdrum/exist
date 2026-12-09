@@ -1,17 +1,28 @@
 exist-docker/src/main/resources-filtered/jvm-jdwp-false.args
   s_9866b72b2e3ec2::t_59f08caf0d4144 2,4
+  s_9866b72b2e3ec2::t_e9536247e3d0c1 2
+  s_9866b72b2e3ec2::t_d1d7fe6d47f699 4
 exist-docker/src/main/resources-filtered/jvm-jdwp-true.args
   s_9866b72b2e3ec2::t_ba8b640f5237f2 6
+  s_9866b72b2e3ec2::t_d1d7fe6d47f699 6
 exist-docker/src/main/xslt/conf-vector.xslt
   s_9866b72b2e3ec2::t_54c19a78d36a08 1-58
+  s_9866b72b2e3ec2::t_afc2ee77d81f5d 1-58
 exist-docker/src/test/bats/vector-spec.bats
   s_9866b72b2e3ec2::t_e4a7ed9134e299 1-47
+  s_9866b72b2e3ec2::t_e9536247e3d0c1 1-11,16-18,21-24,27-30,33-47
+  s_9866b72b2e3ec2::t_119c03a70314c3 12-15,19-20,25-26,31-32
 exist-docker/pom.xml
   s_9866b72b2e3ec2::t_59d973fdbb4279 55-56,271-313
+  s_9866b72b2e3ec2::t_d1d7fe6d47f699 55-56,278-281
+  s_9866b72b2e3ec2::t_afc2ee77d81f5d 271-277,282-313
 exist-docker/src/assembly/dist-assembly-docker.xml
   s_9866b72b2e3ec2::t_c54f7e891de2f0 56-68
+  s_9866b72b2e3ec2::t_d1d7fe6d47f699 56-62
+  s_9866b72b2e3ec2::t_119c03a70314c3 63-68
 exist-docker/src/main/resources-filtered/Dockerfile
   s_9866b72b2e3ec2::t_f640f6a9c5e2ca 40-41,47,52-53
+  s_9866b72b2e3ec2::t_d1d7fe6d47f699 40-41,47,52-53
 ---
 {
   "schema_version": "authorship/3.0.0",
