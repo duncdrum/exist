@@ -3,3 +3,4 @@
 # authentication, so publish the port only to trusted hosts, for example
 # -p 127.0.0.1:5005:5005. To halt the JVM until a debugger attaches, use suspend=y.
 -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+${docker.jvm.args}
