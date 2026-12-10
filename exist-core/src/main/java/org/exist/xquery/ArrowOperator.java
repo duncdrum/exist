@@ -251,4 +251,16 @@ public class ArrowOperator extends AbstractExpression implements Operands {
             // the captured value has no source representation to display
         }
     }
+
+    @Override
+    public void accept(final ExpressionVisitor visitor) {
+        super.accept(visitor);
+        if (namedCall != null) {
+            // built at analysis from the left-hand side and the arguments, which are its operands: visiting them too would visit them twice
+            namedCall.accept(visitor);
+        } else {
+            Operands.each(operand -> operand.accept(visitor), leftExpr, funcSpec);
+            Operands.each(operand -> operand.accept(visitor), parameters);
+        }
+    }
 }

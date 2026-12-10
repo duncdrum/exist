@@ -66,7 +66,9 @@ class ExpressionTraversalTest {
                 arguments("typeswitch", "typeswitch (collection('/db/none')//c[. = 'k0']) case xs:integer return collection('/db/none')//a[. = 'k1'] default return collection('/db/none')//b[. = 'k2']", List.of("k0", "k1", "k2")),
                 arguments("switch", "switch (collection('/db/none')//c[. = 'k0']) case 1 return collection('/db/none')//a[. = 'k1'] default return collection('/db/none')//b[. = 'k2']", List.of("k0", "k1", "k2")),
                 arguments("treat as", "(collection('/db/none')//a[. = 'k1']) treat as element()*", List.of("k1")),
-                arguments("instance of", "(collection('/db/none')//a[. = 'k1']) instance of element()*", List.of("k1")));
+                arguments("instance of", "(collection('/db/none')//a[. = 'k1']) instance of element()*", List.of("k1")),
+                arguments("arrow", "(collection('/db/none')//a[. = 'k1']) => count()", List.of("k1")),
+                arguments("arrow with an argument", "(collection('/db/none')//a[. = 'k1']) => subsequence(count(collection('/db/none')//b[. = 'k2']) + 1)", List.of("k1", "k2")));
     }
 
     @ParameterizedTest(name = "{0}")
