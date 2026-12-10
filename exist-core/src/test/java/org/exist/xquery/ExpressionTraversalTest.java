@@ -70,7 +70,9 @@ class ExpressionTraversalTest {
                 arguments("arrow", "(collection('/db/none')//a[. = 'k1']) => count()", List.of("k1")),
                 arguments("arrow with an argument", "(collection('/db/none')//a[. = 'k1']) => subsequence(count(collection('/db/none')//b[. = 'k2']) + 1)", List.of("k1", "k2")),
                 arguments("some", "some $x in collection('/db/none')//a[. = 'k1'] satisfies collection('/db/none')//b[. = 'k2']", List.of("k1", "k2")),
-                arguments("every", "every $x in collection('/db/none')//a[. = 'k1'] satisfies collection('/db/none')//b[. = 'k2']", List.of("k1", "k2")));
+                arguments("every", "every $x in collection('/db/none')//a[. = 'k1'] satisfies collection('/db/none')//b[. = 'k2']", List.of("k1", "k2")),
+                arguments("lookup", "map { 'a': collection('/db/none')//a[. = 'k1'] }?a", List.of("k1")),
+                arguments("lookup with a key expression", "[ collection('/db/none')//a[. = 'k1'] ]?(count(collection('/db/none')//b[. = 'k2']) + 1)", List.of("k1", "k2")));
     }
 
     @ParameterizedTest(name = "{0}")
