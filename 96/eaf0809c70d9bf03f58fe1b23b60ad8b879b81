@@ -1,0 +1,23 @@
+exist-core/src/main/java/org/exist/xquery/DynamicFunctionCall.java
+  s_a5ad794a38ba8e::t_c1e36667e49df8 24,167-178
+exist-core/src/test/java/org/exist/xquery/ExpressionTraversalTest.java
+  s_a5ad794a38ba8e::t_d11ddb7c167adb 78-79
+extensions/indexes/range/src/test/java/org/exist/xquery/modules/range/RewriteInContainersTest.java
+  s_a5ad794a38ba8e::t_c09ce702269709 101-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "96eaf0809c70d9bf03f58fe1b23b60ad8b879b81",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
