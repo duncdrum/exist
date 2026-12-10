@@ -1,0 +1,23 @@
+exist-core/src/main/java/org/exist/xquery/SwitchExpression.java
+  s_a5ad794a38ba8e::t_de6a1bb17cad6b 181-182
+exist-core/src/test/java/org/exist/xquery/ExpressionTraversalTest.java
+  s_a5ad794a38ba8e::t_c6220feab24760 75-76
+exist-core/src/main/java/org/exist/xquery/ArrowOperator.java
+  s_a5ad794a38ba8e::t_5b57ae39f8e5d2 258-264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "61d9f8df00bd7c13437e7c6863cb0879496a5748",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
