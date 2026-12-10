@@ -403,6 +403,7 @@ public class RESTServer {
             options.cache = "yes".equals(option);
         }
         setOutputPropertyIfPresent(request, outputProperties, Indent, OutputKeys.INDENT);
+        setOutputPropertyIfPresent(request, outputProperties, Method, OutputKeys.METHOD);
         setOutputProperty(broker, request, outputProperties, Output_Doctype,
                 EXistOutputKeys.OUTPUT_DOCTYPE, Serializer.PROPERTY_OUTPUT_DOCTYPE, "yes");
         setOutputProperty(broker, request, outputProperties, Omit_Xml_Declaration,

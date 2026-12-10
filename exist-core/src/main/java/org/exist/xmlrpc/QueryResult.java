@@ -23,9 +23,11 @@ package org.exist.xmlrpc;
 
 import java.io.IOException;
 
+import org.exist.xquery.QueryOutputProperties;
 import org.exist.xquery.XPathException;
 import org.exist.xquery.value.Sequence;
 
+import java.util.Map;
 import java.util.Properties;
 
 import org.apache.logging.log4j.LogManager;
@@ -44,8 +46,8 @@ public class QueryResult extends AbstractCachedResult {
     private final static Logger LOG = LogManager.getLogger(QueryResult.class);
     protected Sequence result;
     protected Properties serialization = null;
-    /** The serialization settings the query request asked for, for maps, arrays and functions. */
-    protected final Properties requestedSerialization = new Properties();
+    /** what the request that ran the query asked for */
+    private final Properties askedFor = new Properties();
     // set upon failure
     protected XPathException exception = null;
 
@@ -61,6 +63,34 @@ public class QueryResult extends AbstractCachedResult {
 
     public QueryResult(final XPathException e) {
         exception = e;
+    }
+
+    /** Keeps what the request that ran the query asked for, for the requests that fetch the result. */
+    QueryResult askedFor(final Map<?, ?> request) {
+        request.forEach((name, value) -> {
+            if (name instanceof String key && value instanceof String text) {
+                askedFor.setProperty(key, text);
+            }
+        });
+        return this;
+    }
+
+    /**
+     * The settings to write this result with. Each of these beats the one before it: an option the query declares,
+     * what the request that ran the query asked for, what the request fetching the result asks for, and what the
+     * query set while it ran.
+     */
+    Properties settingsFor(final Map<?, ?> request) {
+        final Properties settings = new Properties();
+        if (serialization != null) {
+            settings.putAll(serialization);
+        }
+        settings.putAll(askedFor);
+        settings.putAll(request);
+        if (serialization instanceof QueryOutputProperties query) {
+            settings.putAll(query.overriding());
+        }
+        return settings;
     }
 
     public boolean hasErrors() {

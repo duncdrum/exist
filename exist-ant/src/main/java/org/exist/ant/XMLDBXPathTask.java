@@ -100,8 +100,6 @@ public class XMLDBXPathTask extends AbstractXMLDBTask {
             } else {
                 final XPathQueryService service = base.getService(XPathQueryService.class);
 
-                // set pretty-printing on
-                service.setProperty(OutputKeys.INDENT, "yes");
                 service.setProperty(OutputKeys.ENCODING, UTF_8.name());
 
                 if (namespace != null) {
