@@ -21,6 +21,7 @@
  */
 package org.exist.xquery;
 
+import java.util.function.Consumer;
 import io.lacuna.bifurcan.IEntry;
 import org.exist.xquery.functions.array.ArrayType;
 import org.exist.xquery.functions.map.AbstractMapType;
@@ -32,7 +33,7 @@ import org.exist.xquery.value.*;
  *
  * @author Wolfgang
  */
-public class Lookup extends AbstractExpression {
+public class Lookup extends AbstractExpression implements Operands {
 
     private Expression contextExpression;
     private Sequence keys = null;
@@ -178,5 +179,16 @@ public class Lookup extends AbstractExpression {
         Sequence get(AtomicValue key) throws XPathException;
 
         Sequence keys() throws XPathException;
+    }
+
+    @Override
+    public void forEachOperand(final Consumer<Expression> action) {
+        Operands.each(action, contextExpression, keyExpression);
+    }
+
+    @Override
+    public void accept(final ExpressionVisitor visitor) {
+        super.accept(visitor);
+        acceptOperands(visitor);
     }
 }
