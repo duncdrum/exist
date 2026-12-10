@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/xquery/SwitchExpression.java
+  s_a5ad794a38ba8e::t_de6a1bb17cad6b 181-182
+exist-core/src/test/java/org/exist/xquery/ExpressionTraversalTest.java
+  s_a5ad794a38ba8e::t_c6220feab24760 75-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "61f3b575ff3b1e680982264eabf57e394d89dd40",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
