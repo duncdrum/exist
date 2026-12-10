@@ -61,6 +61,8 @@ import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 import javax.xml.transform.OutputKeys;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.exist.security.PermissionDeniedException;
 import org.exist.util.Holder;
 import org.exist.xmldb.EXistXQueryService;
@@ -85,6 +87,8 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.xmldb.api.base.ResourceType.XML_RESOURCE;
 
 public class QueryDialog extends JFrame {
+
+    private static final Logger LOG = LogManager.getLogger(QueryDialog.class);
     @Serial
     private static final long serialVersionUID = 1L;
 
@@ -97,7 +101,12 @@ public class QueryDialog extends JFrame {
     private static final AtomicInteger QUERY_THREAD_ID = new AtomicInteger();
 
     private final InteractiveClient client;
+    /** where this window was opened: the stored query is saved and unlocked there */
+    private final Collection home;
+    /** what queries run against */
     private Collection collection;
+    /** the other contexts picked so far; a query may still be running on one, so they close with the window */
+    private final List<Collection> contexts = new ArrayList<>();
     private final Properties properties;
     private RSyntaxTextArea query;
     private JTabbedPane resultTabs;
@@ -117,12 +126,34 @@ public class QueryDialog extends JFrame {
 
     private QueryDialog(final InteractiveClient client, final Collection collection, final Properties properties, boolean loadedFromDb) {
         super(Messages.getString("QueryDialog.0"));
+        this.home = collection;
         this.collection = collection;
         this.properties = properties;
         this.client = client;
         InteractiveClient.setExistImage(getClass(), this::setIconImage);
         setupComponents(loadedFromDb);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(final WindowEvent ev) {
+                release();
+            }
+        });
         pack();
+    }
+
+    /** Unlocks the query this window edits, if any, and closes the window's collections. */
+    void release() {
+        try {
+            if (resource != null) {
+                home.getService(UserManagementService.class).unlockResource(resource);
+            }
+            for (final Collection context : contexts) {
+                context.close();
+            }
+            home.close();
+        } catch (final XMLDBException e) {
+            LOG.warn(e.getMessage(), e);
+        }
     }
 
     public QueryDialog(final InteractiveClient client, final Collection collection, final Properties properties) {
@@ -132,17 +163,6 @@ public class QueryDialog extends JFrame {
     public QueryDialog(final InteractiveClient client, final Collection collection, final Resource resource, final Properties properties) throws XMLDBException {
         this(client, collection, properties, true);
         this.resource = resource;
-        addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent ev) {
-                try {
-                    final UserManagementService service = collection.getService(UserManagementService.class);
-                    service.unlockResource(resource);
-                } catch (final XMLDBException e) {
-                    e.printStackTrace();
-                }
-            }
-        });
 
         //set the content of the query
         query.setText(new String((byte[]) resource.getContent()));
@@ -151,11 +171,24 @@ public class QueryDialog extends JFrame {
         setTitle(Messages.getString("QueryDialog.0") + ": " + resource.getId());
     }
 
-    private void saveToDb(final String queryText) {
+    /** Runs the queries that follow against another collection. */
+    void selectContext(final String path) {
+        try {
+            final Collection context = client.openCollection(path);
+            if (context != null) {
+                contexts.add(context);
+                collection = context;
+            }
+        } catch (final XMLDBException e) {
+            LOG.warn(e.getMessage(), e);
+        }
+    }
+
+    void saveToDb(final String queryText) {
 
         try {
             resource.setContent(queryText);
-            collection.storeResource(resource);
+            home.storeResource(resource);
         } catch (final XMLDBException xmldbe) {
             ClientFrame.showErrorMessage(xmldbe.getMessage(), xmldbe);
         }
@@ -387,11 +420,7 @@ public class QueryDialog extends JFrame {
             } else {
                 context = collectionsList.get(p);
             }
-            try {
-                collection = client.getCollection(context);
-            } catch (final XMLDBException e1) {
-                // ignore error
-            }
+            selectContext(context);
         });
         optionsPanel.add(collections);
 
