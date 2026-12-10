@@ -147,8 +147,7 @@ public abstract class CombiningExpression extends AbstractExpression implements 
 
     @Override
     public void accept(final ExpressionVisitor visitor) {
-        left.accept(visitor);
-        right.accept(visitor);
+        acceptOperands(visitor);
     }
 
 	public PathExpr getLeft() {
