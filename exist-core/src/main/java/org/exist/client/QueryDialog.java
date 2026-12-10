@@ -101,12 +101,7 @@ public class QueryDialog extends JFrame {
     private static final AtomicInteger QUERY_THREAD_ID = new AtomicInteger();
 
     private final InteractiveClient client;
-    /** where this window was opened: the stored query is saved and unlocked there */
-    private final Collection home;
-    /** what queries run against */
-    private Collection collection;
-    /** the other contexts picked so far; a query may still be running on one, so they close with the window */
-    private final List<Collection> contexts = new ArrayList<>();
+    private final WindowCollections handles;
     private final Properties properties;
     private RSyntaxTextArea query;
     private JTabbedPane resultTabs;
@@ -126,8 +121,7 @@ public class QueryDialog extends JFrame {
 
     private QueryDialog(final InteractiveClient client, final Collection collection, final Properties properties, boolean loadedFromDb) {
         super(Messages.getString("QueryDialog.0"));
-        this.home = collection;
-        this.collection = collection;
+        this.handles = new WindowCollections(client, collection);
         this.properties = properties;
         this.client = client;
         InteractiveClient.setExistImage(getClass(), this::setIconImage);
@@ -145,12 +139,9 @@ public class QueryDialog extends JFrame {
     void release() {
         try {
             if (resource != null) {
-                home.getService(UserManagementService.class).unlockResource(resource);
+                handles.home().getService(UserManagementService.class).unlockResource(resource);
             }
-            for (final Collection context : contexts) {
-                context.close();
-            }
-            home.close();
+            handles.close();
         } catch (final XMLDBException e) {
             LOG.warn(e.getMessage(), e);
         }
@@ -174,11 +165,7 @@ public class QueryDialog extends JFrame {
     /** Runs the queries that follow against another collection. */
     void selectContext(final String path) {
         try {
-            final Collection context = client.openCollection(path);
-            if (context != null) {
-                contexts.add(context);
-                collection = context;
-            }
+            handles.select(path);
         } catch (final XMLDBException e) {
             LOG.warn(e.getMessage(), e);
         }
@@ -188,7 +175,7 @@ public class QueryDialog extends JFrame {
 
         try {
             resource.setContent(queryText);
-            home.storeResource(resource);
+            handles.home().storeResource(resource);
         } catch (final XMLDBException xmldbe) {
             ClientFrame.showErrorMessage(xmldbe.getMessage(), xmldbe);
         }
@@ -256,7 +243,7 @@ public class QueryDialog extends JFrame {
         toolbar.add(submitButton);
         submitButton.addActionListener(e -> {
             submitButton.setEnabled(false);
-            if (collection instanceof LocalCollection) {
+            if (handles.context() instanceof LocalCollection) {
                 killButton.setEnabled(true);
             }
             queryRunnable = doQuery();
@@ -379,7 +366,7 @@ public class QueryDialog extends JFrame {
         final Holder<Boolean> addedLoadingIndicator = new Holder<>(false);
         final List<String> collectionsList = new ArrayList<>();
         try {
-            final String currentCollectionName = collection.getName();
+            final String currentCollectionName = handles.context().getName();
 
             collectionsList.add(currentCollectionName);
 
@@ -531,7 +518,7 @@ public class QueryDialog extends JFrame {
         long tCompiled = 0;
 
         try {
-            final EXistXQueryService service = collection.getService(EXistXQueryService.class);
+            final EXistXQueryService service = handles.context().getService(EXistXQueryService.class);
             service.setProperty(OutputKeys.INDENT, properties.getProperty(OutputKeys.INDENT, "yes"));
             final long t0 = System.currentTimeMillis();
             final CompiledExpression compiled = service.compile(xpath);
@@ -593,7 +580,7 @@ public class QueryDialog extends JFrame {
             ResourceSet result = null;
             XQueryContext context = null;
             try {
-                final EXistXQueryService service = collection.getService(EXistXQueryService.class);
+                final EXistXQueryService service = handles.context().getService(EXistXQueryService.class);
                 service.setProperty(OutputKeys.INDENT, properties.getProperty(OutputKeys.INDENT, "yes"));
                 final long t0 = System.currentTimeMillis();
 
