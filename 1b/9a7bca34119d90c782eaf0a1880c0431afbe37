@@ -1,0 +1,23 @@
+exist-core/src/main/java/org/exist/xquery/CastableExpression.java
+  s_a5ad794a38ba8e::t_904d9b5808fb92 187-192
+exist-core/src/test/java/org/exist/xquery/ExpressionTraversalTest.java
+  s_a5ad794a38ba8e::t_de03dc96d18ea4 76-77
+extensions/indexes/range/src/test/java/org/exist/xquery/modules/range/RewriteInContainersTest.java
+  s_a5ad794a38ba8e::t_29a13aec437422 73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1b9a7bca34119d90c782eaf0a1880c0431afbe37",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
