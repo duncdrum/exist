@@ -1,0 +1,22 @@
+extensions/indexes/range/pom.xml
+  s_a5ad794a38ba8e::t_620840b200c637 143-154
+extensions/indexes/range/src/test/java/xquery/range/PathShapesOracleTest.java
+  s_a5ad794a38ba8e::t_f36198f7fd1142 1-244
+  s_a5ad794a38ba8e::t_ad4181b17fde22 245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a540f8b0b7b92338ef4cee3cd634b44ef99997d",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
