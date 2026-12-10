@@ -50,8 +50,9 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * the query is silently slower.
  *
  * <p>Not covered, on purpose: a filter expression, {@code (step)[1]}, and a {@code where} clause, whose classes cannot replace what they
- * hold (switching that on for a filter expression turns on the nested-filter optimization, which has its own plan); and the body of an
- * inline function, which is optimized when the function item is called.</p>
+ * hold (switching that on for a filter expression turns on the nested-filter optimization, which has its own plan); the body of an
+ * inline function, and the arguments of a dynamic function call, which are analyzed and optimized when the function item is called
+ * ({@code FunctionReference.analyze}), not when the query is compiled.</p>
  */
 class RewriteInContainersTest {
 
@@ -74,6 +75,7 @@ class RewriteInContainersTest {
                 arguments("cast as", "(" + STEP + " cast as xs:string?)"),
                 arguments("arrow, named", "(" + STEP + ") => count()"),
                 arguments("arrow, argument", "'x' => string-join(" + STEP + " ! string(@n))"),
+                arguments("map value", "map { 'k': " + STEP + " }"),
                 arguments("array, square", "[ " + STEP + " ]"),
                 arguments("array, curly", "array { " + STEP + " }"),
                 arguments("lookup, base", "(" + STEP + ")?x"),
