@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/xquery/functions/map/MapExpr.java
+  s_a5ad794a38ba8e::t_ea2d960d9ca3e1 41,164-192
+extensions/indexes/range/src/test/java/org/exist/xquery/modules/range/RewriteInContainersTest.java
+  s_a5ad794a38ba8e::t_53c8499d3bb0d3 77,102-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "81af3ae387d6271897194832f0b602bda002ff3a",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
