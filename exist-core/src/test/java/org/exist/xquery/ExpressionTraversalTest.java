@@ -72,7 +72,8 @@ class ExpressionTraversalTest {
                 arguments("some", "some $x in collection('/db/none')//a[. = 'k1'] satisfies collection('/db/none')//b[. = 'k2']", List.of("k1", "k2")),
                 arguments("every", "every $x in collection('/db/none')//a[. = 'k1'] satisfies collection('/db/none')//b[. = 'k2']", List.of("k1", "k2")),
                 arguments("lookup", "map { 'a': collection('/db/none')//a[. = 'k1'] }?a", List.of("k1")),
-                arguments("lookup with a key expression", "[ collection('/db/none')//a[. = 'k1'] ]?(count(collection('/db/none')//b[. = 'k2']) + 1)", List.of("k1", "k2")));
+                arguments("lookup with a key expression", "[ collection('/db/none')//a[. = 'k1'] ]?(count(collection('/db/none')//b[. = 'k2']) + 1)", List.of("k1", "k2")),
+                arguments("switch case value", "switch (collection('/db/none')//c[. = 'k0']) case (collection('/db/none')//a[. = 'k1'] ! 1) return 1 default return collection('/db/none')//b[. = 'k2']", List.of("k0", "k1", "k2")));
     }
 
     @ParameterizedTest(name = "{0}")
