@@ -21,6 +21,7 @@
  */
 package org.exist.xquery;
 
+import java.util.function.Consumer;
 import org.exist.dom.persistent.DocumentSet;
 import org.exist.xquery.util.Error;
 import org.exist.xquery.util.ExpressionDumper;
@@ -28,7 +29,7 @@ import org.exist.xquery.value.Item;
 import org.exist.xquery.value.Sequence;
 import org.exist.xquery.value.SequenceType;
 
-public class TreatAsExpression extends AbstractExpression {
+public class TreatAsExpression extends AbstractExpression implements Operands {
 
     private Expression expression;
     private SequenceType type;
@@ -80,5 +81,16 @@ public class TreatAsExpression extends AbstractExpression {
     public void setContextDocSet(DocumentSet contextSet) {
         super.setContextDocSet(contextSet);
         expression.setContextDocSet(contextSet);
+    }
+
+    @Override
+    public void forEachOperand(final Consumer<Expression> action) {
+        Operands.each(action, expression);
+    }
+
+    @Override
+    public void accept(final ExpressionVisitor visitor) {
+        super.accept(visitor);
+        acceptOperands(visitor);
     }
 }
