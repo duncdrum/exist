@@ -1,0 +1,19 @@
+exist-core/src/main/java/org/exist/xquery/DynamicFunctionCall.java
+  s_a5ad794a38ba8e::t_c973bd57f8bdf5 34,36,179-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0984f37e9c4c222abec97b42dbd40f7f82b07549",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
