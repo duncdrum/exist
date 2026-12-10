@@ -184,4 +184,10 @@ public class CastableExpression extends AbstractExpression implements Operands {
 		super.resetState(postOptimization);
 		expression.resetState(postOptimization);
 	}
+
+    @Override
+    public void accept(final ExpressionVisitor visitor) {
+        super.accept(visitor);
+        acceptOperands(visitor);
+    }
 }

@@ -136,4 +136,10 @@ public class InstanceOfExpression extends AbstractExpression implements Operands
 		super.setContextDocSet(contextSet);
 		expression.setContextDocSet(contextSet);
 	}
+
+    @Override
+    public void accept(final ExpressionVisitor visitor) {
+        super.accept(visitor);
+        acceptOperands(visitor);
+    }
 }

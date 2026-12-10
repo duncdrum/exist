@@ -38,7 +38,7 @@ import java.util.function.Consumer;
 /**
  * Implements the literal syntax for creating maps.
  */
-public class MapExpr extends AbstractExpression implements Operands {
+public class MapExpr extends AbstractExpression implements Operands, RewritableExpression {
 
     private final List<Mapping> mappings = new ArrayList<>(13);
 
@@ -160,5 +160,34 @@ public class MapExpr extends AbstractExpression implements Operands {
             key.resetState(postOptimization);
             value.resetState(postOptimization);
         }
+    }
+
+    @Override
+    public void replace(final Expression oldExpr, final Expression newExpr) {
+        for (int i = 0; i < mappings.size(); i++) {
+            final Mapping mapping = mappings.get(i);
+            if (mapping.key == oldExpr) {
+                mappings.set(i, new Mapping(newExpr, mapping.value));
+                return;
+            } else if (mapping.value == oldExpr) {
+                mappings.set(i, new Mapping(mapping.key, newExpr));
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void remove(final Expression oldExpr) {
+        // an entry of a map constructor is never removed
+    }
+
+    @Override
+    public Expression getPrevious(final Expression current) {
+        return null;
+    }
+
+    @Override
+    public Expression getFirst() {
+        return null;
     }
 }
