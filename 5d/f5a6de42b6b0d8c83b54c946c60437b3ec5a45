@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/xquery/TreatAsExpression.java
+  s_a5ad794a38ba8e::t_ec12aa2e5be0ff 24,32,85-95
+exist-core/src/test/java/org/exist/xquery/ExpressionTraversalTest.java
+  s_a5ad794a38ba8e::t_8b15cf02a034b6 67-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5df5a6de42b6b0d8c83b54c946c60437b3ec5a45",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
