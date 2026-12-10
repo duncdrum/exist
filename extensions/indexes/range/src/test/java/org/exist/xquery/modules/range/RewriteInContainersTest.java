@@ -70,6 +70,7 @@ class RewriteInContainersTest {
                 arguments("for", "for $x in " + STEP + " return $x"),
                 arguments("treat as", "(" + STEP + ") treat as element()*"),
                 arguments("instance of", "(" + STEP + ") instance of element()*"),
+                arguments("castable as", "(" + STEP + " castable as xs:string)"),
                 arguments("cast as", "(" + STEP + " cast as xs:string?)"),
                 arguments("arrow, named", "(" + STEP + ") => count()"),
                 arguments("arrow, argument", "'x' => string-join(" + STEP + " ! string(@n))"),
