@@ -74,7 +74,8 @@ class ExpressionTraversalTest {
                 arguments("lookup", "map { 'a': collection('/db/none')//a[. = 'k1'] }?a", List.of("k1")),
                 arguments("lookup with a key expression", "[ collection('/db/none')//a[. = 'k1'] ]?(count(collection('/db/none')//b[. = 'k2']) + 1)", List.of("k1", "k2")),
                 arguments("switch case value", "switch (collection('/db/none')//c[. = 'k0']) case (collection('/db/none')//a[. = 'k1'] ! 1) return 1 default return collection('/db/none')//b[. = 'k2']", List.of("k0", "k1", "k2")),
-                arguments("castable as", "(collection('/db/none')//a[. = 'k1'] castable as xs:string)", List.of("k1")));
+                arguments("castable as", "(collection('/db/none')//a[. = 'k1'] castable as xs:string)", List.of("k1")),
+                arguments("range", "(count(collection('/db/none')//a[. = 'k1']) to count(collection('/db/none')//b[. = 'k2']))", List.of("k1", "k2")));
     }
 
     @ParameterizedTest(name = "{0}")
