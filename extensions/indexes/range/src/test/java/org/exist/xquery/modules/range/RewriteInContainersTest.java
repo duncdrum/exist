@@ -95,6 +95,7 @@ class RewriteInContainersTest {
                 arguments("union", "(" + STEP + " | " + STEP + ")"),
                 arguments("typeswitch operand", "typeswitch (" + STEP + ") case xs:integer return 1 default return 2"),
                 arguments("switch operand", "switch (" + STEP + ") case 1 return 1 default return 2"),
+                arguments("switch case value", "switch (1) case (" + STEP + " ! 1) return 1 default return 2"),
                 arguments("some, input", "some $x in " + STEP + " satisfies true()"),
                 arguments("some, satisfies", "some $x in (1) satisfies " + STEP),
                 arguments("order by", "for $x in (1) order by count(" + STEP + ") return $x"),
