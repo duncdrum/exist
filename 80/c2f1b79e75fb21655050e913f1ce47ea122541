@@ -1,0 +1,23 @@
+exist-core/src/main/java/org/exist/xquery/RangeExpression.java
+  s_a5ad794a38ba8e::t_23a6374cc1d1e5 40-41,148-165
+exist-core/src/test/java/org/exist/xquery/ExpressionTraversalTest.java
+  s_a5ad794a38ba8e::t_70b0db5b4a1197 77-78
+extensions/indexes/range/src/test/java/org/exist/xquery/modules/range/RewriteInContainersTest.java
+  s_a5ad794a38ba8e::t_723f2594e6ede5 90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80c2f1b79e75fb21655050e913f1ce47ea122541",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
