@@ -469,16 +469,7 @@ public abstract class AbstractRemoteResource extends AbstractRemote
             params.add(path.toString());
             params.add(getProperties());
             final Map<?, ?> table = (Map<?, ?>) collection.execute("describeResource", params);
-            if (table.containsKey("content-length-64bit")) {
-                final Object o = table.get("content-length-64bit");
-                if (o instanceof Long long1) {
-                    retval = long1;
-                } else {
-                    retval = Long.parseLong((String) o);
-                }
-            } else {
-                retval = ((Integer) table.get("content-length"));
-            }
+            retval = ResourceDescription.contentLengthOf(table);
         }
 
         return retval;

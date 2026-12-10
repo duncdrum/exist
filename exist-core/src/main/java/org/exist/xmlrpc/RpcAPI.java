@@ -628,6 +628,20 @@ public interface RpcAPI {
     boolean parseLocal(String localFile, String docName, boolean replace, String mimeType)
             throws EXistException, PermissionDeniedException, SAXException, URISyntaxException;
 
+    /**
+     * Parse a file previously uploaded with upload, like {@link #parseLocal(String, String, boolean, String)}.
+     *
+     * @param localFile temporary file name
+     * @param docName target file name
+     * @param replace true, will replace an existing file
+     * @param mimeType decides whether the file is stored as XML or as a binary resource
+     * @param treatAsXML ignored
+     * @return true, if the file could be stored
+     * @throws EXistException If an internal error occurs
+     * @throws PermissionDeniedException If the current user is not allowed to perform this action
+     * @throws SAXException If the file is not valid XML
+     * @throws URISyntaxException If the URI contains syntax errors
+     */
     boolean parseLocalExt(String localFile, String docName, boolean replace, String mimeType, boolean treatAsXML)
             throws EXistException, PermissionDeniedException, SAXException, URISyntaxException;
 
@@ -1035,7 +1049,7 @@ public interface RpcAPI {
         }
 
         public static RestoreTaskEvent fromCode(final char code) {
-            for (final RestoreTaskEvent restoreTaskEvent : RestoreTaskEvent.values()) {
+            for (final RestoreTaskEvent restoreTaskEvent : values()) {
                 if (restoreTaskEvent.code == code) {
                     return restoreTaskEvent;
                 }

@@ -44,6 +44,8 @@ public class QueryResult extends AbstractCachedResult {
     private final static Logger LOG = LogManager.getLogger(QueryResult.class);
     protected Sequence result;
     protected Properties serialization = null;
+    /** The serialization settings the query request asked for, for maps, arrays and functions. */
+    protected final Properties requestedSerialization = new Properties();
     // set upon failure
     protected XPathException exception = null;
 

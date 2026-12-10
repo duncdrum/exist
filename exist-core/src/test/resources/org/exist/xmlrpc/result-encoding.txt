@@ -1,0 +1,218 @@
+rpc stored-element compile => {}
+rpc stored-element query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<b k="v">x</b>\n</exist:result>
+rpc stored-element queryP => {results=[[/db/result-encoding/d.xml, 1.1]]}
+rpc stored-element queryPT => {results=[{docUri=/db/result-encoding/d.xml, nodeId=1.1, type=element()}]}
+rpc stored-element retrieve => <b k="v">x</b>
+rpc stored-element retrieveFirstChunk => {data=<b k="v">x</b>, offset=0}
+rpc stored-element retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><b k="v">x</b></exist:result>
+rpc stored-element retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1"><b k="v">x</b></exist:result>, offset=0}
+rpc element compile => {}
+rpc element query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<a><b>x</b></a>\n</exist:result>
+rpc element queryP => {results=[[temp_xquery/N, 1]]}
+rpc element queryPT => {results=[{docUri=temp_xquery/N, nodeId=1, type=element()}]}
+rpc element retrieve => <a><b>x</b></a>
+rpc element retrieveFirstChunk => {data=<a><b>x</b></a>, offset=0}
+rpc element retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><a><b>x</b></a></exist:result>
+rpc element retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1"><a><b>x</b></a></exist:result>, offset=0}
+rpc text-node compile => {}
+rpc text-node query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="text()">t</exist:value>\n</exist:result>
+rpc text-node queryP => {results=[[temp_xquery/N, 2]]}
+rpc text-node queryPT => {results=[{docUri=temp_xquery/N, nodeId=2, type=text()}]}
+rpc text-node retrieve => t
+rpc text-node retrieveFirstChunk => {data=t, offset=0}
+rpc text-node retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1">t</exist:result>
+rpc text-node retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">t</exist:result>, offset=0}
+rpc attribute compile => {}
+rpc attribute query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="attribute()">v</exist:value>\n</exist:result>
+rpc attribute queryP => {results=[[temp_xquery/N, 0]]}
+rpc attribute queryPT => {results=[{docUri=temp_xquery/N, nodeId=0, type=attribute()}]}
+rpc attribute retrieve => v
+rpc attribute retrieveFirstChunk => {data=v, offset=0}
+rpc attribute retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1">v</exist:result>
+rpc attribute retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">v</exist:result>, offset=0}
+rpc document compile => {}
+rpc document query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<a>t</a>\n</exist:result>
+rpc document queryP => {results=[[temp_xquery/N, 0]]}
+rpc document queryPT => {results=[{docUri=temp_xquery/N, nodeId=0, type=document-node()}]}
+rpc document retrieve => <a>t</a>
+rpc document retrieveFirstChunk => {data=<a>t</a>, offset=0}
+rpc document retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><a>t</a></exist:result>
+rpc document retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1"><a>t</a></exist:result>, offset=0}
+rpc string compile => {}
+rpc string query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="xs:string">p &lt; q &amp; r</exist:value>\n</exist:result>
+rpc string queryP => {results=[p < q & r]}
+rpc string queryPT => {results=[{type=xs:string, value=p < q & r}]}
+rpc string retrieve => p < q & r
+rpc string retrieveFirstChunk => {data=p < q & r, offset=0}
+rpc string retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><exist:value type="xs:string">p &lt; q &amp; r</exist:value></exist:result>
+rpc string retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">p &lt; q &amp; r</exist:result>, offset=0}
+rpc number compile => {}
+rpc number query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="xs:decimal">1.5</exist:value>\n</exist:result>
+rpc number queryP => {results=[1.5]}
+rpc number queryPT => {results=[{type=xs:decimal, value=1.5}]}
+rpc number retrieve => 1.5
+rpc number retrieveFirstChunk => {data=1.5, offset=0}
+rpc number retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><exist:value type="xs:decimal">1.5</exist:value></exist:result>
+rpc number retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">1.5</exist:result>, offset=0}
+rpc mixed compile => {}
+rpc mixed query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="3" start="1" count="3">\n<exist:value type="xs:string">s</exist:value><e/><exist:value type="xs:integer">2</exist:value>\n</exist:result>
+rpc mixed queryP => {results=[s, [temp_xquery/N, 1], 2]}
+rpc mixed queryPT => {results=[{type=xs:string, value=s}, {docUri=temp_xquery/N, nodeId=1, type=element()}, {type=xs:integer, value=2}]}
+rpc mixed retrieve => s
+rpc mixed retrieveFirstChunk => {data=s, offset=0}
+rpc mixed retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="3"><exist:value type="xs:string">s</exist:value><e/><exist:value type="xs:integer">2</exist:value></exist:result>
+rpc mixed retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="3">s<e/>2</exist:result>, offset=0}
+rpc empty compile => {}
+rpc empty query => <?xml version="1.0"?>\n<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="0"/>
+rpc empty queryP => {results=[]}
+rpc empty queryPT => {results=[]}
+rpc empty retrieve => ERROR XmlRpcException: Failed to invoke method retrieve in class org.exist.xmlrpc.RpcConnection: index out of range
+rpc empty retrieveFirstChunk => ERROR XmlRpcException: Failed to invoke method retrieveFirstChunk in class org.exist.xmlrpc.RpcConnection: index out of range
+rpc empty retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="0"/>
+rpc empty retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="0"/>, offset=0}
+rpc map compile => {}
+rpc map query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="map(*)">map{"k":1}</exist:value>\n</exist:result>
+rpc map queryP => {results=[map{"k":1}]}
+rpc map queryPT => {results=[{type=map(*), value=map{"k":1}}]}
+rpc map retrieve => map{"k":1}
+rpc map retrieveFirstChunk => {data=map{"k":1}, offset=0}
+rpc map retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><exist:value type="map(*)">map{"k":1}</exist:value></exist:result>
+rpc map retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">map{"k":1}</exist:result>, offset=0}
+rpc array compile => {}
+rpc array query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<exist:value type="array(*)">[1,2]</exist:value>\n</exist:result>
+rpc array queryP => {results=[[1,2]]}
+rpc array queryPT => {results=[{type=array(*), value=[1,2]}]}
+rpc array retrieve => [1,2]
+rpc array retrieveFirstChunk => {data=[1,2], offset=0}
+rpc array retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><exist:value type="array(*)">[1,2]</exist:value></exist:result>
+rpc array retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">[1,2]</exist:result>, offset=0}
+rpc option-text compile => {}
+rpc option-text query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<a>t</a>\n</exist:result>
+rpc option-text queryP => {results=[[temp_xquery/N, 1]]}
+rpc option-text queryPT => {results=[{docUri=temp_xquery/N, nodeId=1, type=element()}]}
+rpc option-text retrieve => t
+rpc option-text retrieveFirstChunk => {data=t, offset=0}
+rpc option-text retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><a>t</a></exist:result>
+rpc option-text retrieveAllFirstChunk => {data=t, offset=0}
+rpc syntax-error compile => {column=1, error=err:XPST0003 org.exist.xquery.XPathException: err:XPST0003 unexpected token: null [at line 1, column 4]\n [at line 4, column 1], line=4}
+rpc syntax-error query => ERROR XmlRpcException: Failed to invoke method query in class org.exist.xmlrpc.RpcConnection: org.exist.xquery.StaticXQueryException: err:XPST0003 org.exist.xquery.XPathException: err:XPST0003 unexpected token: null [at line 1, column 4]\n [at line 4, column 1]
+rpc syntax-error queryP => ERROR XmlRpcException: Failed to invoke method queryP in class org.exist.xmlrpc.RpcConnection: org.exist.xquery.StaticXQueryException: err:XPST0003 org.exist.xquery.XPathException: err:XPST0003 unexpected token: null [at line 1, column 4]\n [at line 4, column 1]
+rpc syntax-error queryPT => ERROR XmlRpcException: Failed to invoke method queryPT in class org.exist.xmlrpc.RpcConnection: org.exist.xquery.StaticXQueryException: err:XPST0003 org.exist.xquery.XPathException: err:XPST0003 unexpected token: null [at line 1, column 4]\n [at line 4, column 1]
+rpc stored node retrieve => <b k="v">x</b>
+rpc stored node retrieveFirstChunk => {data=<b k="v">x</b>, offset=0}
+embedded stored-element size => 1
+embedded stored-element content => <b k="v">x</b>
+embedded stored-element sax => <b>x</b>
+embedded stored-element stream => <b k="v">x</b>
+embedded stored-element members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">\n    <b k="v">x</b>\n</exist:result>
+embedded element size => 1
+embedded element content => <a>\n    <b>x</b>\n</a>
+embedded element sax => <a><b>x</b></a>
+embedded element stream => <a>\n    <b>x</b>\n</a>
+embedded element members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">\n    <a>\n        <b>x</b>\n    </a>\n</exist:result>
+embedded text-node size => 1
+embedded text-node content => t
+embedded text-node sax => t
+embedded text-node stream => t
+embedded text-node members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">t</exist:result>
+embedded attribute size => 1
+embedded attribute content => v
+embedded attribute sax => v
+embedded attribute stream => v
+embedded attribute members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">v</exist:result>
+embedded document size => 1
+embedded document content => <a>t</a>
+embedded document sax => <a>t</a>
+embedded document stream => <a>t</a>
+embedded document members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">\n    <a>t</a>\n</exist:result>
+embedded string size => 1
+embedded string content => p < q & r
+embedded string sax => p < q & r
+embedded string stream => p < q & r
+embedded string members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">p &lt; q &amp; r</exist:result>
+embedded number size => 1
+embedded number content => 1.5
+embedded number sax => 1.5
+embedded number stream => 1.5
+embedded number members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">1.5</exist:result>
+embedded mixed size => 3
+embedded mixed content => s
+embedded mixed sax => s
+embedded mixed stream => s
+embedded mixed members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="3">s<e/>2</exist:result>
+embedded empty size => 0
+embedded map size => 1
+embedded map content => map{\n    "k": 1\n}
+embedded map sax => map{\n    "k": 1\n}
+embedded map stream => map{\n    "k": 1\n}
+embedded map members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">map{\n    "k": 1\n}</exist:result>
+embedded array size => 1
+embedded array content => [1,2]
+embedded array sax => [1,2]
+embedded array stream => [1,2]
+embedded array members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">[1,2]</exist:result>
+embedded option-text size => 1
+embedded option-text content => t
+embedded option-text sax => <a>t</a>
+embedded option-text stream => t
+embedded option-text members => t
+embedded syntax-error query => ERROR XMLDBException: err:XPST0003 org.exist.xquery.XPathException: err:XPST0003 unexpected token: null [at line 1, column 4]
+ [at line 4, column 1]
+remote stored-element size => 1
+remote stored-element content => <b k="v">x</b>
+remote stored-element sax => <b>x</b>
+remote stored-element stream => <b k="v">x</b>
+remote stored-element members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1"><b k="v">x</b></exist:result>
+remote element size => 1
+remote element content => <a><b>x</b></a>
+remote element sax => <a><b>x</b></a>
+remote element stream => <a><b>x</b></a>
+remote element members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1"><a><b>x</b></a></exist:result>
+remote text-node size => 1
+remote text-node content => t
+remote text-node sax => ERROR XMLDBException: Content is not allowed in prolog.
+remote text-node stream => t
+remote text-node members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">t</exist:result>
+remote attribute size => 1
+remote attribute content => v
+remote attribute sax => ERROR XMLDBException: Content is not allowed in prolog.
+remote attribute stream => v
+remote attribute members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">v</exist:result>
+remote document size => 1
+remote document content => <a>t</a>
+remote document sax => <a>t</a>
+remote document stream => <a>t</a>
+remote document members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1"><a>t</a></exist:result>
+remote string size => 1
+remote string content => p < q & r
+remote string sax => ERROR XMLDBException: Content is not allowed in prolog.
+remote string stream => p < q & r
+remote string members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">p &lt; q &amp; r</exist:result>
+remote number size => 1
+remote number content => 1.5
+remote number sax => ERROR XMLDBException: Content is not allowed in prolog.
+remote number stream => 1.5
+remote number members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">1.5</exist:result>
+remote mixed size => 3
+remote mixed content => s
+remote mixed sax => ERROR XMLDBException: Content is not allowed in prolog.
+remote mixed stream => s
+remote mixed members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="3">s<e/>2</exist:result>
+remote empty size => 0
+remote map size => 1
+remote map content => map{"k":1}
+remote map sax => ERROR XMLDBException: Content is not allowed in prolog.
+remote map stream => map{"k":1}
+remote map members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">map{"k":1}</exist:result>
+remote array size => 1
+remote array content => [1,2]
+remote array sax => ERROR XMLDBException: Content is not allowed in prolog.
+remote array stream => [1,2]
+remote array members => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">[1,2]</exist:result>
+remote option-text size => 1
+remote option-text content => t
+remote option-text sax => ERROR XMLDBException: Content is not allowed in prolog.
+remote option-text stream => t
+remote option-text members => t
+remote syntax-error query => ERROR XMLDBException: Failed to invoke method queryPT in class org.exist.xmlrpc.RpcConnection: org.exist.xquery.StaticXQueryException: err:XPST0003 org.exist.xquery.XPathException: err:XPST0003 unexpected token: null [at line 1, column 4]
+ [at line 4, column 1]
