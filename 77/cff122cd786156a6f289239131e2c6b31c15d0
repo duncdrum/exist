@@ -1,0 +1,19 @@
+exist-core/src/test/java/org/exist/test/pathshapes/PathShapes.java
+  s_a5ad794a38ba8e::t_4743f3a3c7620d 301-339,665-667
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "77cff122cd786156a6f289239131e2c6b31c15d0",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
