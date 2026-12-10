@@ -1,0 +1,44 @@
+extensions/indexes/lucene/src/test/xquery/lucene/vector-embed.xqm
+  s_e291c5a1704927::t_d19744a18bff7e 64,93
+exist-core/src/test/java/org/exist/test/pathshapes/PathShapes.java
+  s_a5ad794a38ba8e::t_13f1a50399ae41 299,355-356,359,370,372,619-634,638-640,643-644,647-648,650-651,653-657
+  s_a5ad794a38ba8e::t_df7576315a5059 513-526
+  s_a5ad794a38ba8e::t_a6c1d885e55933 352-354
+  s_a5ad794a38ba8e::t_d7c09e660c1978 357-358
+  s_a5ad794a38ba8e::t_06500b90fdb3fd 360-361
+  s_a5ad794a38ba8e::t_c85575aff0e198 368-369
+  s_a5ad794a38ba8e::t_f54d49cecda22d 371
+  s_a5ad794a38ba8e::t_fa29f94e575f8c 373-375
+  s_a5ad794a38ba8e::t_83820e2b7b56f6 279-282,294,344-351
+  s_a5ad794a38ba8e::t_4743f3a3c7620d 301-339,665-667
+extensions/indexes/range/pom.xml
+  s_a5ad794a38ba8e::t_620840b200c637 143-154
+extensions/indexes/range/src/test/java/xquery/range/PathShapesOracleTest.java
+  s_a5ad794a38ba8e::t_f36198f7fd1142 1-238,241,243-244
+  s_a5ad794a38ba8e::t_ad4181b17fde22 239
+  s_a5ad794a38ba8e::t_dd757dc2b9b1df 240,242,245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c4cba0f85a7a7e1ab16c8e947a7a0b568a4bdc9f",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_e291c5a1704927": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5859a35c-13ef-4612-8412-72db76b0df89",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
