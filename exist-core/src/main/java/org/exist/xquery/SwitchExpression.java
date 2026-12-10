@@ -149,6 +149,9 @@ public class SwitchExpression extends AbstractExpression implements Operands {
         contextInfo.setParent(this);
         operand.analyze(contextInfo);
         for (final Case next : cases) {
+            for (final Expression caseOperand : next.operands) {
+                caseOperand.analyze(contextInfo);
+            }
             next.returnClause.analyze(contextInfo);
         }
         defaultClause.returnClause.analyze(contextInfo);
