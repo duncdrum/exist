@@ -1,0 +1,51 @@
+exist-core/src/test/java/org/exist/test/pathshapes/PathShapes.java
+  s_a5ad794a38ba8e::t_2719ecf06e2db1 1-682
+extensions/indexes/lucene/src/test/java/xquery/lucene/PathShapesTest.java
+  s_a5ad794a38ba8e::t_a336fb9e432231 1-444
+extensions/indexes/lucene/src/test/xquery/lucene/ft-query-forms.xqm
+  s_a5ad794a38ba8e::t_18d8b137a1f77b 211,221
+extensions/indexes/lucene/src/test/xquery/lucene/path-shapes.xqm
+  s_a5ad794a38ba8e::t_3c12fb0f553c92 1-672
+extensions/indexes/lucene/src/test/xquery/lucene/vector-embed.xqm
+  s_a5ad794a38ba8e::t_da9b974d2cfdca 61,64,90,93
+extensions/indexes/lucene/src/test/xquery/unoptimized-known-failures.lst
+  s_a5ad794a38ba8e::t_140dd022c5cd37 4-15
+extensions/indexes/ngram/src/test/java/xquery/ngram/PathShapesTest.java
+  s_a5ad794a38ba8e::t_990afc2c0f3dc4 1-171
+extensions/indexes/ngram/src/test/xquery/ngram/path-shapes.xqm
+  s_a5ad794a38ba8e::t_35ca57fe630eac 1-277
+extensions/indexes/ngram/src/test/xquery/unoptimized-known-failures.lst
+  s_a5ad794a38ba8e::t_078b6e4ae24406 6-9
+extensions/indexes/range/pom.xml
+  s_a5ad794a38ba8e::t_bef6dfb6b5ef2f 149-155
+extensions/indexes/range/src/main/java/org/exist/xquery/modules/range/RangeQueryRewriter.java
+  s_a5ad794a38ba8e::t_d0243e546fb3c8 178-180
+extensions/indexes/range/src/test/java/org/exist/xquery/modules/range/LiteralFlagsRewriteTest.java
+  s_a5ad794a38ba8e::t_00fa38bffabcce 1-132
+extensions/indexes/range/src/test/java/xquery/range/PathShapesOracleTest.java
+  s_a5ad794a38ba8e::t_8faef2120f5d87 1-245
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  s_a5ad794a38ba8e::t_e2e960c5ab9bfc 1-864
+extensions/indexes/range/src/test/xquery/range/path-shapes-noindex.xqm
+  s_a5ad794a38ba8e::t_2903aac8912b34 1-559
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  s_a5ad794a38ba8e::t_0be38a3abe8a14 1-790
+extensions/indexes/range/src/test/xquery/unoptimized-known-failures.lst
+  s_a5ad794a38ba8e::t_34ffbc9c363aff 135-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "eb71afa4b9cb5e303923541b17307fa58915e7fc",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
