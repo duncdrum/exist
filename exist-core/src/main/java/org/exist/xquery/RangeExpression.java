@@ -37,8 +37,8 @@ import javax.annotation.Nullable;
  */
 public class RangeExpression extends PathExpr {
 
-    final Expression start;
-    final Expression end;
+    Expression start;
+    Expression end;
 
     public RangeExpression(final XQueryContext context, final Expression startExpr, final Expression endExpr) {
         super(context);
@@ -144,5 +144,22 @@ public class RangeExpression extends PathExpr {
 
     public Expression simplify() {
         return this;
+    }
+
+    @Override
+    public void accept(final ExpressionVisitor visitor) {
+        super.accept(visitor);
+        start.accept(visitor);
+        end.accept(visitor);
+    }
+
+    @Override
+    public void replace(final Expression oldExpr, final Expression newExpr) {
+        // a range has no steps of its own: its two bounds are all it holds
+        if (start == oldExpr) {
+            start = newExpr;
+        } else if (end == oldExpr) {
+            end = newExpr;
+        }
     }
 }

@@ -87,6 +87,7 @@ class RewriteInContainersTest {
                 arguments("value comparison", "(" + STEP + " eq 'x')"),
                 arguments("arithmetic", "(count(" + STEP + ") + 1)"),
                 arguments("string concat", "(" + STEP + " || 'x')"),
+                arguments("range", "(1 to count(" + STEP + "))"),
                 arguments("unary minus", "(-count(" + STEP + "))"),
                 arguments("sequence", "(" + STEP + ", 1)"),
                 arguments("union", "(" + STEP + " | " + STEP + ")"),
