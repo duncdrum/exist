@@ -1,0 +1,19 @@
+exist-core/src/main/java/org/exist/xquery/ArrowOperator.java
+  s_a5ad794a38ba8e::t_5b57ae39f8e5d2 258-264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "be677e17365d8e8618af8e2dc0921c08c9e1a5a5",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
