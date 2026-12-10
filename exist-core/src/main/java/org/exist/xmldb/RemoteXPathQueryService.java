@@ -21,12 +21,12 @@
  */
 package org.exist.xmldb;
 
+import javax.xml.transform.OutputKeys;
 import java.io.IOException;
 import java.io.Writer;
 import java.util.*;
 
 import org.apache.xmlrpc.client.XmlRpcClient;
-import org.exist.util.serializer.FunctionItemSerializer;
 import org.exist.source.Source;
 import org.exist.storage.serializers.EXistOutputKeys;
 import org.exist.util.Leasable;
@@ -41,6 +41,34 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.xmldb.api.base.ResourceType.XML_RESOURCE;
 
 public class RemoteXPathQueryService extends AbstractRemoteService implements EXistXPathQueryService, EXistXQueryService {
+
+    /**
+     * Named one by one: the collection's properties can hold other things, such as the admin client's user and password.
+     */
+    private static final List<String> SERIALIZATION_SETTINGS = List.of(
+            OutputKeys.METHOD,
+            OutputKeys.INDENT,
+            OutputKeys.OMIT_XML_DECLARATION,
+            OutputKeys.STANDALONE,
+            OutputKeys.MEDIA_TYPE,
+            OutputKeys.DOCTYPE_PUBLIC,
+            OutputKeys.DOCTYPE_SYSTEM,
+            OutputKeys.CDATA_SECTION_ELEMENTS,
+            EXistOutputKeys.OUTPUT_DOCTYPE,
+            EXistOutputKeys.EXPAND_XINCLUDES,
+            EXistOutputKeys.PROCESS_XSL_PI,
+            EXistOutputKeys.HIGHLIGHT_MATCHES,
+            EXistOutputKeys.ADD_EXIST_ID,
+            EXistOutputKeys.INDENT_SPACES,
+            EXistOutputKeys.ITEM_SEPARATOR,
+            EXistOutputKeys.INSERT_FINAL_NEWLINE,
+            EXistOutputKeys.ALLOW_DUPLICATE_NAMES,
+            EXistOutputKeys.JSONP,
+            EXistOutputKeys.JSON_ARRAY_OUTPUT,
+            EXistOutputKeys.JSON_IGNORE_WHITESPACE_TEXT_NODES,
+            EXistOutputKeys.JSON_NODE_OUTPUT_METHOD,
+            EXistOutputKeys.JSON_OUTPUT_NS_PREFIX,
+            EXistOutputKeys.JSON_PREFIX_ATTRIBUTES);
 
     private final Leasable<XmlRpcClient> leasableXmlRpcClient;
     private final Map<String, String> namespaceMappings = new HashMap<>();
@@ -135,9 +163,9 @@ public class RemoteXPathQueryService extends AbstractRemoteService implements EX
         return optParams;
     }
 
-    /** Maps, arrays and functions are serialized while the query runs on the server, so it has to know how. */
+    /** The server keeps these from the request that runs a query, and writes the results with them. */
     private void addSerialization(final Map<String, Object> optParams) {
-        for (final String name : FunctionItemSerializer.SETTINGS) {
+        for (final String name : SERIALIZATION_SETTINGS) {
             final String value = outputProperties.getProperty(name);
             if (value != null) {
                 optParams.put(name, value);

@@ -98,8 +98,6 @@ public class XMLDBXQueryTask extends AbstractXMLDBTask {
             } else {
                 final EXistXQueryService service = base.getService(EXistXQueryService.class);
 
-                // set pretty-printing on
-                service.setProperty(OutputKeys.INDENT, "yes");
                 service.setProperty(OutputKeys.ENCODING, UTF_8.name());
 
                 for (final Variable var : variables) {
