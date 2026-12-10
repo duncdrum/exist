@@ -64,7 +64,8 @@ class ExpressionTraversalTest {
                 arguments("curly array", "array { collection('/db/none')//a[. = 'k1'], collection('/db/none')//b[. = 'k2'] }", List.of("k1", "k2")),
                 arguments("map", "map { 'x': collection('/db/none')//a[. = 'k1'], 'y': collection('/db/none')//b[. = 'k2'] }", List.of("k1", "k2")),
                 arguments("typeswitch", "typeswitch (collection('/db/none')//c[. = 'k0']) case xs:integer return collection('/db/none')//a[. = 'k1'] default return collection('/db/none')//b[. = 'k2']", List.of("k0", "k1", "k2")),
-                arguments("switch", "switch (collection('/db/none')//c[. = 'k0']) case 1 return collection('/db/none')//a[. = 'k1'] default return collection('/db/none')//b[. = 'k2']", List.of("k0", "k1", "k2")));
+                arguments("switch", "switch (collection('/db/none')//c[. = 'k0']) case 1 return collection('/db/none')//a[. = 'k1'] default return collection('/db/none')//b[. = 'k2']", List.of("k0", "k1", "k2")),
+                arguments("treat as", "(collection('/db/none')//a[. = 'k1']) treat as element()*", List.of("k1")));
     }
 
     @ParameterizedTest(name = "{0}")
