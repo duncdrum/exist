@@ -1,0 +1,27 @@
+exist-core/src/main/java/org/exist/xquery/TypeswitchExpression.java
+  s_a5ad794a38ba8e::t_690b3b3469114f 210-211
+exist-core/src/main/java/org/exist/xquery/CombiningExpression.java
+  s_a5ad794a38ba8e::t_c7fb5bcc985bc9 150
+exist-core/src/main/java/org/exist/xquery/functions/array/ArrayConstructor.java
+  s_a5ad794a38ba8e::t_dfdf1cf8b872d6 108-109
+exist-core/src/test/java/org/exist/xquery/ExpressionTraversalTest.java
+  s_a5ad794a38ba8e::t_70cd09ff455bfa 1-95
+exist-core/src/main/java/org/exist/xquery/AbstractExpression.java
+  s_a5ad794a38ba8e::t_83326de80b9fed 152-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "932737cfc0677a6d1072f4c237508acdde6d95e8",
+  "prompts": {},
+  "sessions": {
+    "s_a5ad794a38ba8e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b28664a9-5c4d-4e7f-ad8f-0c40553b597c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
