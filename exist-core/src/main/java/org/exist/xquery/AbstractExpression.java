@@ -149,6 +149,20 @@ public abstract class AbstractExpression implements Expression {
         visitor.visit(this);
     }
 
+    /**
+     * Passes the visitor to each operand, for an expression whose {@code accept} walks its operands and nothing else. The
+     * order is the one {@link Operands#forEachOperand} gives, which is the order of the visit: a visitor such as the
+     * optimizer depends on it, so an expression that derives its {@code accept} lists its operands in the order it
+     * always visited them.
+     *
+     * @param visitor the visitor
+     */
+    protected final void acceptOperands(final ExpressionVisitor visitor) {
+        if (this instanceof final Operands operands) {
+            operands.forEachOperand(operand -> operand.accept(visitor));
+        }
+    }
+
     @Override
     public void setASTNode(XQueryAST ast) {
         if(ast != null) {
