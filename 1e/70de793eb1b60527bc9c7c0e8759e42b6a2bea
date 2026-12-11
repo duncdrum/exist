@@ -1,0 +1,27 @@
+exist-docker/src/main/resources-filtered/README.md
+  s_9866b72b2e3ec2::t_33368618878885 325-326
+exist-docker/AGENTS.md
+  s_9866b72b2e3ec2::t_33368618878885 42
+exist-docker/pom.xml
+  s_9866b72b2e3ec2::t_33368618878885 209-211
+.github/workflows/ci-container.yml
+  s_9866b72b2e3ec2::t_45ff6e79d97ddf 174-175,179,211-213,224-225,229-230,232
+  s_9866b72b2e3ec2::t_5361df51cd443c 45,125-157,215,234,240
+  s_9866b72b2e3ec2::t_54a8d359d0c490 159-161,173,228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1e70de793eb1b60527bc9c7c0e8759e42b6a2bea",
+  "prompts": {},
+  "sessions": {
+    "s_9866b72b2e3ec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05da5129-28f1-4c80-89f2-3dee02981a42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}

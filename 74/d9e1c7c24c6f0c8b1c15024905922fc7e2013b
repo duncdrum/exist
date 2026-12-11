@@ -1,0 +1,28 @@
+exist-docker/src/main/resources-filtered/README.md
+  s_9866b72b2e3ec2::t_b1c8218fbbe5b7 379-382,384-386,389-393,396-397,400-403,406-408
+  s_c8e85ad05ec8b9::t_a9c575f3097717 379-382,384-386,389-393,396-397,400-403,406-408
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "74d9e1c7c24c6f0c8b1c15024905922fc7e2013b",
+  "prompts": {},
+  "sessions": {
+    "s_9866b72b2e3ec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05da5129-28f1-4c80-89f2-3dee02981a42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
