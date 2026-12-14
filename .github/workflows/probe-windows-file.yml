@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           mvn -B --no-transfer-progress test -pl extensions/modules/file -D'dependency-check.skip' -D'license.skip' \
-            -Dtest='MappedDeletionProbeTest,EmbeddedBinariesTest,XmldbBinariesTest,RestBinariesTest' -Dmaven.test.failure.ignore=true 2>&1 | tee probe.log
+            -Dtest='BinaryLifecycleProbeTest,MappedDeletionProbeTest,EmbeddedBinariesTest,XmldbBinariesTest,RestBinariesTest' -Dmaven.test.failure.ignore=true 2>&1 | tee probe.log
           {
             echo '### PROBE lines'
             echo '```'
