@@ -1,0 +1,46 @@
+# PROBE branch only, never for a PR: runs just the exist-file binary tests (plus the mapped-file probe) on Windows.
+name: Probe Windows mapped file deletion
+on:
+  push:
+    branches: ['probe/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  MAVEN_OPTS: -DtrimStackTrace=false
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: ./.github/actions/maven-cache
+        with:
+          java-version: '21'
+      - name: Build exist-file and what it needs
+        shell: bash
+        run: mvn -V -B --no-transfer-progress -T 1C install -pl extensions/modules/file -am -DskipTests -D'dependency-check.skip' -D'license.skip' -D'docker=false'
+        timeout-minutes: 30
+      - name: Run probe and binary tests
+        shell: bash
+        run: |
+          mvn -B --no-transfer-progress test -pl extensions/modules/file -D'dependency-check.skip' -D'license.skip' \
+            -Dtest='PooledRetentionProbeTest,BinaryLifecycleProbeTest,MappedDeletionProbeTest,EmbeddedBinariesTest,XmldbBinariesTest,RestBinariesTest' -Dmaven.test.failure.ignore=true 2>&1 | tee probe.log
+          {
+            echo '### PROBE lines'
+            echo '```'
+            grep -h 'PROBE|' probe.log | sed 's/^.*PROBE|/PROBE|/' || true
+            echo '```'
+            echo '### Temp dir warnings'
+            echo "TempDirDeletionStrategy lines: $(grep -c 'TempDirDeletionStrategy' probe.log || true)"
+            echo "Tests run summary: $(grep 'Tests run:' probe.log | tail -1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: probe-log
+          path: probe.log
