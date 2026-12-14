@@ -263,12 +263,13 @@ public class FunctionCall extends Function {
             }
         }
 
-        functionDef.setArguments(seq, contextDocs);
-        
         if(isRecursive()) {
             //LOG.warn("Tail recursive function: " + functionDef.getSignature().toString());
+            // PROBE F2: the deferred call sets the arguments on its own clone; setting them on the shared
+            // function definition here left them on the (pooled) expression tree.
             return new DeferredFunctionCallImpl(this, contextSequence, contextItem, seq, contextDocs);
         } else {
+            functionDef.setArguments(seq, contextDocs);
             
             //XXX: should we have it? org.exist.xquery.UserDefinedFunction do a call -shabanovd
             context.stackEnter(this);
