@@ -26,6 +26,7 @@ import org.exist.xmldb.XmldbURI;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.io.TempDirDeletionStrategy;
 
@@ -64,6 +65,24 @@ public abstract class AbstractBinariesTest<T, U, E extends Exception> {
     @AfterEach
     public void cleanup() throws Exception {
         removeCollection(TEST_COLLECTION);
+    }
+
+    /** PROBE: after each test, which temp files can no longer be deleted, and does a GC free them? */
+    @AfterEach
+    public void probeStuckFiles(final TestInfo info) throws Exception {
+        final File[] files = temporaryFolder.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (final File f : files) {
+            final String first = MappedDeletionProbeTest.tryDelete(f.toPath());
+            String then = "-";
+            if (!first.equals("deleted")) {
+                then = MappedDeletionProbeTest.deleteWithGc(f.toPath());
+            }
+            MappedDeletionProbeTest.log("AFTEREACH|" + getClass().getSimpleName() + "|" + info.getTestMethod().map(m -> m.getName()).orElse("?")
+                    + "|" + f.getName() + "|first=" + first + "|then=" + then);
+        }
     }
 
     /**
