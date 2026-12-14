@@ -215,4 +215,15 @@ class BinaryValueFromFileStreamTest {
             Files.deleteIfExists(all);
         }
     }
+
+    /**
+     * The stream reads the file through the value's channel, so it stops with the value: closing the value
+     * ends the streams that were taken from it.
+     */
+    @Test
+    void aStreamOfAClosedValueCannotBeRead() throws Exception {
+        final InputStream in = value.getInputStream();
+        value.close();
+        assertThrows(IOException.class, () -> in.read(new byte[16]));
+    }
 }
