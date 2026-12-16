@@ -4,10 +4,13 @@ exist-core/src/main/java/org/exist/dom/persistent/ExtArrayNodeSet.java
   s_f8a57beda944ea::t_9956d80a71acaf 870-871,905-906
 exist-core/src/main/java/org/exist/dom/persistent/NewArrayNodeSet.java
   s_f8a57beda944ea::t_2d55aacd7609be 311-312,347-348
+  s_f8a57beda944ea::t_51bb26a5384964 218
 exist-core/src/main/java/org/exist/xquery/LocationStep.java
   s_f8a57beda944ea::t_8e44327ca1179d 557-612,623,635,639-646,648-649,670-671,673,676
 exist-core/src/main/java/org/exist/xquery/functions/fn/FunNot.java
   s_f8a57beda944ea::t_c7c03b0e2ac1bb 124,126-144,146-150,157-169
+exist-core/src/main/java/org/exist/dom/persistent/NodeProxy.java
+  s_f8a57beda944ea::t_d6323e85af2adb 348,357
 ---
 {
   "schema_version": "authorship/3.0.0",
