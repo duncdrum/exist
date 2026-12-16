@@ -1,0 +1,14 @@
+exist-architecture-tests/src/test/resources/archunit_store/83563931-c859-448a-b934-72b0a93d87ef
+  h_ff0005bef58c9d 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4a6a615556f99f08e099bd2eb533909ecc34be77",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
