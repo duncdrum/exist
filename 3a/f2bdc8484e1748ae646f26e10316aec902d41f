@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/storage/serializers/Serializer.java
+  s_07b969686afed3::t_e9fd3ec5f4df01 684-685,698,702-716,887-888
+extensions/indexes/lucene/src/test/xquery/lucene/serialize.xql
+  s_07b969686afed3::t_e969ed794deb90 160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3af2bdc8484e1748ae646f26e10316aec902d41f",
+  "prompts": {},
+  "sessions": {
+    "s_07b969686afed3": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "04454729-f889-4938-a150-fff206d6eb3e",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
