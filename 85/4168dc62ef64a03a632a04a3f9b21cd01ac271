@@ -1,0 +1,14 @@
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunNot.java
+  h_ff0005bef58c9d 116,151-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "854168dc62ef64a03a632a04a3f9b21cd01ac271",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
