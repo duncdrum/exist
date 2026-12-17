@@ -48,7 +48,7 @@ org.exist.dom.persistent.VirtualNodeSet.getNodes() calls NodeProxy.deepCopyConte
 org.exist.dom.persistent.VirtualNodeSet.setSelfIsContext() calls NodeProxy.addContextNode
 org.exist.indexing.lucene.LuceneIndexWorker$LuceneHitCollector$LuceneHitLeafCollector.processDirectHit(int, org.exist.dom.persistent.NodeProxy, org.exist.indexing.lucene.LuceneMatch, int) calls NodeProxy.propagatePredicateContextFrom
 org.exist.indexing.ngram.NGramIndexWorker$SearchCallback.ownNode(org.exist.dom.persistent.NodeProxy) calls NodeProxy.copyContext
-org.exist.indexing.range.RangeIndexWorker$SearchCollector$SearchLeafCollector.collect(int) calls NodeProxy.propagatePredicateContextFrom
+org.exist.indexing.range.RangeIndexWorker$SearchCollector$SearchLeafCollector.addBelowContext(int, org.exist.dom.persistent.DocumentImpl, org.exist.numbering.NodeId) calls NodeProxy.propagatePredicateContextFrom
 org.exist.storage.structural.NativeStructuralIndexWorker$FindDescendantsCallback.indexInfo(org.exist.storage.btree.Value, long) calls NodeProxy.addContextNode
 org.exist.storage.structural.NativeStructuralIndexWorker$FindDescendantsCallback.indexInfo(org.exist.storage.btree.Value, long) calls NodeProxy.propagatePredicateContextFrom
 org.exist.storage.structural.NativeStructuralIndexWorker.findAncestorsByTagName(byte, org.exist.dom.QName, int, org.exist.dom.persistent.DocumentSet, org.exist.dom.persistent.NodeSet, int) calls NodeProxy.propagatePredicateContextFrom
