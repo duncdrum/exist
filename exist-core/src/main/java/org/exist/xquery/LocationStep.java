@@ -1699,4 +1699,8 @@ public class LocationStep extends Step implements CallScopedState {
         }
     }
 
+    @Override
+    public ContextOrigin contextOrigin() {
+        return ContextOrigin.CONTEXT;
+    }
 }

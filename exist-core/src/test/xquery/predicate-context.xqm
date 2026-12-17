@@ -170,3 +170,18 @@ declare
 function t:wildcard-self() {
     t:difference(function($d) { $d//div[*[.]]/@n })
 };
+
+(: a where clause runs on everything its variable is bound to: a path from that variable is found from there :)
+declare
+    %test:assertEmpty
+function t:where-clause-over-a-variable() {
+    t:difference(function($d) {
+        (
+            count(for $p in $d//p where $p/text() eq "x" return $p),
+            count(for $v in $d//div where $v/@n eq "1" return $v),
+            count(for $p in $d//p where $p/text() = "x" return $p),
+            count(for $p in $d//p where not($p/text() = "x") return $p),
+            count(for $v in $d//div where not($v/head) return $v)
+        )
+    })
+};
