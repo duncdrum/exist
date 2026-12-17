@@ -22,6 +22,7 @@
 package org.exist.xquery.functions.fn;
 
 import org.exist.dom.QName;
+import org.exist.xquery.ContextOrigin;
 import org.exist.xquery.*;
 import org.exist.xquery.value.FunctionParameterSequenceType;
 import org.exist.xquery.value.FunctionReturnSequenceType;
@@ -112,4 +113,9 @@ public class FunReverse extends Function {
         return result;
 	}
 
+    /** Every node of the argument is kept. */
+    @Override
+    public ContextOrigin contextOrigin() {
+        return getArgument(0).contextOrigin();
+    }
 }

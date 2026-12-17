@@ -22,6 +22,7 @@
 package org.exist.xquery.functions.map;
 
 import io.lacuna.bifurcan.IMap;
+import org.exist.xquery.ContextOrigin;
 import org.exist.xquery.*;
 import org.exist.xquery.util.ExpressionDumper;
 import org.exist.xquery.value.AtomicValue;
@@ -152,5 +153,12 @@ public class MapExpr extends AbstractExpression {
             key.resetState(postOptimization);
             value.resetState(postOptimization);
         }
+    }
+
+    /** A map holds the nodes of its values; the keys matter only if those read nothing from the context. */
+    @Override
+    public ContextOrigin contextOrigin() {
+        return ContextOrigin.ofEach(mappings.stream().map(mapping -> mapping.value))
+                .withSearchKey(ContextOrigin.ofEach(mappings.stream().map(mapping -> mapping.key)));
     }
 }
