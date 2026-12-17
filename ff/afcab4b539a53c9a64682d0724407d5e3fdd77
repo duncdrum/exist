@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/xquery/FilteredExpression.java
+  s_448865bd7da779::t_b5f0ba2a4301ea 101
+exist-core/src/main/java/org/exist/xquery/Predicate.java
+  s_448865bd7da779::t_90f8d511077a1b 63-65,114-115,190,234-242,244-247,249,289,297,785-789
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ffafcab4b539a53c9a64682d0724407d5e3fdd77",
+  "prompts": {},
+  "sessions": {
+    "s_448865bd7da779": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05115887-3f06-46a3-9c9f-5234265b05cf",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
