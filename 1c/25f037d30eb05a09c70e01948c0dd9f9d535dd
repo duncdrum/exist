@@ -1,0 +1,23 @@
+exist-core/src/main/java/org/exist/xquery/GeneralComparison.java
+  s_448865bd7da779::t_41f907e2da492a 256-259,261
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunNot.java
+  s_448865bd7da779::t_aef75a69f3fd09 85-88,90
+exist-core/src/test/xquery/predicate-context.xqm
+  s_448865bd7da779::t_dbad19793a207b 173-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1c25f037d30eb05a09c70e01948c0dd9f9d535dd",
+  "prompts": {},
+  "sessions": {
+    "s_448865bd7da779": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05115887-3f06-46a3-9c9f-5234265b05cf",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
