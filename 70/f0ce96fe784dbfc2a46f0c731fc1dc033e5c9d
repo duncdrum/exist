@@ -1,0 +1,19 @@
+exist-architecture-tests/src/test/resources/archunit_store/83563931-c859-448a-b934-72b0a93d87ef
+  s_448865bd7da779::t_a4e95b173fc860 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "70f0ce96fe784dbfc2a46f0c731fc1dc033e5c9d",
+  "prompts": {},
+  "sessions": {
+    "s_448865bd7da779": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05115887-3f06-46a3-9c9f-5234265b05cf",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
