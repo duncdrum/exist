@@ -1,0 +1,16 @@
+exist-core/src/main/java/org/exist/storage/serializers/Serializer.java
+  h_ff0005bef58c9d 684-685,698,702-716,887-888
+extensions/indexes/lucene/src/test/xquery/lucene/serialize.xql
+  h_ff0005bef58c9d 160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a4c2d922d11894f5b2b822a9025571b2d82eaa36",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
