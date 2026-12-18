@@ -21,6 +21,7 @@
  */
 package org.exist.xquery.functions.array;
 
+import org.exist.xquery.ContextOrigin;
 import org.exist.xquery.*;
 import org.exist.xquery.util.ExpressionDumper;
 import org.exist.xquery.value.Item;
@@ -107,5 +108,11 @@ public class ArrayConstructor extends AbstractExpression implements Operands {
     @Override
     public void accept(final ExpressionVisitor visitor) {
         acceptOperands(visitor);
+    }
+
+    /** An array holds the nodes of its members. */
+    @Override
+    public ContextOrigin contextOrigin() {
+        return ContextOrigin.ofEach(arguments.stream());
     }
 }

@@ -1683,4 +1683,8 @@ public class LocationStep extends Step {
         }
     }
 
+    @Override
+    public ContextOrigin contextOrigin() {
+        return ContextOrigin.CONTEXT;
+    }
 }

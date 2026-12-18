@@ -191,4 +191,14 @@ public class Lookup extends AbstractExpression implements Operands {
         super.accept(visitor);
         acceptOperands(visitor);
     }
+
+    /** What is looked into produces the nodes; the key matters only if that reads nothing from the context. */
+    @Override
+    public ContextOrigin contextOrigin() {
+        if (contextExpression == null) {
+            return ContextOrigin.MIXED;
+        }
+        final ContextOrigin source = contextExpression.contextOrigin();
+        return keyExpression == null ? source : source.withSearchKey(keyExpression.contextOrigin());
+    }
 }
