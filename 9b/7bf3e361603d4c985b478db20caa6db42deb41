@@ -1,0 +1,63 @@
+exist-core/src/main/java/org/exist/xquery/AndPredicateSplitter.java
+  s_8e301e53127fcd::t_9a5cd532de06e1 85-87
+exist-core/src/test/java/org/exist/xquery/DependencyFocusTest.java
+  s_e5206c93453c00::t_72938cf2cae672 290
+  s_e5206c93453c00::t_e9f22c99020196 266
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunId.java
+  s_08a35b20d866fa::t_89af2fb2735646 208-216,219
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunElementWithId.java
+  s_08a35b20d866fa::t_e0e628f8dd4a0d 175-180,183
+  s_08a35b20d866fa::t_bbc02cb82d4955 46
+exist-core/src/test/xquery/id-in-predicate.xqm
+  s_08a35b20d866fa::t_c9c915d56d252c 1-122
+exist-core/src/test/xquery/focus-in-key.xqm
+  s_e84902f729ea00::t_4365bc154eb4c4 169-210
+extensions/indexes/range/src/main/java/org/exist/xquery/modules/range/RangeQueryRewriter.java
+  s_e5206c93453c00::t_a1ebb514d44c96 160
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  s_e5206c93453c00::t_0adfd9146f595c 281,301,321,341,392-405,807
+extensions/indexes/range/src/test/xquery/range/path-shapes-noindex.xqm
+  s_e5206c93453c00::t_05ff57f3b4e7b4 495-498,508,520
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  s_e5206c93453c00::t_7825de1b4bd5ef 412-415,418-419,425,437-438,446-449,452-453,459,471-472,480-482,486-487,493,505-506,514-517,527,530,539,627-648
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9b7bf3e361603d4c985b478db20caa6db42deb41",
+  "prompts": {},
+  "sessions": {
+    "s_08a35b20d866fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4d43f9a-9b92-4ee3-9546-4ed212585945",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_8e301e53127fcd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f75dbb69-42d0-4bb1-87f5-82c455cb06a5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_e5206c93453c00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91285408-4d6c-4cd6-9ef8-568e634eef07",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_e84902f729ea00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0e4d37f-1d01-49a6-8c9d-a6b05a0cbb25",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
