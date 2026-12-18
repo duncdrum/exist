@@ -105,9 +105,7 @@ public class ArrayConstructor extends AbstractExpression implements Operands {
     }
 
     @Override
-    public void accept(ExpressionVisitor visitor) {
-        for (Expression expr: arguments) {
-            expr.accept(visitor);
-        }
+    public void accept(final ExpressionVisitor visitor) {
+        acceptOperands(visitor);
     }
 }
