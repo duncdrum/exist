@@ -117,6 +117,23 @@ class ClientWindowCollectionTest {
     }
 
     @Test
+    void aWindowKeepsItsOwnCollectionWhateverContextItPicks() throws XMLDBException {
+        final Collection home = client.openCurrentCollection();
+        final WindowCollections handles = new WindowCollections(client, home);
+
+        handles.select("/db/b");
+        final Collection context = handles.context();
+        handles.select("/db/missing");
+
+        assertThat(handles.home().getName()).isEqualTo("/db/a");
+        assertThat(handles.context().getName()).isEqualTo("/db/b");
+
+        handles.close();
+        assertThat(home.isOpen()).isFalse();
+        assertThat(context.isOpen()).isFalse();
+    }
+
+    @Test
     void theHandleOfAWindowHasTheClientsSettings() throws XMLDBException {
         client.process("set expand-xincludes=no");
 
