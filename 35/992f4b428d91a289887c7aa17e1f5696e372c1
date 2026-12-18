@@ -1,0 +1,34 @@
+exist-architecture-tests/src/test/java/org/exist/architecture/ArchitectureTest.java
+  h_ff0005bef58c9d 45-47
+exist-architecture-tests/src/test/java/org/exist/architecture/PredicateContextRules.java
+  h_ff0005bef58c9d 1-83
+exist-architecture-tests/src/test/resources/archunit_store/83563931-c859-448a-b934-72b0a93d87ef
+  h_ff0005bef58c9d 1-83
+exist-architecture-tests/src/test/resources/archunit_store/stored.rules
+  h_ff0005bef58c9d 7
+exist-core/src/main/java/org/exist/dom/persistent/ExtArrayNodeSet.java
+  h_ff0005bef58c9d 932
+exist-core/src/main/java/org/exist/dom/persistent/NewArrayNodeSet.java
+  h_ff0005bef58c9d 536
+exist-core/src/main/java/org/exist/dom/persistent/NodeProxy.java
+  h_ff0005bef58c9d 700-701,705,708-709,713-714,718,721-724,728,731,734-749
+exist-core/src/main/java/org/exist/dom/persistent/NodeSetHelper.java
+  h_ff0005bef58c9d 104-105,211-212,296-297,299,694-708
+exist-core/src/main/java/org/exist/xquery/OpAnd.java
+  h_ff0005bef58c9d 25,42-43,45,47,51-69,71-72,74-75,77-79,81-98
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunNot.java
+  h_ff0005bef58c9d 25,166-167
+exist-core/src/test/xquery/predicate-context.xqm
+  h_ff0005bef58c9d 1-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "35992f4b428d91a289887c7aa17e1f5696e372c1",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
