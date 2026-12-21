@@ -1,0 +1,25 @@
+extensions/modules/http-client/src/test/java/org/exist/xquery/modules/httpclient/SendRequestExternalAccessTest.java
+  s_ee832b69e917c4::t_00dd157bf24613 42,56,258-271
+extensions/modules/http-client/src/main/java/org/exist/xquery/modules/httpclient/RequestBuilder.java
+  s_ee832b69e917c4::t_2a3bba1511e537 276-277,280-282,284
+exist-core/src/main/java/org/exist/security/ExternalAccess.java
+  s_ee832b69e917c4::t_e891060911a2bc 269-295
+exist-core/src/test/java/org/exist/security/ExternalAccessTest.java
+  s_ee832b69e917c4::t_e95f6e05990fb0 128-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a1ac9b6e5fa62ee871ed64c90ed64f6491e7f70",
+  "prompts": {},
+  "sessions": {
+    "s_ee832b69e917c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e02ef40c-27fa-4acc-97bd-aa5048c2c103",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
