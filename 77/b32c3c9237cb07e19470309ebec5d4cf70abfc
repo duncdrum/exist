@@ -1,0 +1,34 @@
+exist-core/src/main/java/org/exist/xmldb/AbstractRemoteResource.java
+  s_c8e85ad05ec8b9::t_86b2f70a9b486d 472
+exist-core/src/main/java/org/exist/xmldb/RemoteCollection.java
+  s_c8e85ad05ec8b9::t_70be5162225ac1 371-372,376,380-381,383-387,392,394,400-401,405-406,408-409,429
+exist-core/src/main/java/org/exist/xmldb/ResourceDescription.java
+  s_c8e85ad05ec8b9::t_0106427ed038ea 1-88
+exist-core/src/main/java/org/exist/xmlrpc/RpcConnection.java
+  s_ee832b69e917c4::t_f535380f91aea3 2295
+  s_ee832b69e917c4::t_96248f63ffca4b 2231-2237
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "77b32c3c9237cb07e19470309ebec5d4cf70abfc",
+  "prompts": {},
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_ee832b69e917c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e02ef40c-27fa-4acc-97bd-aa5048c2c103",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
