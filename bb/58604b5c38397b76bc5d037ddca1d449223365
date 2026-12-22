@@ -1,0 +1,32 @@
+exist-core/src/main/java/org/exist/xmlrpc/RpcConnection.java
+  s_c8e85ad05ec8b9::t_a2f4555fd214a9 134,141,523,594,1037,1042,1047,1059,1065,1109,1114,1119,1124,1129,1793,1991,1996,2001,2006,2011,2016,2021,2026,2031,2036,2041,2046,2051,2056,2061,2066,2071,2076,2081,2099,2118,2123,2128,2133,3080,3095,3162,3176,3186,3200,3274,3288
+exist-core/src/main/java/org/exist/xmlrpc/RpcSecurity.java
+  s_c8e85ad05ec8b9::t_975dcfe2963c2b 1-698
+exist-core/src/test/java/org/exist/xmldb/LocalFunctionItemResultTest.java
+  s_c8e85ad05ec8b9::t_a33ead9e045349 34,40,57
+exist-core/src/test/java/org/exist/xmldb/RemoteCollectionUploadTest.java
+  h_ff0005bef58c9d 30,191
+exist-core/src/test/java/org/exist/xmldb/RemoteCollectionResourceTest.java
+  h_ff0005bef58c9d 30,95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bb58604b5c38397b76bc5d037ddca1d449223365",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  },
+  "sessions": {
+    "s_c8e85ad05ec8b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ace2b30b-e17d-4a46-8865-15dbc8d395a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
