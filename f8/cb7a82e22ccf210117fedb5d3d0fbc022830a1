@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/xmlrpc/RpcConnection.java
+  s_ee832b69e917c4::t_31f98b29554d7a 2298
+exist-core/src/test/java/org/exist/xmlrpc/OutputPrecedenceTest.java
+  s_ee832b69e917c4::t_fd6de4aa15fa96 128,130-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f8cb7a82e22ccf210117fedb5d3d0fbc022830a1",
+  "prompts": {},
+  "sessions": {
+    "s_ee832b69e917c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e02ef40c-27fa-4acc-97bd-aa5048c2c103",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
