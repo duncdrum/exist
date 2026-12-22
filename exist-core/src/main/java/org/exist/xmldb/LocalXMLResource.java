@@ -57,6 +57,7 @@ import org.exist.storage.DBBroker;
 import org.exist.storage.serializers.Serializer;
 import org.exist.storage.txn.Txn;
 import org.exist.util.MimeType;
+import org.exist.util.serializer.FunctionItemSerializer;
 import org.exist.util.serializer.DOMSerializer;
 import org.exist.util.serializer.DOMStreamer;
 import org.exist.util.serializer.SAXSerializer;
@@ -135,15 +136,7 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
 
         // Case 2: content is an atomic value
         } else if (value != null) {
-            try {
-                if (Type.subTypeOf(value.getType(),Type.STRING)) {
-                    return ((StringValue)value).getStringValue(true);
-                } else {
-                    return value.getStringValue();
-                }
-            } catch (final XPathException e) {
-                throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, e.getMessage(), e);
-            }
+            return atomicText();
 
         // Case 3: content is a file
         } else if (file != null) {
@@ -215,15 +208,7 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
 
             // Case 2: content is an atomic value
             } else if (value != null) {
-                try {
-                    if (Type.subTypeOf(value.getType(),Type.STRING)) {
-                        os.write(((StringValue)value).getStringValue(true).getBytes(UTF_8));
-                    } else {
-                        os.write(value.getStringValue().getBytes(UTF_8));
-                    }
-                } catch (final XPathException e) {
-                    throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, e.getMessage(), e);
-                }
+                os.write(atomicText().getBytes(UTF_8));
 
             // Case 3: content is a file
             } else if (file != null) {
@@ -261,6 +246,26 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
             }
         } catch (IOException e) {
             throw new XMLDBException(ErrorCodes.UNKNOWN_ERROR, e.getMessage(), e);
+        }
+    }
+
+    private String atomicText() throws XMLDBException {
+        if (FunctionItemSerializer.isFunctionItem(value)) {
+            return withDb((broker, transaction) -> {
+                try {
+                    return FunctionItemSerializer.serialize(broker, value, getProperties());
+                } catch (final XPathException e) {
+                    throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, e.getMessage(), e);
+                }
+            });
+        }
+        try {
+            if (Type.subTypeOf(value.getType(), Type.STRING)) {
+                return ((StringValue) value).getStringValue(true);
+            }
+            return value.getStringValue();
+        } catch (final XPathException e) {
+            throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, e.getMessage(), e);
         }
     }
 
@@ -399,36 +404,11 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
                 comparison. We have to do this as NodeImpl attempts instanceof and
                 reference equality which will fail against the proxied objects.
              */
-            Object domResult = null;
-            if("equals".equals(method.getName())
-                    && proxy instanceof StoredNodeIdentity ni1
-                    && args.length == 1 && args[0] instanceof StoredNodeIdentity ni2) {
-
-                final Optional<Boolean> niEquals = ni1.getNodeId().flatMap(n1id -> ni2.getNodeId().map(n1id::equals));
-                if (niEquals.isPresent()) {
-                    domResult = niEquals.get();
-                }
-            } else if("equals".equals(method.getName())
-                        && proxy instanceof MemtreeNodeIdentity ni1
-                        && args.length == 1 && args[0] instanceof MemtreeNodeIdentity ni2) {
-
-                final Optional<Boolean> niEquals = ni1.getNodeId().flatMap(n1id -> ni2.getNodeId().map(n2id -> n1id._1 == n2id._1 && n1id._2 == n2id._2 && n1id._3 == n2id._3));
-                    if (niEquals.isPresent()) {
-                        domResult = niEquals.get();
-                    }
-            } else if("getNodeId".equals(method.getName())) {
-                if (proxy instanceof StoredNodeIdentity
-                        && (args == null || args.length == 0)
-                        && node instanceof StoredNode storedNode) {
-                    domResult = Optional.of(storedNode.getNodeId());
-                } else if (proxy instanceof MemtreeNodeIdentity
-                        && (args == null || args.length == 0)
-                        && node instanceof NodeImpl memtreeNode) {
-                    domResult = Optional.of(Tuple(memtreeNode.getOwnerDocument(), memtreeNode.getNodeNumber(), memtreeNode.getNodeType()));
-                } else {
-                    domResult = Optional.empty();
-                }
-            }
+            Object domResult = switch (method.getName()) {
+                case "equals" -> equalByNodeId(proxy, args);
+                case "getNodeId" -> nodeIdOf(proxy, args);
+                default -> null;
+            };
 
             if (domResult == null) {
                 domResult = method.invoke(node, args);
@@ -455,6 +435,32 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
             } else {
                 return domResult;
             }
+        }
+
+        /** Whether two proxied nodes are the same node, or null to leave the question to the node itself. */
+        private Boolean equalByNodeId(final Object proxy, final Object[] args) {
+            if (args.length != 1) {
+                return null;
+            }
+            return switch (proxy) {
+                case StoredNodeIdentity ni1 when args[0] instanceof StoredNodeIdentity ni2 ->
+                        ni1.getNodeId().flatMap(id1 -> ni2.getNodeId().map(id1::equals)).orElse(null);
+                case MemtreeNodeIdentity ni1 when args[0] instanceof MemtreeNodeIdentity ni2 ->
+                        ni1.getNodeId().flatMap(id1 -> ni2.getNodeId().map(id2 -> id1._1 == id2._1 && id1._2 == id2._2 && id1._3 == id2._3))
+                                .orElse(null);
+                default -> null;
+            };
+        }
+
+        private Optional<?> nodeIdOf(final Object proxy, final Object[] args) {
+            final boolean noArguments = args == null || args.length == 0;
+            if (noArguments && proxy instanceof StoredNodeIdentity && node instanceof StoredNode storedNode) {
+                return Optional.of(storedNode.getNodeId());
+            }
+            if (noArguments && proxy instanceof MemtreeNodeIdentity && node instanceof NodeImpl memtreeNode) {
+                return Optional.of(Tuple(memtreeNode.getOwnerDocument(), memtreeNode.getNodeNumber(), memtreeNode.getNodeType()));
+            }
+            return Optional.empty();
         }
     }
 
@@ -496,7 +502,11 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
             withDb((broker, transaction) -> {
                 try {
                     // case 2: content is an atomic value
-                    if (value != null) {
+                    if (value != null && FunctionItemSerializer.isFunctionItem(value)) {
+                        final char[] text = atomicText().toCharArray();
+                        handler.characters(text, 0, text.length);
+
+                    } else if (value != null) {
                         value.toSAX(broker, handler, getProperties());
 
                     // case 3: content is an internal node or a document
@@ -597,6 +607,7 @@ public class LocalXMLResource extends AbstractEXistResource implements XMLResour
 
     @Override
     public void setSAXFeature(final String name, final boolean value) throws SAXNotRecognizedException, SAXNotSupportedException {
+        // no SAX feature can be set on a local resource, see getSAXFeature
     }
 	
     @Override

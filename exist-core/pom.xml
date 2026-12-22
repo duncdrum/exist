@@ -717,6 +717,7 @@
                                 <exclude>**/README</exclude>
                                 <exclude>src/main/resources/org/exist/client/*.tmpl</exclude>
                                 <exclude>src/test/resources/uk-towns.txt</exclude>
+                                <exclude>src/test/resources/org/exist/xmlrpc/result-encoding.txt</exclude>
                                 <exclude>src/test/resources/**/*.xar</exclude>
                                 <exclude>src/test/resources/**/*.bin</exclude>
                                 <exclude>src/test/resources/org/exist/validation/entities/**</exclude>

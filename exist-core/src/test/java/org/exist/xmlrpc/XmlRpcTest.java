@@ -50,7 +50,6 @@ import javax.xml.transform.Source;
 import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 
 import org.exist.security.Permission;
 
@@ -165,7 +164,7 @@ public class XmlRpcTest {
 
         params.clear();
         params.add(TARGET_RESOURCE.toString());
-        params.add(StandardCharsets.UTF_8.name());
+        params.add(UTF_8.name());
         params.add(0);
 
         assertThat((byte[])xmlrpc.execute("getDocument", params)).isNotEmpty();
@@ -237,7 +236,7 @@ public class XmlRpcTest {
     }
 
     @Test
-    void getDocumentDataChunked_nextChunk() throws IOException, XmlRpcException {
+    void getDocumentDataChunkedNextChunk() throws IOException, XmlRpcException {
         final XmlRpcClient xmlrpc = createCollection(TARGET_COLLECTION);
         final List<Object> params = new ArrayList<>();
         final String generatedXml = generateXml((int) (MAX_DOWNLOAD_CHUNK_SIZE * 1.5));
@@ -273,7 +272,7 @@ public class XmlRpcTest {
     }
 
     @Test
-    void getDocumentDataChunked_nextExtendedChunk() throws IOException, XmlRpcException {
+    void getDocumentDataChunkedNextExtendedChunk() throws IOException, XmlRpcException {
         final XmlRpcClient xmlrpc = createCollection(TARGET_COLLECTION);
         final List<Object> params = new ArrayList<>();
         final String generatedXml = generateXml((int) (MAX_DOWNLOAD_CHUNK_SIZE * 1.75));
@@ -389,11 +388,31 @@ public class XmlRpcTest {
     }
 
     @Test
+    void retrieveOfAStoredNodeReturnsIt() throws XmlRpcException, MalformedURLException {
+        final XmlRpcClient xmlrpc = storeData();
+        final List<Object> params = List.of(TARGET_RESOURCE.toString(), "1", new HashMap<>());
+
+        final String node = new String((byte[]) xmlrpc.execute("retrieve", params), UTF_8);
+        final Map<?, ?> chunk = (Map<?, ?>) xmlrpc.execute("retrieveFirstChunk", params);
+
+        assertThat(node).isNotEmpty().isEqualTo(new String((byte[]) chunk.get("data"), UTF_8));
+    }
+
+    @Test
+    void queryReturnsADocumentWithItsMarkup() throws XmlRpcException, MalformedURLException {
+        final List<Object> params = List.of("document { <a>t</a> }".getBytes(UTF_8), 1, 1, new HashMap<>());
+
+        final String reply = new String((byte[]) getClient().execute("query", params), UTF_8);
+
+        assertThat(reply).contains("<a>t</a>").doesNotContain("exist:value");
+    }
+
+    @Test
     void testRetrieveDoc() throws XmlRpcException, MalformedURLException {
         final XmlRpcClient xmlrpc = storeData();
         final Map<String, String> options = new HashMap<>();
         options.put("indent", "yes");
-        options.put("encoding", StandardCharsets.UTF_8.name());
+        options.put("encoding", UTF_8.name());
         options.put("expand-xincludes", "yes");
         options.put("process-xsl-pi", "no");
 
@@ -662,7 +681,7 @@ public class XmlRpcTest {
 
         final Map<String, String> options = new HashMap<>();
         options.put("indent", "yes");
-        options.put("encoding", StandardCharsets.UTF_8.name());
+        options.put("encoding", UTF_8.name());
         options.put("expand-xincludes", "yes");
         options.put("process-xsl-pi", "no");
 
