@@ -1,0 +1,19 @@
+exist-core/src/test/java/org/exist/xmlrpc/XmlRpcChunkPoolTest.java
+  s_ee832b69e917c4::t_bd2115c736ed24 29,42,57-58,62,65-66,74-81,83-86,101,107-112,157-160,174-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "376a4a6b02a0cc79588ffc258f8bd5a0aedfd9c7",
+  "prompts": {},
+  "sessions": {
+    "s_ee832b69e917c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e02ef40c-27fa-4acc-97bd-aa5048c2c103",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
