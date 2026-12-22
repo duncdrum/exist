@@ -3770,6 +3770,10 @@ public class XQueryContext implements BinaryValueManager, Context {
                         && !"parameter-document".equals(option.getQName().getLocalPart())) {
                     SerializerUtils.setProperty(option.getQName().getLocalPart(), option.getContents(), properties,
                             this::getURIForPrefix);
+                    if (properties instanceof QueryOutputProperties recording) {
+                        SerializerUtils.setProperty(option.getQName().getLocalPart(), option.getContents(),
+                                recording.overriding(), this::getURIForPrefix);
+                    }
                 }
             }
         }
@@ -3866,6 +3870,9 @@ public class XQueryContext implements BinaryValueManager, Context {
             }
 
             properties.setProperty(pair[0], pair[1]);
+            if (properties instanceof QueryOutputProperties recording) {
+                recording.overriding().setProperty(pair[0], pair[1]);
+            }
         }
     }
 

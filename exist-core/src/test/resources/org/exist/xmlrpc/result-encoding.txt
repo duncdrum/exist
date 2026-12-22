@@ -87,7 +87,7 @@ rpc array retrieveFirstChunk => {data=[1,2], offset=0}
 rpc array retrieveAll => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" xmlns:xs="http://www.w3.org/2001/XMLSchema" hitCount="1"><exist:value type="array(*)">[1,2]</exist:value></exist:result>
 rpc array retrieveAllFirstChunk => {data=<exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hitCount="1">[1,2]</exist:result>, offset=0}
 rpc option-text compile => {}
-rpc option-text query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\n<a>t</a>\n</exist:result>
+rpc option-text query => <exist:result xmlns:exist="http://exist.sourceforge.net/NS/exist" hits="1" start="1" count="1">\nt\n</exist:result>
 rpc option-text queryP => {results=[[temp_xquery/N, 1]]}
 rpc option-text queryPT => {results=[{docUri=temp_xquery/N, nodeId=1, type=element()}]}
 rpc option-text retrieve => t
