@@ -1,0 +1,23 @@
+exist-core/src/test/java/org/exist/xmlrpc/XmlRpcChunkPoolTest.java
+  s_ee832b69e917c4::t_bd2115c736ed24 29,43,58-59,67,70,79-96,98-102,126-131,163,176-189
+  s_ee832b69e917c4::t_29f07fd2790682 1-28,30-42,44-57,60-66,68-69,71-78,97,103-113,123-125,132-162,164-175,190
+  s_ee832b69e917c4::t_5af0dac0294dce 114-122
+exist-core/src/main/java/org/exist/xmlrpc/RpcConnection.java
+  s_ee832b69e917c4::t_046dab04562e3e 729-737,739,756-764
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7cd9c5cc3311fab6c0b64297f9dc4d291f4efced",
+  "prompts": {},
+  "sessions": {
+    "s_ee832b69e917c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e02ef40c-27fa-4acc-97bd-aa5048c2c103",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
