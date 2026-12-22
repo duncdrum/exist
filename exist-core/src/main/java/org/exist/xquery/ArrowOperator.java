@@ -263,4 +263,10 @@ public class ArrowOperator extends AbstractExpression implements Operands {
             Operands.each(operand -> operand.accept(visitor), parameters);
         }
     }
+
+    /** A call of a named function is that call; a function item may do anything. */
+    @Override
+    public ContextOrigin contextOrigin() {
+        return namedCall == null ? ContextOrigin.MIXED : namedCall.contextOrigin();
+    }
 }

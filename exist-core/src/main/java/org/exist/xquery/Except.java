@@ -79,4 +79,10 @@ public class Except extends CombiningExpression {
     protected String getOperatorName() {
         return "except";
     }
+
+    /** The nodes are those of the left side; the right side only removes some of them. */
+    @Override
+    public ContextOrigin contextOrigin() {
+        return getLeft().contextOrigin() == ContextOrigin.CONTEXT ? ContextOrigin.CONTEXT : super.contextOrigin();
+    }
 }
