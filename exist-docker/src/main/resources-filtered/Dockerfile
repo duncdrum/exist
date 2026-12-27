@@ -72,8 +72,14 @@ ENV JAVA_TOOL_OPTIONS="\
   -XX:MaxRAMPercentage=${JVM_MAX_RAM_PERCENTAGE:-75.0} \
   -XX:+ExitOnOutOfMemoryError"
 
-# asks the status servlet to ping the database: no login and no query, so it works whoever may submit queries
-HEALTHCHECK CMD [ "java", "org.exist.start.HealthCheck" ]
+# asks the status servlet to ping the database: no login and no query, so it works whoever may submit queries.
+# The healthcheck JVM inherits JAVA_TOOL_OPTIONS, so the garbage collector and heap are set explicitly here.
+HEALTHCHECK --interval=30s --timeout=15s --start-period=60s --retries=3 CMD [ \
+    "java", "-Xms4m", "-Xmx16m", \
+    "-XX:-UseZGC", "-XX:-UseG1GC", "-XX:+UseSerialGC", \
+    "-XX:-UseStringDeduplication", "-XX:-UseNUMA", \
+    "-XX:TieredStopAtLevel=1", "-XX:ActiveProcessorCount=1", \
+    "org.exist.start.HealthCheck" ]
 
 ENTRYPOINT [ "java", \
     "org.exist.start.Main"]
