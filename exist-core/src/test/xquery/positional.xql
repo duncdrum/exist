@@ -131,3 +131,35 @@ declare
 function pf:predicate-evaluates-to-empty-sequence() {
     (1)[()+1]
 };
+
+declare variable $pf:COLLECTION := "/db/test-positional-filter";
+
+declare variable $pf:NESTED := document { <r><x n="1"><x n="2"><y/><x n="3"/></x></x><x n="4"><y/></x></r> };
+
+declare
+    %test:setUp
+function pf:setup() {
+    xmldb:create-collection("/db", "test-positional-filter"),
+    xmldb:store($pf:COLLECTION, "nested.xml", $pf:NESTED)
+};
+
+declare
+    %test:tearDown
+function pf:cleanup() {
+    xmldb:remove($pf:COLLECTION)
+};
+
+(: only the second x child of r is the second x child of its parent, on stored nodes and in memory :)
+declare
+    %test:assertEquals("4", "4")
+function pf:position-returned-by-let() {
+    string-join(doc($pf:COLLECTION || "/nested.xml")//x[let $v := 2 return $v]/@n, " "),
+    string-join($pf:NESTED//x[let $v := 2 return $v]/@n, " ")
+};
+
+declare
+    %test:assertEquals("4", "4")
+function pf:position-returned-by-for() {
+    string-join(doc($pf:COLLECTION || "/nested.xml")//x[for $v in 2 return $v]/@n, " "),
+    string-join($pf:NESTED//x[for $v in 2 return $v]/@n, " ")
+};
