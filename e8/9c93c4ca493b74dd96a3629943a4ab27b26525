@@ -1,0 +1,99 @@
+exist-core/src/main/java/org/exist/xquery/ArrowOperator.java
+  s_5fa7f8916f2ba5::t_37bac3fe137a3e 272-278
+exist-core/src/main/java/org/exist/xquery/Atomize.java
+  s_5fa7f8916f2ba5::t_40f9d773c67cb2 158-162
+exist-core/src/main/java/org/exist/xquery/BinaryOp.java
+  s_5fa7f8916f2ba5::t_60ebd00644f4a4 88-93
+exist-core/src/main/java/org/exist/xquery/CombiningExpression.java
+  s_5fa7f8916f2ba5::t_4df5558b86635a 160-164
+exist-core/src/main/java/org/exist/xquery/ConcatExpr.java
+  s_5fa7f8916f2ba5::t_60c35817e466fd 95-100
+exist-core/src/main/java/org/exist/xquery/ContextOrigin.java
+  s_5fa7f8916f2ba5::t_70efba6329e070 1-75
+exist-core/src/main/java/org/exist/xquery/DebuggableExpression.java
+  s_5fa7f8916f2ba5::t_70cefabafab18d 198-202
+exist-core/src/main/java/org/exist/xquery/DynamicCardinalityCheck.java
+  s_5fa7f8916f2ba5::t_91897085df8bed 140-143
+exist-core/src/main/java/org/exist/xquery/DynamicTypeCheck.java
+  s_5fa7f8916f2ba5::t_67a849b51bde72 223-227
+exist-core/src/main/java/org/exist/xquery/Except.java
+  s_5fa7f8916f2ba5::t_a75d27a3c51a7f 82-89
+exist-core/src/main/java/org/exist/xquery/Expression.java
+  s_5fa7f8916f2ba5::t_2f1be5de1329e4 216-223
+exist-core/src/main/java/org/exist/xquery/ExtensionExpression.java
+  s_5fa7f8916f2ba5::t_2d27d8b834dc2e 202-206
+exist-core/src/main/java/org/exist/xquery/FilteredExpression.java
+  s_5fa7f8916f2ba5::t_07ed22d552fd39 27,102-103,110-127,291-295
+exist-core/src/main/java/org/exist/xquery/Function.java
+  s_5fa7f8916f2ba5::t_66642b171ed1fa 756-777
+exist-core/src/main/java/org/exist/xquery/GeneralComparison.java
+  s_5fa7f8916f2ba5::t_cd48937e43d177 252-263,419,617,1611-1616
+exist-core/src/main/java/org/exist/xquery/InternalFunctionCall.java
+  s_5fa7f8916f2ba5::t_b9a6f3dccbec7c 278-283
+exist-core/src/main/java/org/exist/xquery/LetExpr.java
+  s_5fa7f8916f2ba5::t_c63f09e583db61 99,111-112,251-262
+exist-core/src/main/java/org/exist/xquery/LiteralValue.java
+  s_5fa7f8916f2ba5::t_70ccd1d7b6a27f 118-122
+exist-core/src/main/java/org/exist/xquery/LocationStep.java
+  s_5fa7f8916f2ba5::t_a8cda1749fce72 1708-1711
+exist-core/src/main/java/org/exist/xquery/LogicalOp.java
+  s_5fa7f8916f2ba5::t_ac413f023a631f 117-121
+exist-core/src/main/java/org/exist/xquery/Lookup.java
+  s_5fa7f8916f2ba5::t_8bf698f3591253 194-203
+exist-core/src/main/java/org/exist/xquery/OpSimpleMap.java
+  s_5fa7f8916f2ba5::t_0fc606fe31d3e4 132-139
+exist-core/src/main/java/org/exist/xquery/PathExpr.java
+  s_5fa7f8916f2ba5::t_f3b84f0d76c7f5 695-712
+exist-core/src/main/java/org/exist/xquery/Predicate.java
+  s_5fa7f8916f2ba5::t_76f2664fa3711a 63-65,114-115,174,182-256,290,298,801-805
+exist-core/src/main/java/org/exist/xquery/RangeExpression.java
+  s_5fa7f8916f2ba5::t_e3b8172441d22c 165-170
+exist-core/src/main/java/org/exist/xquery/SequenceConstructor.java
+  s_5fa7f8916f2ba5::t_91e9aa93a8e6cf 163-167
+exist-core/src/main/java/org/exist/xquery/UnaryExpr.java
+  s_5fa7f8916f2ba5::t_9f21555a2bde74 108-113
+exist-core/src/main/java/org/exist/xquery/UntypedValueCheck.java
+  s_5fa7f8916f2ba5::t_b1ba510e594323 208-211
+exist-core/src/main/java/org/exist/xquery/VariableReference.java
+  s_5fa7f8916f2ba5::t_0833b42f5745c0 192-196
+exist-core/src/main/java/org/exist/xquery/functions/array/ArrayConstructor.java
+  s_5fa7f8916f2ba5::t_2712c1e19fc70d 111-116
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunMatches.java
+  s_5fa7f8916f2ba5::t_bc783174df6464 745-750
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunNot.java
+  s_5fa7f8916f2ba5::t_9b625f1ad590db 30,80,85-92,132-133,192-196
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunReverse.java
+  s_5fa7f8916f2ba5::t_63d24d080b3de5 115-119
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunUnordered.java
+  s_5fa7f8916f2ba5::t_45798dd442be40 25,105-110
+exist-core/src/main/java/org/exist/xquery/functions/map/MapExpr.java
+  s_5fa7f8916f2ba5::t_ef0b3a5e38933c 193-199
+exist-core/src/test/java/org/exist/test/pathshapes/PathShapes.java
+  s_5fa7f8916f2ba5::t_72de87583b85d2 424,459-472,563-565
+exist-core/src/test/java/org/exist/xquery/ContextOriginTest.java
+  s_5fa7f8916f2ba5::t_fbbe4ab86ca76d 1-172
+exist-core/src/test/xquery/predicate-context.xqm
+  s_5fa7f8916f2ba5::t_cb4d4e4248206a 173-224
+extensions/indexes/range/src/test/java/xquery/range/PathShapesOracleTest.java
+  s_5fa7f8916f2ba5::t_b865ead373393c 96,134,140-144,210
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  s_5fa7f8916f2ba5::t_0c9fdd5dd3c4d7 40-105,596-598,902-925
+extensions/indexes/range/src/test/xquery/range/path-shapes-noindex.xqm
+  s_5fa7f8916f2ba5::t_53e04318dfbfa5 96-98,563-1344
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e89c93c4ca493b74dd96a3629943a4ab27b26525",
+  "prompts": {},
+  "sessions": {
+    "s_5fa7f8916f2ba5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6a775812-3e40-4f29-88f3-7e94f8b27acf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
