@@ -285,7 +285,7 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
             }
         }
         // a node found through several nodes of al is in the result as a copy for each: it keeps all their contexts
-        result.sort(true);
+        result.sort();
         return result;
     }
 
@@ -429,18 +429,18 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
     }
 
     @Override
-    public void sort(final boolean mergeContexts) {
+    public void sort() {
         if(isSorted) {
             return;
         }
         if(hasOne) {
             isSorted = true; // shortcut: don't sort if there's just one item
-            removeDuplicates(mergeContexts);
+            dropDuplicates();
             updateDocs();
         } else {
             if(size > 0) {
                 FastQSort.sort(nodes, 0, size - 1);
-                removeDuplicates(mergeContexts);
+                dropDuplicates();
             }
             updateDocs();
             isSorted = true;
@@ -449,7 +449,7 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
 
     public void updateNoSort() {
         if (needsSort()) {
-            sort(false);
+            sort();
         } else {
             updateDocs();
             isSorted = true;
@@ -458,16 +458,13 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
 
 
     /**
-     * Check if this node set is sorted in document order
+     * Check if this node set is out of document order or holds a node more than once, also if that is its only node.
      *
-     * @return true if sorted
+     * @return true if the set has to be sorted
      */
     private boolean needsSort() {
-        if (hasOne) {
-            return false;
-        }
         for(int i = 1; i < size; i++) {
-            if (nodes[i].compareTo(nodes[i - 1]) < 0) {
+            if (nodes[i].compareTo(nodes[i - 1]) <= 0) {
                 return true;
             }
         }
@@ -521,10 +518,9 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
     /**
      * Remove all duplicate nodes from this set.
      *
-     * @param mergeContext a <code>boolean</code> value
      * @return the new length of the part, after removing all duplicates
      */
-    private int removeDuplicates(final boolean mergeContext) {
+    private int dropDuplicates() {
         int j = 0;
         for(int i = 1; i < size; i++) {
             if(nodes[i].compareTo(nodes[j]) != 0) {
@@ -532,7 +528,7 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
                     nodes[j] = nodes[i];
                 }
             } else {
-                if(mergeContext && nodes[j] != nodes[i]) {
+                if(nodes[j] != nodes[i]) {
                     nodes[j] = nodes[j].withContextAddedFrom(nodes[i]);
                 }
                 nodes[j] = nodes[j].withMatchesOf(nodes[i]);

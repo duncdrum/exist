@@ -102,7 +102,7 @@ public final class NodeSetHelper {
                 throw new IllegalArgumentException("Bad 'mode' argument");
         }
         // a node found through several nodes is in the result as a copy for each: it keeps all their contexts
-        result.sort(true);
+        result.sort();
         return result;
     }
 
@@ -209,7 +209,7 @@ public final class NodeSetHelper {
                 throw new IllegalArgumentException("Bad 'mode' argument");
         }
         // a node found through several nodes is in the result as a copy for each: it keeps all their contexts
-        result.sort(true);
+        result.sort();
         return result;
     }
 

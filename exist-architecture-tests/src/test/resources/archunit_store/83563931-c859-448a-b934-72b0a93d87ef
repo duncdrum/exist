@@ -57,7 +57,6 @@ org.exist.xquery.BindingExpression.setContext(int, org.exist.xquery.value.Sequen
 org.exist.xquery.ChildSelector.match(org.exist.dom.persistent.DocumentImpl, org.exist.numbering.NodeId) calls NodeProxy.propagatePredicateContextFrom
 org.exist.xquery.DeferredFunctionCall.clearContext(int) calls Sequence.clearContext
 org.exist.xquery.DeferredFunctionCall.setSelfAsContext(int) calls Sequence.setSelfAsContext
-org.exist.xquery.DescendantOrSelfSelector.match(org.exist.dom.persistent.DocumentImpl, org.exist.numbering.NodeId) calls NodeProxy.propagatePredicateContextFrom
 org.exist.xquery.DescendantSelector.match(org.exist.dom.persistent.DocumentImpl, org.exist.numbering.NodeId) calls NodeProxy.propagatePredicateContextFrom
 org.exist.xquery.LocationStep$FollowingFilter.accept(javax.xml.stream.XMLStreamReader) calls NodeProxy.addContextNode
 org.exist.xquery.LocationStep$FollowingFilter.accept(javax.xml.stream.XMLStreamReader) calls NodeProxy.propagatePredicateContextFrom

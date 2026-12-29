@@ -495,7 +495,7 @@ declare %test:assertEquals("1 2 3 #3") function ps:query-desc--self() { ps:answe
 
 (: Wildcard and kind tests on the step :)
 declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:query-desc--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[ft:query(.//t, "hit")]) };
-declare %test:pending("With the optimizer the wrap elements are dropped, see https://github.com/eXist-db/exist/issues/6988; without it, nested ones, see https://github.com/eXist-db/exist/issues/6935") %test:assertEquals("1 2 3 o1 o2 o3 #9") function ps:query-desc--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[ft:query(.//t, "hit")]) };
+declare %test:pending("With the optimizer the wrap elements are dropped, see https://github.com/eXist-db/exist/issues/6988") %test:assertEquals("1 2 3 o1 o2 o3 #9") function ps:query-desc--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[ft:query(.//t, "hit")]) };
 
 (: Unions, parentheses and variables :)
 declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:query-desc--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[ft:query(.//t, "hit")]) };

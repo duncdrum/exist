@@ -262,7 +262,7 @@ public class ExtArrayNodeSet extends AbstractArrayNodeSet implements DocumentSet
             }
         }
         // a node found through several nodes of al is in the result as a copy for each: it keeps all their contexts
-        result.sort(true);
+        result.sort();
         return result;
     }
 
@@ -282,25 +282,20 @@ public class ExtArrayNodeSet extends AbstractArrayNodeSet implements DocumentSet
         return part == null ? null : part.hasDescendantsInSet(ancestorId, contextId, includeSelf);
     }
 
-    /**
-     * The method <code>sort</code>
-     *
-     * @param mergeContexts a <code>boolean</code> value
-     */
     @Override
-    public void sort(final boolean mergeContexts) {
+    public void sort() {
         if(isSorted || keepUnOrdered) {
             return;
         }
         if(hasOne) {
             isSorted = true; // shortcut: don't sort if there's just one item
-            size = parts[0].removeDuplicates(mergeContexts);
+            size = parts[0].dropDuplicates();
         } else {
             size = 0;
             for (int i = 0; i < partCount; i++) {
                 final Part part = parts[i];
                 part.sort();
-                size += part.removeDuplicates(mergeContexts);
+                size += part.dropDuplicates();
             }
             isSorted = true;
         }
@@ -680,7 +675,7 @@ public class ExtArrayNodeSet extends AbstractArrayNodeSet implements DocumentSet
             // just check if this node has already been added. We only
             // check the last entry, which should avoid most of the likely
             // duplicates. The remaining duplicates are removed by
-            // removeDuplicates().
+            // dropDuplicates().
             /* ljo's modification, currently breaks the test suite (in-memory vs stored nodes ?) :
                NodeId nodeId = p.getNodeId();
                if (!NodeId.ROOT_NODE.equals(nodeId)) {
@@ -915,12 +910,11 @@ public class ExtArrayNodeSet extends AbstractArrayNodeSet implements DocumentSet
         }
 
         /**
-         * Remove all duplicate nodes from this part.
+         * Remove all duplicate nodes from this part. The node that stays takes over their contexts and matches.
          *
-         * @param mergeContext a <code>boolean</code> value
          * @return the new length of the part, after removing all duplicates
          */
-        int removeDuplicates(final boolean mergeContext) {
+        int dropDuplicates() {
             int j = 0;
             for(int i = 1; i < length; i++) {
                 if(!array[i].getNodeId().equals(array[j].getNodeId())) {
@@ -928,7 +922,7 @@ public class ExtArrayNodeSet extends AbstractArrayNodeSet implements DocumentSet
                         array[j] = array[i];
                     }
                 } else {
-                    if(mergeContext && array[j] != array[i]) {
+                    if(array[j] != array[i]) {
                         array[j] = array[j].withContextAddedFrom(array[i]);
                     }
                     array[j] = array[j].withMatchesOf(array[i]);

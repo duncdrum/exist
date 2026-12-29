@@ -400,7 +400,7 @@ public abstract class AbstractNodeSet extends AbstractSequence implements NodeSe
                 parentID = parentID.getParentId();
             }
         }
-        ancestors.mergeDuplicates();
+        ancestors.sort();
         return ancestors;
     }
 
