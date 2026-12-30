@@ -1,0 +1,23 @@
+exist-core/src/test/java/org/exist/xquery/value/TypeTest.java
+  s_b039221a243bf5::t_530f41e47e372f 114-116
+exist-core/src/test/xquery/xquery3/conditional-argument-type.xqm
+  s_b039221a243bf5::t_1ae212c84161b3 1-54
+exist-core/src/main/java/org/exist/xquery/value/Type.java
+  s_b039221a243bf5::t_16a39109bc2175 641,644
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "72c8ca8b0fb4a3c266d12b1550356f2987c0435f",
+  "prompts": {},
+  "sessions": {
+    "s_b039221a243bf5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29b53f12-24ac-4fc9-85d8-731a3c3605d4",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
