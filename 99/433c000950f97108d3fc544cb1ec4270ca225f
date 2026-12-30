@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/xquery/WindowExpr.java
+  s_b039221a243bf5::t_1626703aae1f36 98-99,101-102
+exist-core/src/test/xquery/xquery3/tumbling-window.xqm
+  s_b039221a243bf5::t_3d4152ade6cc7c 179-201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "99433c000950f97108d3fc544cb1ec4270ca225f",
+  "prompts": {},
+  "sessions": {
+    "s_b039221a243bf5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29b53f12-24ac-4fc9-85d8-731a3c3605d4",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
