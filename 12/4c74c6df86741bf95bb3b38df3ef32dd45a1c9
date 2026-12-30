@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/xquery/value/Type.java
+  s_b039221a243bf5::t_5c12427a59c4c8 344-361,537-558,585,703,719,743
+exist-core/src/test/java/org/exist/xquery/value/TypeTest.java
+  s_b039221a243bf5::t_fab600cb5d71e9 28-30,40-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "124c74c6df86741bf95bb3b38df3ef32dd45a1c9",
+  "prompts": {},
+  "sessions": {
+    "s_b039221a243bf5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29b53f12-24ac-4fc9-85d8-731a3c3605d4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
