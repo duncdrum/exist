@@ -1,0 +1,39 @@
+exist-core/src/main/java/org/exist/xquery/BindingExpression.java
+  s_b039221a243bf5::t_11b036cbba2cbe 236-244
+exist-core/src/main/java/org/exist/xquery/CountClause.java
+  s_b039221a243bf5::t_e95bd3b624e1f8 134-135
+exist-core/src/main/java/org/exist/xquery/ForExpr.java
+  s_b039221a243bf5::t_5b211c643d1ae7 148-149,205,208,229-232,234,241,243,248-249
+exist-core/src/main/java/org/exist/xquery/GroupByClause.java
+  s_b039221a243bf5::t_8c828be8320dd5 34,63-74,95-106,109-111,117,162-163,170,201,435-448
+exist-core/src/main/java/org/exist/xquery/OrderByClause.java
+  s_b039221a243bf5::t_36e246ed8eab69 28,137-138,208,280,464-469,518-529
+exist-core/src/main/java/org/exist/xquery/Predicate.java
+  s_b039221a243bf5::t_e20c0fd37be7f7 33,35,329-351,365-369,382-392,394-395
+exist-core/src/main/java/org/exist/xquery/WhereClause.java
+  s_b039221a243bf5::t_344016cbd01d67 170,185-191,200-201,203-204,206-207,218-228,230,232,239,243-244,247-248,251-252,257,265,269,272,275,278,281,286,299,310-311,321,327,341-342,349,352,357-358,361,364,367,528-536
+exist-core/src/main/java/org/exist/xquery/WindowExpr.java
+  s_b039221a243bf5::t_4d3a7e9f5448b1 234,297,337,374-379,414-415
+exist-core/src/test/xquery/predicate-focus.xqm
+  s_b039221a243bf5::t_0bb0fe270b3d30 1-242
+exist-core/src/test/xquery/xquery3/where-single-step.xqm
+  s_b039221a243bf5::t_0e23d503ec6b45 122-151
+extensions/indexes/lucene/src/test/xquery/lucene/predicate-focus.xqm
+  s_b039221a243bf5::t_e14d844742bfb7 1-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "79ce3c6f732a1f02b898a1d00f572f795b337161",
+  "prompts": {},
+  "sessions": {
+    "s_b039221a243bf5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29b53f12-24ac-4fc9-85d8-731a3c3605d4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
