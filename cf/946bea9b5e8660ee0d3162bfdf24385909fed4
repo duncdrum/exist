@@ -1,0 +1,27 @@
+exist-core/src/main/java/org/exist/xquery/OpNumeric.java
+  s_b039221a243bf5::t_e24903626b3f69 67,95-96,98-100,102,104-106,108-109,111
+exist-core/src/main/java/org/exist/xquery/value/Type.java
+  s_b039221a243bf5::t_3e1fc22be161a1 641,644
+exist-core/src/test/java/org/exist/xquery/OpNumericTest.java
+  s_b039221a243bf5::t_70a3f15a1b0d19 36-37,288-315
+exist-core/src/test/java/org/exist/xquery/value/TypeTest.java
+  s_b039221a243bf5::t_eddc1c469fdd5a 114-116
+exist-core/src/test/xquery/xquery3/numeric-static-type.xqm
+  s_b039221a243bf5::t_aaf4bb38fc64ef 1-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf946bea9b5e8660ee0d3162bfdf24385909fed4",
+  "prompts": {},
+  "sessions": {
+    "s_b039221a243bf5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29b53f12-24ac-4fc9-85d8-731a3c3605d4",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
