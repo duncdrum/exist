@@ -42,24 +42,19 @@ import org.apache.lucene.util.Bits;
 import org.apache.lucene.util.BytesRef;
 import org.exist.collections.Collection;
 import org.exist.dom.QName;
-import org.exist.dom.memtree.MemTreeBuilder;
 import org.exist.dom.memtree.NodeImpl;
 import org.exist.dom.persistent.*;
 import org.exist.indexing.*;
 import org.exist.indexing.StreamListener.ReindexMode;
-import org.exist.indexing.lucene.PlainTextHighlighter.Offset;
-import org.exist.indexing.lucene.PlainTextIndexConfig.PlainTextField;
 import org.exist.indexing.lucene.analyzers.IndexQueryAnalyzer;
 import org.exist.numbering.NodeId;
 import org.exist.security.PermissionDeniedException;
 import org.exist.storage.*;
 import org.exist.storage.btree.DBException;
 import org.exist.storage.vector.VectorStore;
-import org.exist.storage.lock.Lock.LockMode;
 import org.exist.storage.txn.Txn;
 import org.exist.util.*;
 import org.exist.util.pool.NodePool;
-import org.exist.xmldb.XmldbURI;
 import org.exist.xquery.Expression;
 import org.exist.xquery.QueryRewriter;
 import org.exist.xquery.XPathException;
@@ -69,7 +64,6 @@ import org.exist.xquery.modules.lucene.QueryOptions;
 import org.exist.xquery.value.IntegerValue;
 import org.exist.xquery.value.NodeValue;
 import org.w3c.dom.*;
-import org.xml.sax.helpers.AttributesImpl;
 
 //import org.apache.lucene.search.FieldValueQuery;
 
@@ -83,7 +77,6 @@ import java.util.stream.IntStream;
 
 import static org.exist.indexing.lucene.LuceneFieldNames.FIELD_DOC_ID;
 import static org.exist.indexing.lucene.LuceneFieldNames.FIELD_DOC_ID_KEYWORD;
-import static org.exist.indexing.lucene.LuceneFieldNames.FIELD_DOC_URI;
 
 
 /**
@@ -109,6 +102,8 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
 
     private final IndexEntries entries;
 
+    private final PlainTextIndex plainTextIndex;
+
     private DocumentImpl currentDoc = null;
     private ReindexMode mode = ReindexMode.STORE;
     
@@ -116,7 +111,6 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
     private Deque<TextExtractor> contentStack = null;
     private Set<NodeId> nodesToRemove = null;
     private List<PendingDoc> nodesToWrite = null;
-    private Document pendingDoc = null;
     private boolean canFlush = false;
 
     private int cachedNodesSize = 0;
@@ -144,6 +138,7 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         this.broker = broker;
         this.queryTranslator = new XMLToQuery(index);
         this.entries = new IndexEntries(index);
+        this.plainTextIndex = new PlainTextIndex(index, broker);
     }
 
     @Override
@@ -1531,69 +1526,13 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
      * @param descriptor SOLR styled data 
      */
     public void indexNonXML(NodeValue descriptor) throws DatabaseConfigurationException {
-        // Verify input
-        if (!descriptor.getNode().getLocalName().contentEquals("doc")) {
-            // throw exception
-            LOG.error("Expected <doc> got <{}>", descriptor.getNode().getLocalName());
-            return;
-        }
-
-        // Setup parser for SOLR syntax and parse
-        PlainTextIndexConfig solrconfParser = new PlainTextIndexConfig();
-        solrconfParser.parse(descriptor);
-        
-        if (pendingDoc == null) {
-            // create Lucene document
-            pendingDoc = new Document();
-
-            // Set DocId. IntField (Points) for querying; SortedNumericDocValuesField for collectors (Lucene 10 consistency).
-            final IntField fDocIdIdx = new IntField(FIELD_DOC_ID, currentDoc.getDocId(), Field.Store.NO);
-            pendingDoc.add(fDocIdIdx);
-            pendingDoc.add(new StringField(FIELD_DOC_ID_KEYWORD, Integer.toString(currentDoc.getDocId()), Field.Store.NO));
-            pendingDoc.add(new SortedNumericDocValuesField(FIELD_DOC_ID, currentDoc.getDocId()));
-            pendingDoc.add(new FloatDocValuesField(LuceneFieldNames.FIELD_BOOST, 1.0f));
-
-            // For binary documents the doc path needs to be stored
-            final String uri = currentDoc.getURI().toString();
-
-            Field fDocUri = new StringField(FIELD_DOC_URI, uri, Field.Store.YES);
-            pendingDoc.add(fDocUri);
-        }
-        
-        // Iterate over all found fields and write the data.
-        for (PlainTextField field : solrconfParser.getFields()) {
-            
-            // Get field type configuration
-            FieldType fieldType = config == null ? null : config.getFieldType(field.getName());
-            
-            Field.Store store = null;
-            if (fieldType != null)
-            	store = fieldType.getStore();
-            if (store == null)
-            	store = field.getStore();
-            
-            // Get name from SOLR field
-            String contentFieldName = field.getName();
-
-            // Actual field content ; Store flag can be set in solrField
-            Field contentField = new TextField(contentFieldName, field.getData().toString(), store);
-
-            pendingDoc.add(contentField);
-        }
+        plainTextIndex.add(currentDoc, config, descriptor);
     }
-    
-    public void writeNonXML() {
-    	IndexWriter writer = null;
-        try {
-            writer = index.getWriter();
-            
-            writer.addDocument(pendingDoc);
-        } catch (IOException e) {
-            LOG.warn("An exception was caught while indexing document: {}", e.getMessage(), e);
 
+    public void writeNonXML() {
+        try {
+            plainTextIndex.write();
         } finally {
-            index.releaseWriter(writer);
-            pendingDoc = null;
             cachedNodesSize = 0;
         }
     }
@@ -1613,177 +1552,11 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
      * @throws IOException if an I/O error occurs
      */
     public NodeImpl search(final XQueryContext context, final List<String> toBeMatchedURIs, String queryText, String[] fieldsToGet, QueryOptions options) throws XPathException, IOException {
-
-        return index.withSearcher(searcher -> {
-            final Analyzer searchAnalyzer = IndexQueryAnalyzer.forQuery(index.getDefaultAnalyzer());
-
-            // Setup query Version, default field, analyzer
-            final QueryParserWrapper parser = getQueryParser("", searchAnalyzer, null);
-            options.configureParser(parser.getConfiguration());
-            Query query = options.applyPhraseAsNear(parser.parse(queryText));
-
-            // extract all used fields from query
-            final String[] fields;
-            if (fieldsToGet == null) {
-                fields = LuceneUtil.extractFields(query, searcher.searcher().getIndexReader());
-            } else {
-                fields = fieldsToGet;
-            }
-
-            final PlainTextHighlighter highlighter = new PlainTextHighlighter(query);
-
-            context.pushDocumentContext();
-            try {
-                final MemTreeBuilder builder = context.getDocumentBuilder();
-                builder.startDocument();
-
-                // start root element
-                final int nodeNr = builder.startElement("", "results", "results", null);
-
-                // Perform actual search
-                // stored text is highlighted with the analyzer that indexed it, its index chain
-                final BinarySearchCollector collector = new BinarySearchCollector(toBeMatchedURIs, builder, fields, index.getDefaultAnalyzer(), highlighter);
-                searcher.searcher().search(query, collector);
-
-                // finish root element
-                builder.endElement();
-
-                //System.out.println(builder.getDocument().toString());
-
-                // TODO check
-                return builder.getDocument().getNode(nodeNr);
-            } finally {
-                context.popDocumentContext();
-            }
-
-        });
-    }
-
-    private class BinarySearchCollector implements Collector {
-        private final List<String> toBeMatchedURIs;
-        private final MemTreeBuilder builder;
-        private final String[] fields;
-        private final Analyzer searchAnalyzer;
-        private final PlainTextHighlighter highlighter;
-
-        public BinarySearchCollector(List<String> toBeMatchedURIs, MemTreeBuilder builder, String[] fields, Analyzer searchAnalyzer, PlainTextHighlighter highlighter) {
-
-            this.toBeMatchedURIs = toBeMatchedURIs;
-            this.builder = builder;
-            this.fields = fields;
-            this.searchAnalyzer = searchAnalyzer;
-            this.highlighter = highlighter;
-        }
-
-        @Override
-        public LeafCollector getLeafCollector(LeafReaderContext context) throws IOException {
-            return new BinarySearchLeafCollector(context.reader());
-        }
-
-        @Override
-        public ScoreMode scoreMode() {
-            return ScoreMode.COMPLETE;
-        }
-
-        private class BinarySearchLeafCollector implements LeafCollector {
-            private final LeafReader reader;
-            private Scorable scorer;
-
-            public BinarySearchLeafCollector(LeafReader reader) {
-                this.reader = reader;
-            }
-
-            @Override
-            public void setScorer(Scorable scorer) throws IOException {
-                this.scorer = scorer;
-            }
-
-            @Override
-            public void collect(int docNum) throws IOException {
-                Document doc = reader.storedFields().document(docNum);
-
-                // Get URI field of document
-                String fDocUri = doc.get(FIELD_DOC_URI);
-
-                // Get score
-                float score = scorer.score();
-
-                // Check if document URI has a full match or if a
-                // document is in a collection
-                if (isDocumentMatch(fDocUri, toBeMatchedURIs)) {
-
-                    try(final LockedDocument lockedStoredDoc = broker.getXMLResource(XmldbURI.createInternal(fDocUri), LockMode.READ_LOCK)) {
-                        // try to read document to check if user is allowed to access it
-                        if (lockedStoredDoc == null) {
-                            return;
-                        }
-
-                        // setup attributes
-                        AttributesImpl attribs = new AttributesImpl();
-                        attribs.addAttribute("", "uri", "uri", "CDATA", fDocUri);
-                        attribs.addAttribute("", "score", "score", "CDATA", "" + score);
-
-                        // write element and attributes
-                        builder.startElement("", "search", "search", attribs);
-                        for (String field : fields) {
-                            final String[] fieldContent = LuceneFieldNames.fieldNames(field).stream()
-                                    .flatMap(name -> Arrays.stream(doc.getValues(name)))
-                                    .toArray(String[]::new);
-                            attribs.clear();
-                            attribs.addAttribute("", "name", "name", "CDATA", field);
-                            for (String content : fieldContent) {
-                                List<Offset> offsets = highlighter.getOffsets(field, content, searchAnalyzer);
-                                builder.startElement("", "field", "field", attribs);
-                                if (offsets != null) {
-                                    highlighter.highlight(content, offsets, builder);
-                                } else {
-                                    builder.characters(content);
-                                }
-                                builder.endElement();
-                            }
-                        }
-                        builder.endElement();
-
-                        // clean attributes
-                        attribs.clear();
-                    } catch (PermissionDeniedException e) {
-                        // The current user is not allowed to read this matching document.
-                        // We must drop it from the result set rather than leak its contents,
-                        // but log so partial-result situations are diagnosable.
-                        if (LOG.isDebugEnabled()) {
-                            LOG.debug("Lucene search hit dropped due to permission denial on document {}: {}",
-                                    fDocUri, e.getMessage());
-                        }
-                    }
-                }
-            }
-        }
+        return plainTextIndex.search(context, toBeMatchedURIs, queryText, fieldsToGet, options);
     }
 
     public String getFieldContent(int docId, String field) throws IOException {
-        try {
-            return index.withSearcher(searcher -> {
-                final Query docIdQuery = IntField.newExactQuery(FIELD_DOC_ID, docId);
-                final BooleanQuery.Builder anyKind = new BooleanQuery.Builder();
-                for (final String name : LuceneFieldNames.fieldNames(field)) {
-                    anyKind.add(new FieldExistsQuery(name), BooleanClause.Occur.SHOULD);
-                }
-                final Query fieldExistsQuery = anyKind.build();
-                final Query query = new BooleanQuery.Builder()
-                        .add(docIdQuery, BooleanClause.Occur.MUST)
-                        .add(fieldExistsQuery, BooleanClause.Occur.MUST)
-                        .build();
-                final TopDocs topDocs = searcher.searcher().search(query, 1);
-                if (topDocs.totalHits.value() == 0) {
-                    return null;
-                }
-                final List<String> names = LuceneFieldNames.fieldNames(field);
-                final Document doc = searcher.searcher().storedFields().document(topDocs.scoreDocs[0].doc, Set.copyOf(names));
-                return names.stream().map(doc::get).filter(Objects::nonNull).findFirst().orElse(null);
-            });
-        } catch (XPathException e) {
-            throw new IOException("Unexpected XPath error in getFieldContent", e);
-        }
+        return plainTextIndex.getFieldContent(docId, field);
     }
 
     /**
@@ -1870,35 +1643,6 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         } catch (XPathException e) {
             throw new IOException("Unexpected XPath error in hasIndex", e);
         }
-    }
-
-    /**
-     * Check if Lucene found document matches specified documents or collections.
-     * Collections should end with "/".
-     * 
-     * @param docUri The uri of the document found by lucene
-     * @param toBeMatchedUris List of document and collection URIs
-     *
-     * @return true if {@code docUri} is matched or is in collection, false otherwise
-     */
-    private boolean isDocumentMatch(String docUri, List<String> toBeMatchedUris){
-        
-        if(docUri==null){
-            LOG.error("docUri is null.");
-            return false;
-        }
-        
-        if(toBeMatchedUris==null){
-            LOG.error("match is null.");
-            return false;
-        }
-        
-        for(String doc : toBeMatchedUris){
-            if( docUri.startsWith(doc) ){
-                return true;
-            }       
-        }
-        return false;
     }
 
     private class LuceneHitCollector implements Collector {
