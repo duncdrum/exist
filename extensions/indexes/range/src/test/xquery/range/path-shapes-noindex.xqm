@@ -1369,3 +1369,305 @@ declare %test:assertEquals("1 2 #2") function ps:let-outside--for() { ps:answer(
 
 (: Documents as candidates :)
 declare %test:assertEquals("#10") function ps:let-outside--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[let $v := 1 return $ps:HITS]) };
+
+(: === A where clause that compares a child === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--desc() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-eq--wildcard() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/* where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-eq--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--paren-path() { ps:answer((for $i in (collection($ps:COLLECTION || "/flat")/wrap/item) where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--variable() { ps:answer((let $s := collection($ps:COLLECTION || "/flat")/wrap/item for $i in $s where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--from-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") for $i in $d//item where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--parent() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//t/parent::item where $i/t = "hit" return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-eq--following-sibling() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item/following-sibling::other where $i/t = "hit" return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("2 3 #2") function ps:where-eq--pred-before() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1] where $i/t = "hit" return $i)) };
+declare %test:assertEquals("#0") function ps:where-eq--pos-first() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[1] where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--pos-last() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[last()] where $i/t = "hit" return $i)) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:where-eq--nested-child() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root/sec where $i/t = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-eq--nested-desc() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root//sec where $i/t = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-eq--nested-any() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")//sec where $i/t = "hit" return $i)) };
+declare %test:assertEquals("#0") function ps:where-eq--nested-first() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")/part where $i/t = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-eq--nested-first-any() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")//part where $i/t = "hit" return $i)) };
+
+(: Clauses around the where :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--for-before() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap for $i in $w/item where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--let-between() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item let $n := $i/@n where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--let-after() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" let $n := $i/@n return $n/..)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--order-by() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" order by $i/@n return $i)) };
+declare %test:assertEquals("2 3 #2") function ps:where-eq--two-wheres() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" where $i/@n > 1 return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-eq--same-variable() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item for $i in $i/../other where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--in-predicate() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[exists(for $i in item where $i/t = "hit" return $i)]/item) };
+
+(: A for that is more than a loop :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--position() { ps:answer((for $i at $p in collection($ps:COLLECTION || "/pos")/wrap/item where $i/t = "hit" return $i[$p > 0])) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--declared-type() { ps:answer((for $i as element(item) in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-eq--allowing-empty() { ps:answer((for $i allowing empty in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" return $i)) };
+
+(: === A where clause that compares a descendant === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--desc() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-descendant--wildcard() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/* where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-descendant--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--paren-path() { ps:answer((for $i in (collection($ps:COLLECTION || "/flat")/wrap/item) where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--variable() { ps:answer((let $s := collection($ps:COLLECTION || "/flat")/wrap/item for $i in $s where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--from-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") for $i in $d//item where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--parent() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//t/parent::item where $i//t = "hit" return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-descendant--following-sibling() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item/following-sibling::other where $i//t = "hit" return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("2 3 #2") function ps:where-descendant--pred-before() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1] where $i//t = "hit" return $i)) };
+declare %test:assertEquals("#0") function ps:where-descendant--pos-first() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[1] where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--pos-last() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[last()] where $i//t = "hit" return $i)) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("t1 t2 t3 #3") function ps:where-descendant--nested-child() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root/sec where $i//t = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 t1 t2 t3 #6") function ps:where-descendant--nested-desc() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root//sec where $i//t = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 t1 t2 t3 #6") function ps:where-descendant--nested-any() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")//sec where $i//t = "hit" return $i)) };
+declare %test:assertEquals("t1 t2 t3 #3") function ps:where-descendant--nested-first() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")/part where $i//t = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 t1 t2 t3 #6") function ps:where-descendant--nested-first-any() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")//part where $i//t = "hit" return $i)) };
+
+(: Clauses around the where :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--for-before() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap for $i in $w/item where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--let-between() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item let $n := $i/@n where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--let-after() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i//t = "hit" let $n := $i/@n return $n/..)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--order-by() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i//t = "hit" order by $i/@n return $i)) };
+declare %test:assertEquals("2 3 #2") function ps:where-descendant--two-wheres() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i//t = "hit" where $i/@n > 1 return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-descendant--same-variable() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item for $i in $i/../other where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--in-predicate() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[exists(for $i in item where $i//t = "hit" return $i)]/item) };
+
+(: A for that is more than a loop :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--position() { ps:answer((for $i at $p in collection($ps:COLLECTION || "/pos")/wrap/item where $i//t = "hit" return $i[$p > 0])) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--declared-type() { ps:answer((for $i as element(item) in collection($ps:COLLECTION || "/flat")/wrap/item where $i//t = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-descendant--allowing-empty() { ps:answer((for $i allowing empty in collection($ps:COLLECTION || "/flat")/wrap/item where $i//t = "hit" return $i)) };
+
+(: === A where clause that calls fn:contains === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--desc() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-contains--wildcard() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/* where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-contains--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--paren-path() { ps:answer((for $i in (collection($ps:COLLECTION || "/flat")/wrap/item) where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--variable() { ps:answer((let $s := collection($ps:COLLECTION || "/flat")/wrap/item for $i in $s where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--from-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") for $i in $d//item where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--parent() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//t/parent::item where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-contains--following-sibling() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item/following-sibling::other where contains($i/t, "hit") return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("2 3 #2") function ps:where-contains--pred-before() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1] where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("#0") function ps:where-contains--pos-first() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[1] where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--pos-last() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[last()] where contains($i/t, "hit") return $i)) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:where-contains--nested-child() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root/sec where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-contains--nested-desc() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root//sec where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-contains--nested-any() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")//sec where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("#0") function ps:where-contains--nested-first() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")/part where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-contains--nested-first-any() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")//part where contains($i/t, "hit") return $i)) };
+
+(: Clauses around the where :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--for-before() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap for $i in $w/item where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--let-between() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item let $n := $i/@n where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--let-after() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where contains($i/t, "hit") let $n := $i/@n return $n/..)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--order-by() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where contains($i/t, "hit") order by $i/@n return $i)) };
+declare %test:assertEquals("2 3 #2") function ps:where-contains--two-wheres() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where contains($i/t, "hit") where $i/@n > 1 return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-contains--same-variable() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item for $i in $i/../other where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--in-predicate() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[exists(for $i in item where contains($i/t, "hit") return $i)]/item) };
+
+(: A for that is more than a loop :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--position() { ps:answer((for $i at $p in collection($ps:COLLECTION || "/pos")/wrap/item where contains($i/t, "hit") return $i[$p > 0])) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--declared-type() { ps:answer((for $i as element(item) in collection($ps:COLLECTION || "/flat")/wrap/item where contains($i/t, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-contains--allowing-empty() { ps:answer((for $i allowing empty in collection($ps:COLLECTION || "/flat")/wrap/item where contains($i/t, "hit") return $i)) };
+
+(: === A where clause of two conditions === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--desc() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-and--wildcard() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/* where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-and--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--paren-path() { ps:answer((for $i in (collection($ps:COLLECTION || "/flat")/wrap/item) where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--variable() { ps:answer((let $s := collection($ps:COLLECTION || "/flat")/wrap/item for $i in $s where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--from-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") for $i in $d//item where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--parent() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//t/parent::item where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-and--following-sibling() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item/following-sibling::other where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("2 3 #2") function ps:where-and--pred-before() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1] where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("#0") function ps:where-and--pos-first() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[1] where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--pos-last() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[last()] where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:where-and--nested-child() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root/sec where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-and--nested-desc() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root//sec where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-and--nested-any() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")//sec where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("#0") function ps:where-and--nested-first() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")/part where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-and--nested-first-any() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")//part where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+
+(: Clauses around the where :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--for-before() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap for $i in $w/item where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--let-between() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item let $n := $i/@n where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--let-after() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string-length($i/@n) lt 3 let $n := $i/@n return $n/..)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--order-by() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string-length($i/@n) lt 3 order by $i/@n return $i)) };
+declare %test:assertEquals("2 3 #2") function ps:where-and--two-wheres() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string-length($i/@n) lt 3 where $i/@n > 1 return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-and--same-variable() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item for $i in $i/../other where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--in-predicate() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[exists(for $i in item where $i/t = "hit" and string-length($i/@n) lt 3 return $i)]/item) };
+
+(: A for that is more than a loop :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--position() { ps:answer((for $i at $p in collection($ps:COLLECTION || "/pos")/wrap/item where $i/t = "hit" and string-length($i/@n) lt 3 return $i[$p > 0])) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--declared-type() { ps:answer((for $i as element(item) in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and--allowing-empty() { ps:answer((for $i allowing empty in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string-length($i/@n) lt 3 return $i)) };
+
+(: === A where clause of two conditions, one on the item as a value === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--desc() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-and-value--wildcard() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/* where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-and-value--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--paren-path() { ps:answer((for $i in (collection($ps:COLLECTION || "/flat")/wrap/item) where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--variable() { ps:answer((let $s := collection($ps:COLLECTION || "/flat")/wrap/item for $i in $s where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--from-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") for $i in $d//item where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--parent() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//t/parent::item where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-and-value--following-sibling() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item/following-sibling::other where $i/t = "hit" and string($i) ne "x" return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("2 3 #2") function ps:where-and-value--pred-before() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1] where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("#0") function ps:where-and-value--pos-first() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[1] where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--pos-last() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[last()] where $i/t = "hit" and string($i) ne "x" return $i)) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:where-and-value--nested-child() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root/sec where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-and-value--nested-desc() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root//sec where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-and-value--nested-any() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")//sec where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("#0") function ps:where-and-value--nested-first() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")/part where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-and-value--nested-first-any() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")//part where $i/t = "hit" and string($i) ne "x" return $i)) };
+
+(: Clauses around the where :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--for-before() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap for $i in $w/item where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--let-between() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item let $n := $i/@n where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--let-after() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string($i) ne "x" let $n := $i/@n return $n/..)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--order-by() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string($i) ne "x" order by $i/@n return $i)) };
+declare %test:assertEquals("2 3 #2") function ps:where-and-value--two-wheres() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string($i) ne "x" where $i/@n > 1 return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-and-value--same-variable() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item for $i in $i/../other where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--in-predicate() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[exists(for $i in item where $i/t = "hit" and string($i) ne "x" return $i)]/item) };
+
+(: A for that is more than a loop :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--position() { ps:answer((for $i at $p in collection($ps:COLLECTION || "/pos")/wrap/item where $i/t = "hit" and string($i) ne "x" return $i[$p > 0])) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--declared-type() { ps:answer((for $i as element(item) in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string($i) ne "x" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-and-value--allowing-empty() { ps:answer((for $i allowing empty in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" and string($i) ne "x" return $i)) };
+
+(: === A where clause with a predicate in its path === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--desc() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-exists--wildcard() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/* where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-exists--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--paren-path() { ps:answer((for $i in (collection($ps:COLLECTION || "/flat")/wrap/item) where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--variable() { ps:answer((let $s := collection($ps:COLLECTION || "/flat")/wrap/item for $i in $s where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--from-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") for $i in $d//item where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--parent() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//t/parent::item where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-exists--following-sibling() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item/following-sibling::other where exists($i/t[. = "hit"]) return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("2 3 #2") function ps:where-exists--pred-before() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1] where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("#0") function ps:where-exists--pos-first() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[1] where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--pos-last() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[last()] where exists($i/t[. = "hit"]) return $i)) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:where-exists--nested-child() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root/sec where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-exists--nested-desc() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root//sec where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-exists--nested-any() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")//sec where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("#0") function ps:where-exists--nested-first() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")/part where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-exists--nested-first-any() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")//part where exists($i/t[. = "hit"]) return $i)) };
+
+(: Clauses around the where :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--for-before() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap for $i in $w/item where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--let-between() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item let $n := $i/@n where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--let-after() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where exists($i/t[. = "hit"]) let $n := $i/@n return $n/..)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--order-by() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where exists($i/t[. = "hit"]) order by $i/@n return $i)) };
+declare %test:assertEquals("2 3 #2") function ps:where-exists--two-wheres() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where exists($i/t[. = "hit"]) where $i/@n > 1 return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-exists--same-variable() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item for $i in $i/../other where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--in-predicate() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[exists(for $i in item where exists($i/t[. = "hit"]) return $i)]/item) };
+
+(: A for that is more than a loop :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--position() { ps:answer((for $i at $p in collection($ps:COLLECTION || "/pos")/wrap/item where exists($i/t[. = "hit"]) return $i[$p > 0])) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--declared-type() { ps:answer((for $i as element(item) in collection($ps:COLLECTION || "/flat")/wrap/item where exists($i/t[. = "hit"]) return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-exists--allowing-empty() { ps:answer((for $i allowing empty in collection($ps:COLLECTION || "/flat")/wrap/item where exists($i/t[. = "hit"]) return $i)) };
+
+(: === A where clause that binds the variable again === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--desc() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-rebinds--wildcard() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/* where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-rebinds--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--paren-path() { ps:answer((for $i in (collection($ps:COLLECTION || "/flat")/wrap/item) where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--variable() { ps:answer((let $s := collection($ps:COLLECTION || "/flat")/wrap/item for $i in $s where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--from-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") for $i in $d//item where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--parent() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//t/parent::item where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-rebinds--following-sibling() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item/following-sibling::other where some $i in $i/t satisfies $i = "hit" return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("2 3 #2") function ps:where-rebinds--pred-before() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1] where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("#0") function ps:where-rebinds--pos-first() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[1] where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--pos-last() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[last()] where some $i in $i/t satisfies $i = "hit" return $i)) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:where-rebinds--nested-child() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root/sec where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-rebinds--nested-desc() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root//sec where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-rebinds--nested-any() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")//sec where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("#0") function ps:where-rebinds--nested-first() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")/part where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-rebinds--nested-first-any() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")//part where some $i in $i/t satisfies $i = "hit" return $i)) };
+
+(: Clauses around the where :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--for-before() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap for $i in $w/item where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--let-between() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item let $n := $i/@n where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--let-after() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where some $i in $i/t satisfies $i = "hit" let $n := $i/@n return $n/..)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--order-by() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where some $i in $i/t satisfies $i = "hit" order by $i/@n return $i)) };
+declare %test:assertEquals("2 3 #2") function ps:where-rebinds--two-wheres() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where some $i in $i/t satisfies $i = "hit" where $i/@n > 1 return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-rebinds--same-variable() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item for $i in $i/../other where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--in-predicate() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[exists(for $i in item where some $i in $i/t satisfies $i = "hit" return $i)]/item) };
+
+(: A for that is more than a loop :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--position() { ps:answer((for $i at $p in collection($ps:COLLECTION || "/pos")/wrap/item where some $i in $i/t satisfies $i = "hit" return $i[$p > 0])) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--declared-type() { ps:answer((for $i as element(item) in collection($ps:COLLECTION || "/flat")/wrap/item where some $i in $i/t satisfies $i = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-rebinds--allowing-empty() { ps:answer((for $i allowing empty in collection($ps:COLLECTION || "/flat")/wrap/item where some $i in $i/t satisfies $i = "hit" return $i)) };
+
+(: === A where clause that compares two paths of the item === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:where-two-paths--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = $i/@a return $i)) };
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:where-two-paths--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where $i/t = $i/@a return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("10 2 3 4 5 6 7 8 9 #9") function ps:where-two-paths--pred-before() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1] where $i/t = $i/@a return $i)) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:where-two-paths--nested-desc() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root//sec where $i/t = $i/@a return $i)) };
+
+(: === A where clause that is a number === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:where-number--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where count($i/t) return $i)) };
+(: As a predicate the number would be a position :)
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 #20") function ps:where-number--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where count($i/t) return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:where-number--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where count($i/t) return $i)) };
