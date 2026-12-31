@@ -1,0 +1,56 @@
+extensions/indexes/range/src/main/java/org/exist/indexing/range/NodeReader.java
+  s_9b42946b471434::t_4588af629551be 1-42,44-99
+extensions/indexes/range/src/main/java/org/exist/indexing/range/RangeIndexWorker.java
+  s_9b42946b471434::t_1c67e02962c388 512,514,526-576,580-581,1174-1178,1181-1184,1188-1192,1194-1195,1198-1200,1202-1209,1212-1222,1257-1263,1265
+  s_9b42946b471434::t_5df64c5b7d4d00 141-143,159,217-222,227-236,248-249,577-579,648-649,1103,1132,1223-1256
+extensions/indexes/range/src/main/java/org/exist/indexing/range/NumericKeys.java
+  s_3ff2745be7c95b::t_c291d372012a0f 85,87-88
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/LuceneIndex.java
+  s_9b42946b471434::t_195908f161a75f 94-95,98
+extensions/indexes/range/src/test/resources/org/exist/indexing/range/many-key-queries.golden
+  s_9b42946b471434::t_ca5487a91a9ee4 1-2,4-9,11-12,14-22,24-32,34-40,221-222,224-232,234-242,244-250,256,260,281-282,284-292,294-300
+extensions/indexes/range/src/main/java/org/exist/indexing/range/LongTexts.java
+  s_9b42946b471434::t_1cdebd201b90a9 1-370
+extensions/indexes/range/src/main/java/org/exist/indexing/range/XPathToLuceneRegexTranslator.java
+  s_9b42946b471434::t_8dfd7ab39bdbb0 165
+extensions/indexes/range/src/test/java/xquery/range/PathShapesOracleTest.java
+  s_9b42946b471434::t_1a6fd57e7a9b9d 188
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/LuceneFieldNames.java
+  s_9b42946b471434::t_a6726ddaf64623 75,77,160-169,172-173
+extensions/indexes/range/src/test/java/org/exist/indexing/range/IndexedKeyTest.java
+  s_9b42946b471434::t_44e4261af8198d 25,29,37,58-59,82,84-85,101,108-131
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  s_9b42946b471434::t_b02990e7c7ff0d 59-61,502-683,689
+extensions/indexes/range/src/main/java/org/exist/indexing/range/IndexedKey.java
+  s_9b42946b471434::t_00d68018974bc8 66-73,88-92,120-130,144-148,155,157,162-166
+extensions/indexes/range/src/test/resources/org/exist/indexing/range/key-queries.golden
+  s_9b42946b471434::t_426e82002051a1 1-2,4-12,14-22,24-32,34-42,44-52,54-62,64-69,71-72,74-82,84-90,251-252,254-262,264-272,274-280,286,290-292,294-300,321-322,324-332,334-340
+exist-core/src/test/java/org/exist/test/pathshapes/PathShapes.java
+  s_9b42946b471434::t_ca468a7c77d7e8 171-184,354-390,464,496-509,605-606,729-733,736,742
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  s_9b42946b471434::t_5651702ca85020 48,73-88,129-139,820-1065,1070
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8aa717de4f3b54a5ceab97a2c7641d7f8832c528",
+  "prompts": {},
+  "sessions": {
+    "s_3ff2745be7c95b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc692cae-4a67-4711-8ecf-a81fab2915f5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_9b42946b471434": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03d0c46e-ff8c-45c2-8573-ed6681a41894",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
