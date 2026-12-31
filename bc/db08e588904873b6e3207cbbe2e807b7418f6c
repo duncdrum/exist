@@ -1,0 +1,32 @@
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/LuceneIndexWorker.java
+  s_1f331c880903fa::t_602576ca7f5780 881-885,899-908
+  s_1f331c880903fa::t_da9756c30d830d 1158-1161,1222,1230-1231,1234,1237-1238,1242-1248,1254-1275
+  s_9b42946b471434::t_358c4a083f19e9 1156-1157
+  s_9b42946b471434::t_e056de878d8a50 1235-1236
+  s_9b42946b471434::t_4fb11f82732368 1239-1241
+  s_9b42946b471434::t_8aeb9d05aac7cf 886-887
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bcdb08e588904873b6e3207cbbe2e807b7418f6c",
+  "prompts": {},
+  "sessions": {
+    "s_1f331c880903fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "13be2ca6-6005-4f13-bdc2-c0444d9df3ea",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_9b42946b471434": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03d0c46e-ff8c-45c2-8573-ed6681a41894",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
