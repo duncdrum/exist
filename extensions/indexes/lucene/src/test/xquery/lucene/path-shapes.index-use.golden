@@ -81,6 +81,9 @@ field--paren-path | lucene:BASIC | lucene:BASIC
 field--paren-step | lucene:OPTIMIZED | lucene:BASIC
 field--parent | lucene:OPTIMIZED | lucene:BASIC
 field--pi | lucene:BASIC | lucene:BASIC
+field--pos-after | lucene:OPTIMIZED | lucene:BASIC
+field--pos-first | lucene:BASIC | lucene:BASIC
+field--pos-second | lucene:BASIC | lucene:BASIC
 field--preceding-sibling | lucene:OPTIMIZED | lucene:BASIC
 field--pred-after | lucene:BASIC range:NONE | lucene:BASIC range:NONE
 field--pred-before | lucene:BASIC range:NONE | lucene:BASIC range:NONE
@@ -138,6 +141,9 @@ field-vector--paren-path | lucene-vector:BASIC | lucene-vector:BASIC
 field-vector--paren-step | lucene-vector:BASIC | lucene-vector:BASIC
 field-vector--parent | lucene-vector:BASIC | lucene-vector:BASIC
 field-vector--pi | lucene-vector:BASIC | lucene-vector:BASIC
+field-vector--pos-after | lucene-vector:BASIC | lucene-vector:BASIC
+field-vector--pos-first | lucene-vector:BASIC | lucene-vector:BASIC
+field-vector--pos-second | lucene-vector:BASIC | lucene-vector:BASIC
 field-vector--preceding-sibling | lucene-vector:BASIC | lucene-vector:BASIC
 field-vector--pred-after | lucene-vector:BASIC range:NONE | lucene-vector:BASIC range:NONE
 field-vector--pred-before | lucene-vector:BASIC range:NONE | lucene-vector:BASIC range:NONE
@@ -195,6 +201,9 @@ query--paren-path | lucene:BASIC | lucene:BASIC
 query--paren-step | lucene:OPTIMIZED | lucene:BASIC
 query--parent | lucene:BASIC | lucene:BASIC
 query--pi | lucene:OPTIMIZED | lucene:BASIC
+query--pos-after | lucene:OPTIMIZED | lucene:BASIC
+query--pos-first | lucene:BASIC | lucene:BASIC
+query--pos-second | lucene:BASIC | lucene:BASIC
 query--preceding-sibling | lucene:BASIC | lucene:BASIC
 query--pred-after | lucene:BASIC range:NONE | lucene:BASIC range:NONE
 query--pred-before | lucene:BASIC range:NONE | lucene:BASIC range:NONE
@@ -320,6 +329,9 @@ vector--paren-path | lucene-vector:BASIC | lucene-vector:BASIC
 vector--paren-step | lucene-vector:BASIC | lucene-vector:BASIC
 vector--parent | lucene-vector:BASIC | lucene-vector:BASIC
 vector--pi | lucene-vector:NONE | lucene-vector:NONE
+vector--pos-after | lucene-vector:BASIC | lucene-vector:BASIC
+vector--pos-first | lucene-vector:BASIC | lucene-vector:BASIC
+vector--pos-second | lucene-vector:BASIC | lucene-vector:BASIC
 vector--preceding-sibling | lucene-vector:BASIC | lucene-vector:BASIC
 vector--pred-after | lucene-vector:BASIC range:NONE | lucene-vector:BASIC range:NONE
 vector--pred-before | lucene-vector:BASIC range:NONE | lucene-vector:BASIC range:NONE

@@ -41,7 +41,7 @@ contains-child--pred-before | range:NONE | range:NONE
 contains-child--self | new-range:OPTIMIZED | range:NONE
 contains-child--two-filters | range:NONE | range:NONE
 contains-child--typed-argument | new-range:OPTIMIZED | range:NONE
-contains-child--union | range:NONE | range:NONE
+contains-child--union | new-range:OPTIMIZED | range:NONE
 contains-child--variable | new-range:OPTIMIZED | range:NONE
 contains-child--wildcard | new-range:OPTIMIZED | range:NONE
 contains-child--wildcard-desc | new-range:OPTIMIZED | range:NONE
@@ -98,6 +98,9 @@ eq--paren-path | range:NONE | range:NONE
 eq--paren-step | range:NONE | range:NONE
 eq--parent | range:NONE | range:NONE
 eq--pi | range:NONE | range:NONE
+eq--pos-after | new-range:OPTIMIZED | range:NONE
+eq--pos-first | range:NONE | range:NONE
+eq--pos-second | range:NONE | range:NONE
 eq--preceding-sibling | range:NONE | range:NONE
 eq--pred-after | new-range:BASIC range:NONE | range:NONE
 eq--pred-before | range:NONE | range:NONE
@@ -126,7 +129,7 @@ eq-attribute--pred-before | range:NONE | range:NONE
 eq-attribute--self | new-range:OPTIMIZED | range:NONE
 eq-attribute--two-filters | range:NONE | range:NONE
 eq-attribute--typed-argument | new-range:OPTIMIZED | range:NONE
-eq-attribute--union | range:NONE | range:NONE
+eq-attribute--union | new-range:OPTIMIZED | range:NONE
 eq-attribute--variable | new-range:OPTIMIZED | range:NONE
 eq-attribute--wildcard | new-range:OPTIMIZED | range:NONE
 eq-attribute--wildcard-desc | new-range:OPTIMIZED | range:NONE
@@ -144,7 +147,7 @@ eq-child--pred-before | range:NONE | range:NONE
 eq-child--self | new-range:OPTIMIZED | range:NONE
 eq-child--two-filters | range:NONE | range:NONE
 eq-child--typed-argument | new-range:OPTIMIZED | range:NONE
-eq-child--union | range:NONE | range:NONE
+eq-child--union | new-range:OPTIMIZED | range:NONE
 eq-child--variable | new-range:OPTIMIZED | range:NONE
 eq-child--wildcard | new-range:OPTIMIZED | range:NONE
 eq-child--wildcard-desc | new-range:OPTIMIZED | range:NONE
@@ -153,66 +156,104 @@ fast--anchored-matches-of-a-child | new-range:OPTIMIZED | range:BASIC
 fast--anchored-matches-of-an-attribute | new-range:OPTIMIZED | range:BASIC
 fast--anchored-matches-of-self | new-range:OPTIMIZED | range:BASIC
 fast--comparison | new-range:OPTIMIZED | range:NONE
+fast--comparison-among-long-texts | new-range:OPTIMIZED | range:NONE
 fast--comparison-child | new-range:OPTIMIZED | range:NONE
 fast--comparison-on-a-field | new-range:OPTIMIZED | range:NONE
+fast--in-array-constructor | new-range:OPTIMIZED | range:NONE
+fast--in-array-member | new-range:OPTIMIZED | range:NONE
+fast--in-arrow | new-range:OPTIMIZED | range:NONE
+fast--in-castable-as | new-range:OPTIMIZED | range:NONE
+fast--in-for | new-range:OPTIMIZED | range:NONE
+fast--in-function-argument | new-range:OPTIMIZED | new-range:OPTIMIZED
+fast--in-if | new-range:OPTIMIZED | range:NONE
+fast--in-instance-of | new-range:OPTIMIZED | range:NONE
+fast--in-let | new-range:OPTIMIZED | range:NONE
+fast--in-map-value | new-range:OPTIMIZED | range:NONE
+fast--in-outer-predicate | new-range:OPTIMIZED | range:NONE
+fast--in-range | new-range:OPTIMIZED | range:NONE
+fast--in-simple-map | new-range:OPTIMIZED | range:NONE
+fast--in-some | new-range:OPTIMIZED | range:NONE
+fast--in-switch | new-range:OPTIMIZED | range:NONE
+fast--in-switch-case-value | new-range:OPTIMIZED | range:NONE
+fast--in-treat-as | new-range:OPTIMIZED | range:NONE
+fast--in-try | new-range:OPTIMIZED | range:NONE
+fast--in-typeswitch | new-range:OPTIMIZED | range:NONE
 fast--range-eq | new-range:OPTIMIZED | new-range:BASIC
-key-by-item-attribute--child | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-attribute--desc | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-attribute--desc-after-child | new-range:OPTIMIZED range:NONE | range:NONE
+fast--step-in-array-constructor | new-range:OPTIMIZED | range:NONE
+fast--step-in-array-member | new-range:OPTIMIZED | range:NONE
+fast--step-in-arrow | range:NONE | range:NONE
+fast--step-in-castable-as | new-range:OPTIMIZED | range:NONE
+fast--step-in-for | new-range:OPTIMIZED | range:NONE
+fast--step-in-function-argument | new-range:OPTIMIZED | new-range:OPTIMIZED
+fast--step-in-if | new-range:OPTIMIZED | range:NONE
+fast--step-in-instance-of | new-range:OPTIMIZED | range:NONE
+fast--step-in-let | new-range:OPTIMIZED | range:NONE
+fast--step-in-map-value | new-range:OPTIMIZED | range:NONE
+fast--step-in-range | new-range:OPTIMIZED | range:NONE
+fast--step-in-simple-map | new-range:OPTIMIZED | range:NONE
+fast--step-in-some | new-range:OPTIMIZED | range:NONE
+fast--step-in-switch | new-range:OPTIMIZED | range:NONE
+fast--step-in-switch-case-value | new-range:OPTIMIZED | range:NONE
+fast--step-in-treat-as | new-range:OPTIMIZED | range:NONE
+fast--step-in-try | new-range:OPTIMIZED | range:NONE
+fast--step-in-typeswitch | new-range:OPTIMIZED | range:NONE
+key-by-item-attribute--child | range:NONE | range:NONE
+key-by-item-attribute--desc | range:NONE | range:NONE
+key-by-item-attribute--desc-after-child | range:NONE | range:NONE
 key-by-item-attribute--doc-filter | range:NONE | range:NONE
 key-by-item-attribute--following-sibling | range:NONE | range:NONE
-key-by-item-attribute--for | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-attribute--narrowed | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-attribute--nested-child | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-attribute--nested-desc | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-item-attribute--for | range:NONE | range:NONE
+key-by-item-attribute--narrowed | range:NONE | range:NONE
+key-by-item-attribute--nested-child | range:NONE | range:NONE
+key-by-item-attribute--nested-desc | range:NONE | range:NONE
 key-by-item-attribute--parent | range:NONE | range:NONE
 key-by-item-attribute--pred-before | range:NONE | range:NONE
-key-by-item-attribute--self | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-item-attribute--self | range:NONE | range:NONE
 key-by-item-attribute--two-filters | range:NONE | range:NONE
-key-by-item-attribute--typed-argument | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-item-attribute--typed-argument | range:NONE | range:NONE
 key-by-item-attribute--union | range:NONE | range:NONE
 key-by-item-attribute--variable | range:NONE | range:NONE
-key-by-item-attribute--wildcard | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-attribute--wildcard-desc | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-child--child | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-child--desc | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-child--desc-after-child | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-item-attribute--wildcard | range:NONE | range:NONE
+key-by-item-attribute--wildcard-desc | range:NONE | range:NONE
+key-by-item-child--child | range:NONE | range:NONE
+key-by-item-child--desc | range:NONE | range:NONE
+key-by-item-child--desc-after-child | range:NONE | range:NONE
 key-by-item-child--doc-filter | range:NONE | range:NONE
 key-by-item-child--following-sibling | range:NONE | range:NONE
-key-by-item-child--for | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-child--narrowed | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-child--nested-child | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-child--nested-desc | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-item-child--for | range:NONE | range:NONE
+key-by-item-child--narrowed | range:NONE | range:NONE
+key-by-item-child--nested-child | range:NONE | range:NONE
+key-by-item-child--nested-desc | range:NONE | range:NONE
 key-by-item-child--parent | range:NONE | range:NONE
 key-by-item-child--pred-before | range:NONE | range:NONE
-key-by-item-child--self | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-item-child--self | range:NONE | range:NONE
 key-by-item-child--two-filters | range:NONE | range:NONE
-key-by-item-child--typed-argument | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-item-child--typed-argument | range:NONE | range:NONE
 key-by-item-child--union | range:NONE | range:NONE
 key-by-item-child--variable | range:NONE | range:NONE
-key-by-item-child--wildcard | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-item-child--wildcard-desc | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-last--child | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-last--desc | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-last--desc-after-child | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-item-child--wildcard | range:NONE | range:NONE
+key-by-item-child--wildcard-desc | range:NONE | range:NONE
+key-by-last--child | range:NONE | range:NONE
+key-by-last--desc | range:NONE | range:NONE
+key-by-last--desc-after-child | range:NONE | range:NONE
 key-by-last--doc-filter | range:NONE | range:NONE
 key-by-last--following-sibling | range:NONE | range:NONE
-key-by-last--for | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-last--narrowed | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-last--nested-child | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-last--nested-desc | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-last--for | range:NONE | range:NONE
+key-by-last--narrowed | range:NONE | range:NONE
+key-by-last--nested-child | range:NONE | range:NONE
+key-by-last--nested-desc | range:NONE | range:NONE
 key-by-last--parent | range:NONE | range:NONE
 key-by-last--pred-before | range:NONE | range:NONE
-key-by-last--self | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-last--self | range:NONE | range:NONE
 key-by-last--two-filters | range:NONE | range:NONE
-key-by-last--typed-argument | new-range:OPTIMIZED range:NONE | range:NONE
+key-by-last--typed-argument | range:NONE | range:NONE
 key-by-last--union | range:NONE | range:NONE
 key-by-last--variable | range:NONE | range:NONE
-key-by-last--wildcard | new-range:OPTIMIZED range:NONE | range:NONE
-key-by-last--wildcard-desc | new-range:OPTIMIZED range:NONE | range:NONE
-key-is-path-of-item--child | - | range:NONE
-key-is-path-of-item--desc | - | range:NONE
-key-is-path-of-item--desc-after-child | - | range:NONE
+key-by-last--wildcard | range:NONE | range:NONE
+key-by-last--wildcard-desc | range:NONE | range:NONE
+key-is-path-of-item--child | range:NONE | range:NONE
+key-is-path-of-item--desc | range:NONE | range:NONE
+key-is-path-of-item--desc-after-child | range:NONE | range:NONE
 key-is-path-of-item--doc-filter | - | -
 key-is-path-of-item--following-sibling | - | -
 key-is-path-of-item--for | range:NONE | range:NONE
@@ -221,13 +262,103 @@ key-is-path-of-item--nested-child | - | -
 key-is-path-of-item--nested-desc | - | -
 key-is-path-of-item--parent | range:NONE | range:NONE
 key-is-path-of-item--pred-before | range:NONE | range:NONE
-key-is-path-of-item--self | new-range:OPTIMIZED | range:NONE
+key-is-path-of-item--self | range:NONE | range:NONE
 key-is-path-of-item--two-filters | range:NONE | range:NONE
-key-is-path-of-item--typed-argument | - | range:NONE
+key-is-path-of-item--typed-argument | range:NONE | range:NONE
 key-is-path-of-item--union | range:NONE | range:NONE
-key-is-path-of-item--variable | new-range:OPTIMIZED | range:NONE
-key-is-path-of-item--wildcard | new-range:BASIC | range:NONE
-key-is-path-of-item--wildcard-desc | new-range:BASIC | range:NONE
+key-is-path-of-item--variable | range:NONE | range:NONE
+key-is-path-of-item--wildcard | range:NONE | range:NONE
+key-is-path-of-item--wildcard-desc | range:NONE | range:NONE
+long-and-short-text-in-one-field | new-range:OPTIMIZED | range:NONE
+long-attribute-eq-long--desc | new-range:OPTIMIZED | range:NONE
+long-attribute-eq-long--variable | new-range:OPTIMIZED | range:NONE
+long-attribute-eq-short--desc | new-range:OPTIMIZED | range:NONE
+long-attribute-eq-short--variable | new-range:OPTIMIZED | range:NONE
+long-child-eq-long--desc | new-range:OPTIMIZED | range:NONE
+long-child-eq-long--other-desc | new-range:OPTIMIZED | range:NONE
+long-child-eq-long--wildcard | new-range:OPTIMIZED | range:NONE
+long-child-eq-short--desc | new-range:OPTIMIZED | range:NONE
+long-child-eq-short--other-desc | new-range:OPTIMIZED | range:NONE
+long-child-eq-short--wildcard | new-range:OPTIMIZED | range:NONE
+long-child-ne-long--desc | new-range:OPTIMIZED | range:NONE
+long-child-ne-long--other-desc | new-range:OPTIMIZED | range:NONE
+long-child-ne-long--wildcard | new-range:OPTIMIZED | range:NONE
+long-child-starts-with--desc | new-range:OPTIMIZED | range:NONE
+long-child-starts-with--other-desc | new-range:OPTIMIZED | range:NONE
+long-child-starts-with--wildcard | new-range:OPTIMIZED | range:NONE
+long-contains--child | new-range:OPTIMIZED | range:NONE
+long-contains--desc | new-range:OPTIMIZED | range:NONE
+long-contains-long--child | new-range:OPTIMIZED | range:NONE
+long-contains-long--desc | new-range:OPTIMIZED | range:NONE
+long-ends-with--child | new-range:OPTIMIZED | range:NONE
+long-ends-with--desc | new-range:OPTIMIZED | range:NONE
+long-ends-with-long--child | new-range:OPTIMIZED | range:NONE
+long-ends-with-long--desc | new-range:OPTIMIZED | range:NONE
+long-eq-bytes--child | new-range:OPTIMIZED | range:NONE
+long-eq-bytes--desc | new-range:OPTIMIZED | range:NONE
+long-eq-limit--child | new-range:OPTIMIZED | range:NONE
+long-eq-limit--desc | new-range:OPTIMIZED | range:NONE
+long-eq-long--child | new-range:OPTIMIZED | range:NONE
+long-eq-long--desc | new-range:OPTIMIZED | range:NONE
+long-eq-long--other-desc | range:NONE | range:NONE
+long-eq-long--variable | range:NONE | range:NONE
+long-eq-long--wildcard | range:NONE | range:NONE
+long-eq-many--child | new-range:OPTIMIZED | range:NONE
+long-eq-many--desc | new-range:OPTIMIZED | range:NONE
+long-eq-over-limit--child | new-range:OPTIMIZED | range:NONE
+long-eq-over-limit--desc | new-range:OPTIMIZED | range:NONE
+long-eq-short--child | new-range:OPTIMIZED | range:NONE
+long-eq-short--desc | new-range:OPTIMIZED | range:NONE
+long-field-eq-long--other-desc | new-range:BASIC | new-range:BASIC
+long-field-starts-with--other-desc | new-range:BASIC | new-range:BASIC
+long-ge-long--child | new-range:OPTIMIZED | range:NONE
+long-ge-long--desc | new-range:OPTIMIZED | range:NONE
+long-gt-short--child | new-range:OPTIMIZED | range:NONE
+long-gt-short--desc | new-range:OPTIMIZED | range:NONE
+long-lt-long--child | new-range:OPTIMIZED | range:NONE
+long-lt-long--desc | new-range:OPTIMIZED | range:NONE
+long-lt-short--child | new-range:OPTIMIZED | range:NONE
+long-lt-short--desc | new-range:OPTIMIZED | range:NONE
+long-matches--child | new-range:OPTIMIZED | range:BASIC
+long-matches--desc | new-range:OPTIMIZED | range:BASIC
+long-ne-long--child | new-range:OPTIMIZED | range:NONE
+long-ne-long--desc | new-range:OPTIMIZED | range:NONE
+long-ne-short--child | new-range:OPTIMIZED | range:NONE
+long-ne-short--desc | new-range:OPTIMIZED | range:NONE
+long-range-contains--child | new-range:OPTIMIZED | new-range:BASIC
+long-range-contains--desc | new-range:OPTIMIZED | new-range:BASIC
+long-range-contains--variable | new-range:BASIC | new-range:BASIC
+long-range-eq-long--child | new-range:OPTIMIZED | new-range:BASIC
+long-range-eq-long--desc | new-range:OPTIMIZED | new-range:BASIC
+long-range-eq-long--variable | new-range:BASIC | new-range:BASIC
+long-range-gt-short--child | new-range:OPTIMIZED | new-range:BASIC
+long-range-gt-short--desc | new-range:OPTIMIZED | new-range:BASIC
+long-range-gt-short--variable | new-range:BASIC | new-range:BASIC
+long-range-matches--child | new-range:OPTIMIZED | new-range:BASIC
+long-range-matches--desc | new-range:OPTIMIZED | new-range:BASIC
+long-range-matches--variable | new-range:BASIC | new-range:BASIC
+long-range-ne-long--child | new-range:OPTIMIZED | new-range:BASIC
+long-range-ne-long--desc | new-range:OPTIMIZED | new-range:BASIC
+long-range-ne-long--variable | new-range:BASIC | new-range:BASIC
+long-range-starts-with--child | new-range:OPTIMIZED | new-range:BASIC
+long-range-starts-with--desc | new-range:OPTIMIZED | new-range:BASIC
+long-range-starts-with--variable | new-range:BASIC | new-range:BASIC
+long-starts-with--child | new-range:OPTIMIZED | range:NONE
+long-starts-with--desc | new-range:OPTIMIZED | range:NONE
+long-starts-with-long--child | new-range:OPTIMIZED | range:NONE
+long-starts-with-long--desc | new-range:OPTIMIZED | range:NONE
+long-text-among-many-keys | new-range:OPTIMIZED | range:NONE
+long-text-and-another-field | new-range:OPTIMIZED | range:NONE
+long-text-becomes-short | new-range:OPTIMIZED | range:NONE
+long-text-found-by-a-wildcard | new-range:BASIC | new-range:BASIC
+long-text-in-any-case | new-range:OPTIMIZED | new-range:BASIC
+long-text-is-listed | - | -
+long-text-is-listed-up-to-the-maximum | - | -
+long-text-is-reindexed | new-range:OPTIMIZED | range:NONE
+long-text-is-removed | - | -
+long-text-is-stored | new-range:OPTIMIZED | range:NONE
+long-text-of-a-field-is-listed | - | -
+long-texts-in-two-fields | new-range:BASIC | new-range:BASIC
 matches--after-wildcard | range:BASIC | range:BASIC
 matches--ancestor | range:BASIC | range:BASIC
 matches--any-ns | range:BASIC | range:BASIC
@@ -271,6 +402,9 @@ matches--paren-path | range:BASIC | range:BASIC
 matches--paren-step | range:BASIC | range:BASIC
 matches--parent | range:BASIC | range:BASIC
 matches--pi | range:BASIC | range:BASIC
+matches--pos-after | range:BASIC | range:BASIC
+matches--pos-first | range:BASIC | range:BASIC
+matches--pos-second | range:BASIC | range:BASIC
 matches--preceding-sibling | range:BASIC | range:BASIC
 matches--pred-after | range:BASIC range:NONE | range:BASIC range:NONE
 matches--pred-before | range:BASIC range:NONE | range:BASIC range:NONE
@@ -346,6 +480,16 @@ range-eq-child--union | new-range:OPTIMIZED | new-range:BASIC
 range-eq-child--variable | new-range:OPTIMIZED | new-range:BASIC
 range-eq-child--wildcard | new-range:OPTIMIZED | new-range:BASIC
 range-eq-child--wildcard-desc | new-range:OPTIMIZED | new-range:BASIC
+range-eq-key-by-item--child | new-range:BASIC range:NONE | new-range:BASIC range:NONE
+range-eq-key-by-item--desc | new-range:BASIC range:NONE | new-range:BASIC range:NONE
+range-eq-key-by-item--desc-after-child | new-range:BASIC range:NONE | new-range:BASIC range:NONE
+range-eq-key-by-item--for | new-range:BASIC range:NONE | new-range:BASIC range:NONE
+range-eq-key-by-item--narrowed | new-range:BASIC range:NONE | new-range:BASIC range:NONE
+range-eq-key-by-last--child | new-range:BASIC range:NONE | new-range:BASIC range:NONE
+range-eq-key-by-last--desc | new-range:BASIC range:NONE | new-range:BASIC range:NONE
+range-eq-key-by-last--desc-after-child | new-range:BASIC range:NONE | new-range:BASIC range:NONE
+range-eq-key-by-last--for | new-range:BASIC range:NONE | new-range:BASIC range:NONE
+range-eq-key-by-last--narrowed | new-range:BASIC range:NONE | new-range:BASIC range:NONE
 range-field--doc-filter | new-range:BASIC | new-range:BASIC
 range-field--element | new-range:BASIC | new-range:BASIC
 range-field--following-sibling | new-range:BASIC | new-range:BASIC
@@ -384,3 +528,5 @@ range-matches--union | new-range:BASIC | new-range:BASIC
 range-matches--variable | new-range:BASIC | new-range:BASIC
 range-matches--wildcard | new-range:BASIC | new-range:BASIC
 range-matches--wildcard-desc | new-range:BASIC | new-range:BASIC
+short-text-becomes-long | new-range:OPTIMIZED | range:NONE
+text-with-a-long-collation-key | new-range:OPTIMIZED | new-range:BASIC
