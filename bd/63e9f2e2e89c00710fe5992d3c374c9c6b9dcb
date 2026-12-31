@@ -1,0 +1,25 @@
+exist-core/src/main/java/org/exist/xquery/UserDefinedFunction.java
+  s_9b42946b471434::t_2d4e3b470f4b47 42,301
+exist-core/src/main/java/org/exist/xquery/BindingExpression.java
+  s_9b42946b471434::t_59bc9f678ff54b 31
+exist-core/src/main/java/org/exist/xquery/WhereClause.java
+  s_9b42946b471434::t_f91b99a1e74a36 197
+exist-core/src/main/java/org/exist/xquery/WhereToFilter.java
+  s_9b42946b471434::t_634f09b8e6a698 26,181,237,285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bd63e9f2e2e89c00710fe5992d3c374c9c6b9dcb",
+  "prompts": {},
+  "sessions": {
+    "s_9b42946b471434": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03d0c46e-ff8c-45c2-8573-ed6681a41894",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
