@@ -94,13 +94,6 @@ import static org.exist.indexing.lucene.LuceneFieldNames.FIELD_DOC_URI;
  * @author <a href="mailto:ljo@exist-db.org">Leif-Jöran Olsson</a>
  */
 public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
-    /**
-     * Tunable upper bound for docId clauses per delete batch during reindex.
-     * Can be overridden via -Dexist.lucene.reindex.delete.batchClauses=N.
-     */
-    private static final String REINDEX_DELETE_BATCH_PROPERTY = "exist.lucene.reindex.delete.batchClauses";
-    private static final int DEFAULT_REINDEX_DELETE_DOCID_BATCH_SIZE = 256;
-
     static final Logger LOG = LogManager.getLogger(LuceneIndexWorker.class);
 
     /** releases the hold on a taxonomy reader when the facets that need it are unreachable, see {@link LuceneFacets} */
@@ -113,6 +106,8 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
     private XMLToQuery queryTranslator;
 
     private DBBroker broker;
+
+    private final IndexEntries entries;
 
     private DocumentImpl currentDoc = null;
     private ReindexMode mode = ReindexMode.STORE;
@@ -148,6 +143,7 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         this.index = parent;
         this.broker = broker;
         this.queryTranslator = new XMLToQuery(index);
+        this.entries = new IndexEntries(index);
     }
 
     @Override
@@ -375,22 +371,12 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         if (!keepsStoredVectors()) {
             removeVectorStoreForDocument(currentDoc.getURI().toString());
         }
-    	IndexWriter writer = null;
-        try {
-            writer = index.getWriter();
-            final Query docIdQuery = IntField.newExactQuery(FIELD_DOC_ID, docId);
-            if (broker.getIndexController().isReindexing()) {
-                // During reindex, remove only node-based Lucene entries and keep
-                // non-node entries created via ft:index for this document.
-                writer.deleteDocuments(nodeScopedDeleteQuery(docIdQuery));
-            } else {
-                writer.deleteDocuments(docIdQuery);
-            }
-        } catch (IOException e) {
-            LOG.warn("Error while removing lucene index: {}", e.getMessage(), e);
-        } finally {
-            index.releaseWriter(writer);
-            mode = ReindexMode.STORE;
+        mode = ReindexMode.STORE;
+        if (broker.getIndexController().isReindexing()) {
+            // the entries made by ft:index cannot be built again from the document
+            entries.removeNodesOfDocument(docId);
+        } else {
+            entries.removeDocument(docId);
         }
     }
 
@@ -438,146 +424,54 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
     }
 
     protected void removePlainTextIndexes() {
-        if (broker.getIndexController().isReindexing()) {
-            // Collection/document reindex should rebuild XML/node index entries but must
-            // preserve named-field entries created via ft:index for existing documents.
-            mode = ReindexMode.STORE;
-            return;
-        }
-    	IndexWriter writer = null;
-        try {
-            writer = index.getWriter();
-            String uri = currentDoc.getURI().toString();
-            Term dt = new Term(FIELD_DOC_URI, uri);
-            writer.deleteDocuments(dt);
-        } catch (IOException e) {
-            LOG.warn("Error while removing lucene index: {}", e.getMessage(), e);
-        } finally {
-            index.releaseWriter(writer);
-            mode = ReindexMode.STORE;
+        mode = ReindexMode.STORE;
+        // the entries made by ft:index cannot be built again from the document
+        if (!broker.getIndexController().isReindexing()) {
+            entries.removeByPath(currentDoc.getURI().toString());
         }
     }
 
     @Override
     public void removeCollection(Collection collection, DBBroker broker, boolean reindex) {
-        if (LOG.isDebugEnabled())
-            LOG.debug("Removing collection {}", collection.getURI());
-        final VectorStore vectorStore = broker.getBrokerPool().getVectorStore();
-        final Txn txn = broker.getCurrentTransaction();
+        LOG.debug("Removing collection {}", collection.getURI());
         // the drop of a collection's index comes before its documents are reindexed, so before the reindex's scope is
         // known: a reindex keeps the vectors here, and removes those that are not restored per document, see
         // keepsStoredVectors
-        if (vectorStore != null && txn != null && !reindex) {
-            try {
-                for (Iterator<DocumentImpl> i = collection.iterator(broker); i.hasNext(); ) {
-                    DocumentImpl doc = i.next();
-                    vectorStore.removeByDocument(txn, doc.getURI().toString());
-                }
-            } catch (IOException | PermissionDeniedException | LockException e) {
-                LOG.debug("Failed to remove vectors for collection: {}", e.getMessage());
-            }
+        if (!reindex) {
+            removeVectorStoreForCollection(collection, broker);
         }
-        IndexWriter writer = null;
         try {
-            writer = index.getWriter();
-            final boolean preserveNamedFieldEntries = reindex || broker.getIndexController().isReindexing();
-            final int maxBatchClauses = resolveReindexDeleteBatchClauses();
-            final long reindexDeleteStartNanos = preserveNamedFieldEntries ? System.nanoTime() : 0L;
-            // Reused across batches to keep transient allocations down on large collections.
-            final List<BytesRef> batchedDocIdTerms = preserveNamedFieldEntries ? new ArrayList<>(maxBatchClauses) : null;
-            int reindexDeleteBatchCount = 0;
-            int reindexDeleteDocCount = 0;
-            for (Iterator<DocumentImpl> i = collection.iterator(broker); i.hasNext(); ) {
-                DocumentImpl doc = i.next();
-                if (preserveNamedFieldEntries) {
-                    batchedDocIdTerms.add(new BytesRef(Integer.toString(doc.getDocId())));
-                    reindexDeleteDocCount++;
-                    if (batchedDocIdTerms.size() >= maxBatchClauses) {
-                        writer.deleteDocuments(reindexNodeDeleteQueryForDocIds(batchedDocIdTerms));
-                        reindexDeleteBatchCount++;
-                        batchedDocIdTerms.clear();
-                    }
-                } else {
-                    writer.deleteDocuments(IntField.newExactQuery(FIELD_DOC_ID, doc.getDocId()));
-                }
-            }
-            final int trailingBatchSize = preserveNamedFieldEntries ? batchedDocIdTerms.size() : 0;
-            if (preserveNamedFieldEntries && trailingBatchSize > 0) {
-                writer.deleteDocuments(reindexNodeDeleteQueryForDocIds(batchedDocIdTerms));
-                reindexDeleteBatchCount++;
-            }
-            if (preserveNamedFieldEntries && LOG.isDebugEnabled()) {
-                final long elapsedMillis = (System.nanoTime() - reindexDeleteStartNanos) / 1_000_000L;
-                LOG.debug(
-                        "Reindex node-delete phase=removeCollection collection={} docsSeen={} batchDeletes={} effectiveBatchSize={} trailingBatchSize={} elapsedMs={}",
-                        collection.getURI(),
-                        reindexDeleteDocCount,
-                        reindexDeleteBatchCount,
-                        maxBatchClauses,
-                        trailingBatchSize,
-                        elapsedMillis
-                );
-            }
-        } catch (IOException | PermissionDeniedException | LockException e) {
-            LOG.error("Error while removing lucene index: {}", e.getMessage(), e);
+            entries.removeCollection(collection, broker, reindex || broker.getIndexController().isReindexing());
         } finally {
-            index.releaseWriter(writer);
             if (reindex) {
-                try {
-                    index.sync();
-                } catch (DBException e) {
-                    LOG.warn("Exception during reindex: {}", e.getMessage(), e);
-                }
+                syncAfterRemoval();
             }
             mode = ReindexMode.STORE;
         }
-        if (LOG.isDebugEnabled())
-            LOG.debug("Collection removed.");
+        LOG.debug("Collection removed.");
     }
 
-    /**
-     * Restricts deletion to node-backed Lucene records for the supplied doc-id query.
-     * Named-field records created via ft:index do not carry FIELD_NODE_ID_DV and are
-     * preserved during xmldb:reindex operations.
-     */
-    private static Query nodeScopedDeleteQuery(final Query docIdQuery) {
-        return new BooleanQuery.Builder()
-                .add(docIdQuery, BooleanClause.Occur.MUST)
-                .add(new FieldExistsQuery(LuceneFieldNames.FIELD_NODE_ID_DV), BooleanClause.Occur.MUST)
-                .build();
-    }
-
-    private static Query docIdKeywordBatchQuery(final List<BytesRef> docIdTerms) {
-        return new TermInSetQuery(FIELD_DOC_ID_KEYWORD, docIdTerms);
-    }
-
-    /**
-     * Builds the reindex-aware delete query: keyword docId batch ANDed with the
-     * node-scope guard so named-field records survive xmldb:reindex. Package-private
-     * so the canary unit test can pin the query shape.
-     */
-    static Query reindexNodeDeleteQueryForDocIds(final List<BytesRef> docIdTerms) {
-        return nodeScopedDeleteQuery(docIdKeywordBatchQuery(docIdTerms));
-    }
-
-    private static int resolveReindexDeleteBatchClauses() {
-        final int maxClauses = IndexSearcher.getMaxClauseCount();
-        final int configured = Integer.getInteger(REINDEX_DELETE_BATCH_PROPERTY, DEFAULT_REINDEX_DELETE_DOCID_BATCH_SIZE);
-        final int effective = clampReindexDeleteBatchClauses(configured, maxClauses);
-        if (effective != configured && LOG.isDebugEnabled()) {
-            LOG.debug(
-                    "Clamped {} from {} to {} (allowed range: 1..{})",
-                    REINDEX_DELETE_BATCH_PROPERTY,
-                    configured,
-                    effective,
-                    maxClauses
-            );
+    private void syncAfterRemoval() {
+        try {
+            index.sync();
+        } catch (final DBException e) {
+            LOG.warn("Exception during reindex: {}", e.getMessage(), e);
         }
-        return effective;
     }
 
-    static int clampReindexDeleteBatchClauses(final int configured, final int maxClauses) {
-        return Math.max(1, Math.min(configured, maxClauses));
+    private static void removeVectorStoreForCollection(final Collection collection, final DBBroker broker) {
+        final VectorStore vectorStore = broker.getBrokerPool().getVectorStore();
+        final Txn txn = broker.getCurrentTransaction();
+        if (vectorStore == null || txn == null) {
+            return;
+        }
+        try {
+            for (final Iterator<DocumentImpl> i = collection.iterator(broker); i.hasNext(); ) {
+                vectorStore.removeByDocument(txn, i.next().getURI().toString());
+            }
+        } catch (final IOException | PermissionDeniedException | LockException e) {
+            LOG.debug("Failed to remove vectors for collection: {}", e.getMessage());
+        }
     }
 
     /**
@@ -591,29 +485,9 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         if (!keepsStoredVectors()) {
             removeVectorStoreForNodes(currentDoc.getURI().toString(), nodesToRemove);
         }
-        IndexWriter writer = null;
-        try {
-            writer = index.getWriter();
-
-            final Query docIdQuery = IntField.newExactQuery(FIELD_DOC_ID, currentDoc.getDocId());
-            for (NodeId nodeId : nodesToRemove) {
-                byte[] data = LuceneUtil.encodeNodeIdWithUnits(nodeId);
-
-                Term it = new Term(LuceneFieldNames.FIELD_NODE_ID, new BytesRef(data));
-
-                TermQuery iq = new TermQuery(it);
-                BooleanQuery q = new BooleanQuery.Builder()
-                    .add(docIdQuery, BooleanClause.Occur.MUST)
-                    .add(iq, BooleanClause.Occur.MUST)
-                    .build();
-                writer.deleteDocuments(q);
-            }
-        } catch (IOException e) {
-            LOG.warn("Error while deleting lucene index entries: {}", e.getMessage(), e);
-        } finally {
-            index.releaseWriter(writer);
-            nodesToRemove = null;
-        }
+        final Set<NodeId> nodes = nodesToRemove;
+        nodesToRemove = null;
+        entries.removeNodes(currentDoc.getDocId(), nodes);
     }
 
     /**
@@ -1997,7 +1871,7 @@ public class LuceneIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
             throw new IOException("Unexpected XPath error in hasIndex", e);
         }
     }
-    
+
     /**
      * Check if Lucene found document matches specified documents or collections.
      * Collections should end with "/".

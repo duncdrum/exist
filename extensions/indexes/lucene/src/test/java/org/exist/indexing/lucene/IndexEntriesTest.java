@@ -33,26 +33,26 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class LuceneIndexWorkerBatchSizeTest {
+class IndexEntriesTest {
 
     @Test
     void clampBatchClausesNegativeBecomesOne() {
-        assertEquals(1, LuceneIndexWorker.clampReindexDeleteBatchClauses(-1, 1024));
+        assertEquals(1, IndexEntries.clampReindexDeleteBatchClauses(-1, 1024));
     }
 
     @Test
     void clampBatchClausesZeroBecomesOne() {
-        assertEquals(1, LuceneIndexWorker.clampReindexDeleteBatchClauses(0, 1024));
+        assertEquals(1, IndexEntries.clampReindexDeleteBatchClauses(0, 1024));
     }
 
     @Test
     void clampBatchClausesHugeIsCappedAtMax() {
-        assertEquals(1024, LuceneIndexWorker.clampReindexDeleteBatchClauses(Integer.MAX_VALUE, 1024));
+        assertEquals(1024, IndexEntries.clampReindexDeleteBatchClauses(Integer.MAX_VALUE, 1024));
     }
 
     @Test
     void clampBatchClausesValidValueIsPreserved() {
-        assertEquals(256, LuceneIndexWorker.clampReindexDeleteBatchClauses(256, 1024));
+        assertEquals(256, IndexEntries.clampReindexDeleteBatchClauses(256, 1024));
     }
 
     /**
@@ -62,7 +62,7 @@ class LuceneIndexWorkerBatchSizeTest {
      */
     @Test
     void reindexDeleteQueryUsesKeywordDocIdAndNodeScopedCanary() {
-        final Query query = LuceneIndexWorker.reindexNodeDeleteQueryForDocIds(List.of(new BytesRef("7")));
+        final Query query = IndexEntries.reindexNodeDeleteQueryForDocIds(List.of(new BytesRef("7")));
         assertInstanceOf(BooleanQuery.class, query, "Expected BooleanQuery composition");
         final BooleanQuery bq = (BooleanQuery) query;
         assertEquals(2, bq.clauses().size());

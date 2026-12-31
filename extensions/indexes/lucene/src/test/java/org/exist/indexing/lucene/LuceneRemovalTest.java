@@ -214,6 +214,22 @@ public class LuceneRemovalTest {
         assertEquals(List.of(1, 1, 1, 1, 1), entries(pool, ids), "only the entries of ft:index are left");
     }
 
+    /** without the nodes of a document, the entry that ft:index made for it is left */
+    @Test
+    void removalOfTheNodesOfADocument() throws Exception {
+        final BrokerPool pool = existEmbeddedServer.getBrokerPool();
+        run(pool, "ft:index('" + ROOT + "/a/d1.xml', <doc><field name=\"para\">alpha</field></doc>)");
+        final List<Integer> ids = List.of(docId(pool, "a/d1.xml"), docId(pool, "a/d2.xml"));
+        assertEquals(List.of(3, 1), entries(pool, ids), "before");
+
+        try (final DBBroker broker = pool.get(Optional.of(pool.getSecurityManager().getSystemSubject()))) {
+            final LuceneIndexWorker worker =
+                    (LuceneIndexWorker) broker.getIndexController().getWorkerByIndexId(LuceneIndex.ID);
+            new IndexEntries(worker.index).removeNodesOfDocument(ids.getFirst());
+        }
+        assertEquals(List.of(1, 1), entries(pool, ids), "the entry of ft:index and the other document are left");
+    }
+
     private static List<Integer> entries(final BrokerPool pool, final List<Integer> docIds) throws Exception {
         final List<Integer> counts = new ArrayList<>();
         for (final int docId : docIds) {

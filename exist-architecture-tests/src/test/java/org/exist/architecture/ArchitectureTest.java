@@ -42,4 +42,7 @@ public class ArchitectureTest {
 
     @ArchTest
     static final ArchTests LOCALE = ArchTests.in(LocaleRules.class);
+
+    @ArchTest
+    static final ArchTests INDEX = ArchTests.in(IndexRules.class);
 }
