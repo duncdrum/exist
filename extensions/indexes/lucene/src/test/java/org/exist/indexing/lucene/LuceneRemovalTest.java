@@ -43,6 +43,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -187,6 +188,49 @@ public class LuceneRemovalTest {
 
         run(pool, "xmldb:remove('" + ROOT + "/bin', 'b2.txt')");
         assertEquals("0", run(pool, count), "after the other resource is removed");
+    }
+
+    /** a reindex removes the entries of the nodes in batches, and leaves those ft:index made */
+    @Test
+    void reindexRemovesTheNodesOfMoreDocumentsThanABatch() throws Exception {
+        final BrokerPool pool = existEmbeddedServer.getBrokerPool();
+        for (int i = 4; i <= 6; i++) {
+            run(pool, "xmldb:store('" + ROOT + "/a', 'd" + i + ".xml', <t><p>cat</p></t>)");
+        }
+        final List<Integer> ids = new ArrayList<>();
+        for (final String name : List.of("d1", "d2", "d4", "d5", "d6")) {
+            run(pool, "ft:index('" + ROOT + "/a/" + name + ".xml', <doc><field name=\"para\">alpha</field></doc>)");
+            ids.add(docId(pool, "a/" + name + ".xml"));
+        }
+        assertEquals(List.of(3, 2, 2, 2, 2), entries(pool, ids), "the nodes and one entry of ft:index each");
+
+        final String batchSize = "exist.lucene.reindex.delete.batchClauses";
+        System.setProperty(batchSize, "2");
+        try {
+            removeForReindex(pool, "a");
+        } finally {
+            System.clearProperty(batchSize);
+        }
+        assertEquals(List.of(1, 1, 1, 1, 1), entries(pool, ids), "only the entries of ft:index are left");
+    }
+
+    private static List<Integer> entries(final BrokerPool pool, final List<Integer> docIds) throws Exception {
+        final List<Integer> counts = new ArrayList<>();
+        for (final int docId : docIds) {
+            counts.add(entries(pool, docId));
+        }
+        return counts;
+    }
+
+    /** the first step of a reindex: the index is emptied for the documents of the collection */
+    private static void removeForReindex(final BrokerPool pool, final String collection) throws Exception {
+        final TransactionManager transactionManager = pool.getTransactionManager();
+        try (final DBBroker broker = pool.get(Optional.of(pool.getSecurityManager().getSystemSubject()));
+             final Txn transaction = transactionManager.beginTransaction();
+             final Collection c = broker.openCollection(ROOT.append(collection), LockMode.WRITE_LOCK)) {
+            broker.getIndexController().getWorkerByIndexId(LuceneIndex.ID).removeCollection(c, broker, true);
+            transactionManager.commit(transaction);
+        }
     }
 
     private static String run(final BrokerPool pool, final String query) throws Exception {
