@@ -1,0 +1,30 @@
+exist-core/src/main/java/org/exist/xquery/AbstractExpression.java
+  s_9b42946b471434::t_02ff5b228ccccd 153-155
+exist-core/src/main/java/org/exist/xquery/ArrowOperator.java
+  s_9b42946b471434::t_34ea262454ba05 265-266
+exist-core/src/test/java/org/exist/xquery/ExpressionTraversalTest.java
+  s_9b42946b471434::t_faff6468197d07 44-46,48-49
+  s_9b42946b471434::t_67091a07d37dc4 83-84
+extensions/indexes/range/src/test/java/org/exist/xquery/modules/range/RewriteInContainersTest.java
+  s_9b42946b471434::t_d8fe8a6e039baf 47-50
+  s_9b42946b471434::t_aafdf5a652e5ca 52-55
+  s_9b42946b471434::t_434db1d01a2dd9 113-116
+  s_9b42946b471434::t_60d326c11e3b41 120-123
+  s_9b42946b471434::t_d6a88c32c0078c 131-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a68acc224513a7c75c767a6bf6537e6f3ce8f50",
+  "prompts": {},
+  "sessions": {
+    "s_9b42946b471434": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03d0c46e-ff8c-45c2-8573-ed6681a41894",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
