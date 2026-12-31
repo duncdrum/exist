@@ -1,0 +1,21 @@
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/LuceneIndexWorker.java
+  s_b86390b77b80ec::t_5da322ff15e4c8 105-106,141,1529,1531,1534,1555,1559
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/PlainTextIndex.java
+  s_b86390b77b80ec::t_f5e391872ff776 1-321
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1f133912fcb4b310bfa1faa824ce2e8bf13cf811",
+  "prompts": {},
+  "sessions": {
+    "s_b86390b77b80ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "198a6dd1-f641-4e8b-8cc9-3e1f699ac719",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
