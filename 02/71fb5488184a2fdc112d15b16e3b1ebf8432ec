@@ -1,0 +1,32 @@
+exist-architecture-tests/src/test/java/org/exist/architecture/ArchitectureTest.java
+  h_ff0005bef58c9d 48-50
+exist-architecture-tests/src/test/java/org/exist/architecture/IndexRules.java
+  h_ff0005bef58c9d 1-55
+exist-architecture-tests/src/test/resources/archunit_store/c3b3541b-12ed-434a-96b3-a7a2da8f5788
+  h_ff0005bef58c9d 1-3
+exist-architecture-tests/src/test/resources/archunit_store/stored.rules
+  h_ff0005bef58c9d 2,8
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/IndexEntries.java
+  h_ff0005bef58c9d 1-208
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/LuceneIndexWorker.java
+  h_ff0005bef58c9d 103-106,140-141,369-374,422-425,431,435-436,439,442,446,449-453,457-469,483-485,1529,1531,1534,1555,1559
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/PlainTextIndex.java
+  h_ff0005bef58c9d 1-321
+extensions/indexes/lucene/src/test/java/org/exist/indexing/lucene/IndexEntriesTest.java
+  h_ff0005bef58c9d 36,40,45,50,55,65
+extensions/indexes/lucene/src/test/java/org/exist/indexing/lucene/LuceneRemovalTest.java
+  h_ff0005bef58c9d 46,193-251
+extensions/indexes/lucene/src/test/xquery/lucene/ft-index-entries.xqm
+  h_ff0005bef58c9d 1-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0271fb5488184a2fdc112d15b16e3b1ebf8432ec",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
