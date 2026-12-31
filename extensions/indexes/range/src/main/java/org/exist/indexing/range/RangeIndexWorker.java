@@ -41,7 +41,6 @@ import org.apache.lucene.analysis.tokenattributes.TermToBytesRefAttribute;
 import org.apache.lucene.document.*;
 import org.apache.lucene.index.*;
 import org.apache.lucene.search.*;
-import org.apache.lucene.util.Bits;
 import org.apache.lucene.util.BytesRef;
 import org.apache.lucene.util.automaton.TooComplexToDeterminizeException;
 import org.exist.collections.Collection;
@@ -496,63 +495,9 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         IndexWriter writer = null;
         try {
             writer = index.getWriter();
-
-            // docId and nodeId are stored as doc value (match LuceneIndex pattern for docId retrieval)
-            BinaryDocValuesField fNodeId = new BinaryDocValuesField(FIELD_NODE_ID, new BytesRef(8));
-            BinaryDocValuesField fAddress = new BinaryDocValuesField(FIELD_ADDRESS, new BytesRef(8));
-            // docId: IntField for indexing, SortedNumericDocValuesField + StoredField for retrieval (LuceneIndexWorker pattern)
-            IntField fDocIdIdx = new IntField(FIELD_DOC_ID, 0, Field.Store.NO);
-            for (RangeIndexDoc pending : nodesToWrite) {
-                Document doc = new Document();
+            for (final RangeIndexDoc pending : nodesToWrite) {
                 final Map<String, Analyzer> documentAnalyzers = new HashMap<>();
-
-                // store the node id
-                byte[] data = LuceneUtil.encodeNodeIdWithUnits(pending.getNodeId());
-                fNodeId.setBytesValue(data);
-                doc.add(fNodeId);
-
-                if (pending.getCollector().hasFields() && pending.getAddress() != -1) {
-                    fAddress.setBytesValue(ByteConversion.longToByte(pending.getAddress()));
-                    doc.add(fAddress);
-                }
-
-                // add separate index for node id
-                byte[] idData = LuceneUtil.createId(currentDoc.getDocId(), pending.getNodeId());
-                BinaryTokenStream bts = new BinaryTokenStream(new BytesRef(idData));
-                Field fNodeIdIdx = new Field(FIELD_ID, bts, LuceneUtil.TYPE_NODE_ID);
-                doc.add(fNodeIdIdx);
-
-                for (TextCollector.Field field : pending.getCollector().getFields()) {
-                    String contentField;
-                    if (field.isNamed())
-                        contentField = field.getName();
-                    else
-                        contentField = LuceneFieldNames.encodeQName(pending.getQName(), index.getBrokerPool().getSymbols());
-                    final String text = pending.getConfig().indexedText(contentField, field);
-                    Field fld = pending.getConfig().convertToField(contentField, text);
-                    if (fld != null) {
-                        // Register field analyzer so TextField tokenization at index time matches query-time analyzeContent.
-                        Analyzer fieldAnalyzer = pending.getConfig().getAnalyzer(contentField);
-                        if (fieldAnalyzer != null) {
-                            index.addFieldAnalyzer(contentField, fieldAnalyzer);
-                            documentAnalyzers.put(contentField, fieldAnalyzer);
-                        }
-                        if (LOG.isDebugEnabled()) {
-                            LOG.debug("INDEX field={} content={} analyzer={}",
-                                    contentField, text, fieldAnalyzer != null ? fieldAnalyzer.getClass().getSimpleName() : "null");
-                        }
-                        doc.add(fld);
-                    }
-                }
-                fDocIdIdx.setIntValue(currentDoc.getDocId());
-                doc.add(fDocIdIdx);
-                doc.add(new SortedNumericDocValuesField(FIELD_DOC_ID, currentDoc.getDocId()));
-                doc.add(new StoredField(FIELD_DOC_ID, currentDoc.getDocId()));
-
-                Analyzer analyzer = pending.getConfig().getAnalyzer();
-                if (analyzer == null) {
-                    analyzer = config.getDefaultAnalyzer();
-                }
+                final Document doc = luceneDocument(pending, documentAnalyzers);
                 index.addDocument(writer, doc, documentAnalyzers);
             }
         } catch (IOException e) {
@@ -562,6 +507,60 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
             nodesToWrite = new ArrayList<>();
             cachedNodesSize = 0;
         }
+    }
+
+    /**
+     * The Lucene document of a node: its ids, and a field for each text collected of it.
+     *
+     * @param analyzers receives the analyzer of each field that has one of its own
+     */
+    private Document luceneDocument(final RangeIndexDoc pending, final Map<String, Analyzer> analyzers)
+            throws IOException {
+        final Document doc = new Document();
+        final byte[] nodeId = LuceneUtil.encodeNodeIdWithUnits(pending.getNodeId());
+        doc.add(new BinaryDocValuesField(FIELD_NODE_ID, new BytesRef(nodeId)));
+        if (pending.getCollector().hasFields() && pending.getAddress() != -1) {
+            final byte[] address = ByteConversion.longToByte(pending.getAddress());
+            doc.add(new BinaryDocValuesField(FIELD_ADDRESS, new BytesRef(address)));
+        }
+
+        // the id by which the entries of the node are removed
+        final byte[] id = LuceneUtil.createId(currentDoc.getDocId(), pending.getNodeId());
+        doc.add(new Field(FIELD_ID, new BinaryTokenStream(new BytesRef(id)), LuceneUtil.TYPE_NODE_ID));
+
+        for (final TextCollector.Field field : pending.getCollector().getFields()) {
+            addText(doc, pending, field, analyzers);
+        }
+
+        // the document id: indexed for queries, as a doc value and stored for retrieval
+        doc.add(new IntField(FIELD_DOC_ID, currentDoc.getDocId(), Field.Store.NO));
+        doc.add(new SortedNumericDocValuesField(FIELD_DOC_ID, currentDoc.getDocId()));
+        doc.add(new StoredField(FIELD_DOC_ID, currentDoc.getDocId()));
+        return doc;
+    }
+
+    /** Adds the field for one collected text, or nothing if the text is no value of the type that the index has. */
+    private void addText(final Document doc, final RangeIndexDoc pending, final TextCollector.Field collected,
+            final Map<String, Analyzer> analyzers) throws IOException {
+        final String name = collected.isNamed()
+                ? collected.getName()
+                : LuceneFieldNames.encodeQName(pending.getQName(), index.getBrokerPool().getSymbols());
+        final String text = pending.getConfig().indexedText(name, collected);
+        final Field field = pending.getConfig().convertToField(name, text);
+        if (field == null) {
+            return;
+        }
+        // Register field analyzer so TextField tokenization at index time matches query-time analyzeContent.
+        final Analyzer analyzer = pending.getConfig().getAnalyzer(name);
+        if (analyzer != null) {
+            index.addFieldAnalyzer(name, analyzer);
+            analyzers.put(name, analyzer);
+        }
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("INDEX field={} content={} analyzer={}",
+                    name, text, analyzer != null ? analyzer.getClass().getSimpleName() : "null");
+        }
+        doc.add(field);
     }
 
     public NodeSet query(int contextId, DocumentSet docs, NodeSet contextSet, List<QName> qnames, AtomicValue[] keys, RangeIndex.Operator operator, int axis) throws IOException, XPathException {
@@ -1153,76 +1152,63 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         return null;
     }
 
-    private void scan(DocumentSet docs, NodeSet nodes, String start, String end, long max, TreeMap<String, Occurrences> map, IndexReader reader, String field) throws IOException {
-        List<LeafReaderContext> leaves = reader.leaves();
-        for (LeafReaderContext context : leaves) {
-            LeafReader leafReader = context.reader();
-            SortedNumericDocValues sortedDocIdValues = leafReader.getSortedNumericDocValues(FIELD_DOC_ID);
-            NumericDocValues numericDocIdValues = leafReader.getNumericDocValues(FIELD_DOC_ID);
-            BinaryDocValues nodeIdValues = leafReader.getBinaryDocValues(FIELD_NODE_ID);
-            Bits liveDocs = leafReader.getLiveDocs();
-            Terms terms = leafReader.terms(field);
-            if (terms == null)
-                continue;
-            TermsEnum termsIter = terms.iterator();
-            if (termsIter.next() == null) {
+    private void scan(final DocumentSet docs, final NodeSet nodes, final String start, final String end, final long max,
+            final TreeMap<String, Occurrences> map, final IndexReader reader, final String field) throws IOException {
+        for (final LeafReaderContext context : reader.leaves()) {
+            final Terms terms = context.reader().terms(field);
+            if (terms != null) {
+                final NodeReader nodeReader = new NodeReader(index.getBrokerPool(), context.reader());
+                scanTerms(docs, nodes, start, end, max, map, nodeReader, terms.iterator());
+            }
+        }
+    }
+
+    private static void scanTerms(final DocumentSet docs, final NodeSet nodes, final String start, final String end,
+            final long max, final TreeMap<String, Occurrences> map, final NodeReader nodeReader, final TermsEnum terms)
+            throws IOException {
+        while (terms.next() != null) {
+            final String term;
+            try {
+                term = terms.term().utf8ToString();
+            } catch (final AssertionError e) {
                 continue;
             }
-            do {
-                BytesRef ref = termsIter.term();
-                String term;
-                try {
-                    term = ref.utf8ToString();
-                } catch (AssertionError e) {
-                    continue;
-                }
-                boolean include = true;
-                if (end != null) {
-                    if (term.compareTo(end) > 0)
-                        include = false;
-                } else if (start != null && !term.startsWith(start))
-                    include = false;
-                if (include && (map.size() < max || map.containsKey(term))) {
-                    /* Only skip when we've hit max and this would be a new term (#4805:
-                       must aggregate existing terms across all segments before limiting). */
-                    PostingsEnum postings = termsIter.postings(null, PostingsEnum.NONE);
-                    while (postings.nextDoc() != PostingsEnum.NO_MORE_DOCS) {
-                        if (liveDocs != null && !liveDocs.get(postings.docID())) {
-                            continue;
-                        }
-                        int docId;
-                        if (sortedDocIdValues != null && sortedDocIdValues.advanceExact(postings.docID())) {
-                            docId = (int) sortedDocIdValues.nextValue();
-                        } else if (numericDocIdValues != null && numericDocIdValues.advanceExact(postings.docID())) {
-                            docId = (int) numericDocIdValues.longValue();
-                        } else {
-                            docId = leafReader.storedFields().document(postings.docID()).getField(FIELD_DOC_ID).numericValue().intValue();
-                        }
-                        DocumentImpl storedDocument = docs.getDoc(docId);
-                        if (storedDocument == null)
-                            continue;
-                        NodeId nodeId = null;
-                        if (nodes != null && nodeIdValues != null && nodeIdValues.advanceExact(postings.docID())) {
-                            final BytesRef nodeIdRef = nodeIdValues.binaryValue();
-                            final int units = ByteConversion.byteToShortH(nodeIdRef.bytes, nodeIdRef.offset);
-                            nodeId = index.getBrokerPool().getNodeFactory().createFromData(units, nodeIdRef.bytes, nodeIdRef.offset + 2);
-                        }
-                        if (nodeId == null || nodes.get(storedDocument, nodeId) != null) {
-                            Occurrences oc = map.get(term);
-                            if (oc == null) {
-                                oc = new Occurrences(term);
-                                map.put(term, oc);
-                            }
-                            oc.addDocument(storedDocument);
-                            oc.addOccurrences(postings.freq());
-                        }
-                    }
-                } else if (include && map.size() >= max && !map.containsKey(term) && !map.isEmpty()
-                        && term.compareTo(map.lastKey()) > 0) {
-                    /* No remaining term in this leaf can be in map; terms are sorted. */
-                    break;
-                }
-            } while(termsIter.next() != null);
+            if (!isListed(term, start, end)) {
+                continue;
+            }
+            /* Only skip when we've hit max and this would be a new term (#4805:
+               must aggregate existing terms across all segments before limiting). */
+            if (map.size() < max || map.containsKey(term)) {
+                countNodes(docs, nodes, map, nodeReader, terms, term);
+            } else if (!map.isEmpty() && term.compareTo(map.lastKey()) > 0) {
+                /* No remaining term in this leaf can be in map; terms are sorted. */
+                break;
+            }
         }
+    }
+
+    /** Counts the listed nodes that have the current term. */
+    private static void countNodes(final DocumentSet docs, final NodeSet nodes, final TreeMap<String, Occurrences> map,
+            final NodeReader nodeReader, final TermsEnum terms, final String term) throws IOException {
+        final PostingsEnum postings = terms.postings(null, PostingsEnum.NONE);
+        while (postings.nextDoc() != DocIdSetIterator.NO_MORE_DOCS) {
+            final DocumentImpl doc = nodeReader.documentOf(postings.docID(), docs, nodes);
+            if (doc != null) {
+                final Occurrences occurrences = map.computeIfAbsent(term, Occurrences::new);
+                occurrences.addDocument(doc);
+                occurrences.addOccurrences(postings.freq());
+            }
+        }
+    }
+
+    /**
+     * Whether a listing has the key: with an end value the keys up to it, otherwise those that start with the start
+     * value.
+     */
+    private static boolean isListed(final String key, final @Nullable String start, final @Nullable String end) {
+        if (end != null) {
+            return key.compareTo(end) <= 0;
+        }
+        return start == null || key.startsWith(start);
     }
 }
