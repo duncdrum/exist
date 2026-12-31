@@ -1,0 +1,21 @@
+extensions/indexes/lucene/src/test/xquery/lucene/ft-index-entries.xqm
+  s_b86390b77b80ec::t_8cc9a4c7072439 1-143
+extensions/indexes/lucene/src/test/java/org/exist/indexing/lucene/LuceneRemovalTest.java
+  s_b86390b77b80ec::t_ca02dab14abc5a 46,193-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a88e93471aabd8d6ef6068cf0c0926d9d467657",
+  "prompts": {},
+  "sessions": {
+    "s_b86390b77b80ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "198a6dd1-f641-4e8b-8cc9-3e1f699ac719",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
