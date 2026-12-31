@@ -1,0 +1,25 @@
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  s_9b42946b471434::t_abd0bc4d894ea3 822-1123
+exist-core/src/test/java/org/exist/test/pathshapes/PathShapes.java
+  s_9b42946b471434::t_3b8f17f688b37b 175-220
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  s_9b42946b471434::t_1b89a98cc16151 62-93,627,971,974-1025
+extensions/indexes/range/src/test/xquery/range/path-shapes-noindex.xqm
+  s_9b42946b471434::t_fe78b558880e18 1354-1655
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eb4005ead0eb998207f0520e2970ba9d2e254ed4",
+  "prompts": {},
+  "sessions": {
+    "s_9b42946b471434": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03d0c46e-ff8c-45c2-8573-ed6681a41894",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
