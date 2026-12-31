@@ -186,6 +186,52 @@ public final class PathShapes {
         )
     );
 
+    /**
+     * A condition in a {@code where} clause, over the paths of the {@code for} in front of it and the clauses around the two.
+     * The condition names the item as {@code $i}. It has to select what the same condition selects as a predicate of the path,
+     * also where the clause must not be turned into one.
+     */
+    public static final List<Shape> WHERE = shapes(
+        group("Paths of the for",
+            shape("desc", "(for $i in {flat}//item where {p} return $i)"),
+            shape("child", "(for $i in {flat}/wrap/item where {p} return $i)"),
+            shape("wildcard", "(for $i in {flat}/wrap/* where {p} return $i)"),
+            shape("union", "(for $i in {flat}/wrap/(item|other) where {p} return $i)"),
+            shape("paren-path", "(for $i in ({flat}/wrap/item) where {p} return $i)"),
+            shape("variable", "(let $s := {flat}/wrap/item for $i in $s where {p} return $i)"),
+            shape("from-variable", "(let $d := {flat} for $i in $d//item where {p} return $i)"),
+            shape("parent", "(for $i in {flat}//t/parent::item where {p} return $i)"),
+            shape("following-sibling", "(for $i in {flat}//item/following-sibling::other where {p} return $i)")
+        ),
+        group("A path with a predicate",
+            shape("pred-before", "(for $i in {flat}/wrap/item[@n > 1] where {p} return $i)"),
+            shape("pos-first", "(for $i in {pos}/wrap/item[1] where {p} return $i)"),
+            shape("pos-second", "(for $i in {pos}/wrap/item[2] where {p} return $i)"),
+            shape("pos-last", "(for $i in {pos}/wrap/item[last()] where {p} return $i)")
+        ),
+        group("Nested elements of one name",
+            shape("nested-child", "(for $i in {nest}/root/sec where {p} return $i)"),
+            shape("nested-desc", "(for $i in {nest}/root//sec where {p} return $i)"),
+            shape("nested-any", "(for $i in {nest}//sec where {p} return $i)"),
+            shape("nested-first", "(for $i in {rootnest}/part where {p} return $i)"),
+            shape("nested-first-any", "(for $i in {rootnest}//part where {p} return $i)")
+        ),
+        group("Clauses around the where",
+            shape("for-before", "(for $w in {flat}/wrap for $i in $w/item where {p} return $i)"),
+            shape("let-between", "(for $i in {flat}/wrap/item let $n := $i/@n where {p} return $i)"),
+            shape("let-after", "(for $i in {flat}/wrap/item where {p} let $n := $i/@n return $n/..)"),
+            shape("order-by", "(for $i in {flat}/wrap/item where {p} order by $i/@n return $i)"),
+            shape("two-wheres", "(for $i in {flat}/wrap/item where {p} where $i/@n > 1 return $i)"),
+            shape("same-variable", "(for $i in {flat}/wrap/item for $i in $i/../other where {p} return $i)"),
+            shape("in-predicate", "{flat}/wrap[exists(for $i in item where {p} return $i)]/item")
+        ),
+        group("A for that is more than a loop",
+            shape("position", "(for $i at $p in {pos}/wrap/item where {p} return $i[$p > 0])"),
+            shape("declared-type", "(for $i as element(item) in {flat}/wrap/item where {p} return $i)"),
+            shape("allowing-empty", "(for $i allowing empty in {flat}/wrap/item where {p} return $i)")
+        )
+    );
+
     /** An answer that starts with this is the error code the shape raises, such as {@code error:EXXQDYFT0006}. */
     private static final String ERROR_PREFIX = "error:";
 

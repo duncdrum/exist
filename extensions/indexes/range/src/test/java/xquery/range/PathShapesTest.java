@@ -59,6 +59,38 @@ class PathShapesTest {
             doc-filter         #0
             """;
 
+    /** The answers of a where clause that holds where a child {@code t} of the item is "hit". */
+    private static final String WHERE_HITS = """
+            desc               1 2 3 #3
+            child              1 2 3 #3
+            wildcard           1 2 3 o1 o2 o3 #6
+            union              1 2 3 o1 o2 o3 #6
+            paren-path         1 2 3 #3
+            variable           1 2 3 #3
+            from-variable      1 2 3 #3
+            parent             1 2 3 #3
+            following-sibling  o1 o2 o3 #3
+            pred-before        2 3 #2
+            pos-first          #0
+            pos-second         1 2 3 #3
+            pos-last           1 2 3 #3
+            nested-child       #0
+            nested-desc        c1 c2 c3 #3
+            nested-any         c1 c2 c3 #3
+            nested-first       #0
+            nested-first-any   c1 c2 c3 #3
+            for-before         1 2 3 #3
+            let-between        1 2 3 #3
+            let-after          1 2 3 #3
+            order-by           1 2 3 #3
+            two-wheres         2 3 #2
+            same-variable      o1 o2 o3 #3
+            in-predicate       1 2 3 #3
+            position           1 2 3 #3
+            declared-type      1 2 3 #3
+            allowing-empty     1 2 3 #3
+            """;
+
     /** The answers of a predicate that holds nowhere. */
     private static final String ARGUMENT_NONE = """
             desc               #0
@@ -816,6 +848,7 @@ class PathShapesTest {
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--step-in-simple-map() { collection($ps:COLLECTION || "/flat")/wrap ! ( item[. = "hit"] ! string(@n) ) };
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--in-outer-predicate() { collection($ps:COLLECTION || "/flat")/wrap[item[. = "hit"]] };
                 """);
+        addWhereClauses(matrix);
         return matrix;
     }
 
@@ -1159,6 +1192,59 @@ class PathShapesTest {
         matrix.section("Two let clauses", "let-nested", "let $a := 1 let $b := \"hit\" return t[. = $b]", PathShapes.ARGUMENT, ARGUMENT_HITS);
         matrix.section("A let with a position", "let-position", "let $v := 1 return t[position() = $v][. = \"hit\"]", PathShapes.ARGUMENT, ARGUMENT_HITS);
         matrix.section("A let returning nodes from outside", "let-outside", "let $v := 1 return $ps:HITS", PathShapes.ARGUMENT, ARGUMENT_ALL);
+        addWhereClauses(matrix);
         return matrix;
+    }
+
+    /** Conditions of a where clause: some that can become a predicate of the path, some that cannot, some of both kinds. */
+    private static void addWhereClauses(final Matrix matrix) {
+        matrix.section("A where clause that compares a child", "where-eq", "$i/t = \"hit\"", PathShapes.WHERE, WHERE_HITS);
+        matrix.section("A where clause that compares a descendant", "where-descendant", "$i//t = \"hit\"", PathShapes.WHERE, """
+                desc               1 2 3 #3
+                child              1 2 3 #3
+                wildcard           1 2 3 o1 o2 o3 #6
+                union              1 2 3 o1 o2 o3 #6
+                paren-path         1 2 3 #3
+                variable           1 2 3 #3
+                from-variable      1 2 3 #3
+                parent             1 2 3 #3
+                following-sibling  o1 o2 o3 #3
+                pred-before        2 3 #2
+                pos-first          #0
+                pos-second         1 2 3 #3
+                pos-last           1 2 3 #3
+                nested-child       t1 t2 t3 #3
+                nested-desc        c1 c2 c3 t1 t2 t3 #6
+                nested-any         c1 c2 c3 t1 t2 t3 #6
+                nested-first       t1 t2 t3 #3
+                nested-first-any   c1 c2 c3 t1 t2 t3 #6
+                for-before         1 2 3 #3
+                let-between        1 2 3 #3
+                let-after          1 2 3 #3
+                order-by           1 2 3 #3
+                two-wheres         2 3 #2
+                same-variable      o1 o2 o3 #3
+                in-predicate       1 2 3 #3
+                position           1 2 3 #3
+                declared-type      1 2 3 #3
+                allowing-empty     1 2 3 #3
+                """);
+        matrix.section("A where clause that calls fn:contains", "where-contains", "contains($i/t, \"hit\")", PathShapes.WHERE, WHERE_HITS);
+        matrix.section("A where clause of two conditions", "where-and", "$i/t = \"hit\" and string-length($i/@n) lt 3", PathShapes.WHERE, WHERE_HITS);
+        matrix.section("A where clause of two conditions, one on the item as a value", "where-and-value", "$i/t = \"hit\" and string($i) ne \"x\"", PathShapes.WHERE, WHERE_HITS);
+        matrix.section("A where clause with a predicate in its path", "where-exists", "exists($i/t[. = \"hit\"])", PathShapes.WHERE, WHERE_HITS);
+        matrix.section("A where clause that binds the variable again", "where-rebinds", "some $i in $i/t satisfies $i = \"hit\"", PathShapes.WHERE, WHERE_HITS);
+        matrix.partialSection("A where clause that compares two paths of the item", "where-two-paths", "$i/t = $i/@a", PathShapes.WHERE, """
+                child         1 10 2 3 4 5 6 7 8 9 #10
+                union         1 10 2 3 4 5 6 7 8 9 #10
+                pred-before   10 2 3 4 5 6 7 8 9 #9
+                nested-desc   #0
+                """);
+        matrix.partialSection("A where clause that is a number", "where-number", "count($i/t)", PathShapes.WHERE, """
+                child         1 10 2 3 4 5 6 7 8 9 #10
+                union         1 10 2 3 4 5 6 7 8 9 o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 #20
+                pos-second    1 10 2 3 4 5 6 7 8 9 #10
+                """)
+                .note("union", "As a predicate the number would be a position");
     }
 }
