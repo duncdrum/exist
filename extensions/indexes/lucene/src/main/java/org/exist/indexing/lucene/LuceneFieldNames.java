@@ -72,8 +72,9 @@ public final class LuceneFieldNames {
     private static final String DOUBLE_PREFIX = "double:";
     private static final String FLOAT_PREFIX = "float:";
     private static final String BINARY_PREFIX = "bin:";
+    private static final String LONG_TEXT_PREFIX = "longText:";
     private static final List<String> KIND_PREFIXES =
-            List.of(LONG_PREFIX, INT_PREFIX, DOUBLE_PREFIX, FLOAT_PREFIX, BINARY_PREFIX);
+            List.of(LONG_PREFIX, INT_PREFIX, DOUBLE_PREFIX, FLOAT_PREFIX, BINARY_PREFIX, LONG_TEXT_PREFIX);
 
     private LuceneFieldNames() {
     }
@@ -157,8 +158,19 @@ public final class LuceneFieldNames {
     }
 
     /**
+     * The field of the range index for the texts of a name that are too long for a Lucene term (#7227).
+     *
      * @param name the configured or encoded name
-     * @return every name under which a value of that name may be, text first
+     * @return the name of the Lucene field
+     */
+    public static String longTextField(final String name) {
+        return LONG_TEXT_PREFIX + name;
+    }
+
+    /**
+     * @param name the configured or encoded name
+     * @return every name under which a value of that name may be, text first; not the {@link #longTextField}, which
+     *     holds no value that Lucene can look up
      */
     public static List<String> fieldNames(final String name) {
         return List.of(name, LONG_PREFIX + name, INT_PREFIX + name, DOUBLE_PREFIX + name, FLOAT_PREFIX + name,

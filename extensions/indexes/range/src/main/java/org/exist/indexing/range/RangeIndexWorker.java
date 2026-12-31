@@ -138,7 +138,9 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
      */
     public Query toQuery(String field, QName qname, AtomicValue content, RangeIndex.Operator operator, DocumentSet docs, int matchFlags,
             boolean xpathSyntax) throws XPathException {
-        return indexedKey(field, qname, content, operator, docs, matchFlags, xpathSyntax).query(field, operator);
+        // one key gives one query
+        final IndexedKey key = indexedKey(field, qname, content, operator, docs, matchFlags, xpathSyntax);
+        return LongTexts.queries(field, List.of(key), operator, IndexSearcher.getMaxClauseCount()).getFirst();
     }
 
     /**
@@ -154,7 +156,7 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         for (final AtomicValue key : keys) {
             indexedKeys.add(indexedKey(field, qname, key, operator, docs, matchFlags, xpathSyntax));
         }
-        return IndexedKey.anyOfInParts(field, indexedKeys, operator);
+        return LongTexts.queries(field, indexedKeys, operator, IndexSearcher.getMaxClauseCount());
     }
 
     /**
@@ -212,12 +214,24 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
             final RangeIndex.Operator operator, final int matchFlags, final boolean xpathSyntax) throws XPathException {
         return switch (operator) {
             case EQ, NE -> new IndexedKey.TermKey(key);
-            case STARTS_WITH -> new IndexedKey.Pattern(new PrefixQuery(new Term(field, key)));
-            case ENDS_WITH -> new IndexedKey.Pattern(wildcardAround(field, key, false));
-            case CONTAINS -> new IndexedKey.Pattern(wildcardAround(field, key, true));
-            case MATCH -> new IndexedKey.Pattern(matchQuery(field, content.getStringValue(), matchFlags, xpathSyntax));
+            case STARTS_WITH, ENDS_WITH, CONTAINS ->
+                    new IndexedKey.Pattern(partQuery(field, key, operator), new LongTexts.Compared(operator, key));
+            case MATCH -> {
+                final AutomatonQuery pattern = matchQuery(field, content.getStringValue(), matchFlags, xpathSyntax);
+                yield new IndexedKey.Pattern(pattern, new LongTexts.Matched(pattern));
+            }
             default -> null;
         };
+    }
+
+    /** The nodes whose term starts with the key, ends with it or holds it. No term holds a key longer than any term. */
+    private static Query partQuery(final String field, final BytesRef key, final RangeIndex.Operator operator) {
+        if (LongTexts.isLong(key)) {
+            return new MatchNoDocsQuery();
+        }
+        return operator == RangeIndex.Operator.STARTS_WITH
+                ? new PrefixQuery(new Term(field, key))
+                : wildcardAround(field, key, operator == RangeIndex.Operator.CONTAINS);
     }
 
     /** The nodes whose term ends with the key, or holds it when {@code both} is set. */
@@ -231,8 +245,8 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         return new WildcardQuery(new Term(field, bytes.toBytesRef()));
     }
 
-    private static Query matchQuery(final String field, final String pattern, final int matchFlags, final boolean xpathSyntax)
-            throws XPathException {
+    private static AutomatonQuery matchQuery(final String field, final String pattern, final int matchFlags,
+            final boolean xpathSyntax) throws XPathException {
         try {
             // for fn:matches, Lookup checks isServable first and falls back to fn:matches, so this is
             // the last line of defense rather than the expected path
@@ -560,7 +574,9 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
             LOG.debug("INDEX field={} content={} analyzer={}",
                     name, text, analyzer != null ? analyzer.getClass().getSimpleName() : "null");
         }
-        doc.add(field);
+        for (final Field indexed : analyzer == null ? List.of(field) : LongTexts.fields(name, field, analyzer)) {
+            doc.add(indexed);
+        }
     }
 
     public NodeSet query(int contextId, DocumentSet docs, NodeSet contextSet, List<QName> qnames, AtomicValue[] keys, RangeIndex.Operator operator, int axis) throws IOException, XPathException {
@@ -629,7 +645,8 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
         for (final AtomicValue key : keys) {
             indexedKeys.add(indexedKey(field, null, key, operator, docs, 0, false));
         }
-        return IndexedKey.anyOfInParts(field, indexedKeys, operator, Math.max(1, IndexSearcher.getMaxClauseCount() / fieldCount));
+        final int limit = Math.max(1, IndexSearcher.getMaxClauseCount() / fieldCount);
+        return LongTexts.queries(field, indexedKeys, operator, limit);
     }
 
     private static List<List<Query>> withEachPart(final List<List<Query>> conjunctions, final List<Query> parts) {
@@ -1083,6 +1100,7 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
                 final long limit = max < 0 ? Long.MAX_VALUE : max;
                 TreeMap<String, Occurrences> map = new TreeMap<>();
                 scan(docs, null, start, null, limit, map, reader, field);
+                scanLongTexts(docs, null, start, null, limit, map, reader, field);
                 final List<Occurrences> occur = new ArrayList<>(map.values());
 
                 // a numeric field has no terms, and a field of text has no numeric keys
@@ -1111,6 +1129,7 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
                     scanNumericKeys(reader, field, domain, docs, nodes, start, max, numericKeys);
                 } else {
                     scan(docs, nodes, start, end, max, map, reader, field);
+                    scanLongTexts(docs, nodes, start, end, max, map, reader, field);
                 }
             }
             final List<Occurrences> occur = new ArrayList<>(map.values());
@@ -1198,6 +1217,41 @@ public class RangeIndexWorker implements OrderedValuesIndex, QNamedKeysIndex {
                 occurrences.addDocument(doc);
                 occurrences.addOccurrences(postings.freq());
             }
+        }
+    }
+
+    /**
+     * Adds the texts that are too long for a term to a listing of terms, which then keeps its first keys up to the
+     * maximum.
+     */
+    private void scanLongTexts(final DocumentSet docs, final NodeSet nodes, final String start, final String end,
+            final long max, final TreeMap<String, Occurrences> map, final IndexReader reader, final String field)
+            throws IOException {
+        final String longTexts = LuceneFieldNames.longTextField(field);
+        for (final LeafReaderContext context : reader.leaves()) {
+            final LeafReader leafReader = context.reader();
+            final PostingsEnum marked = LongTexts.marked(leafReader, longTexts);
+            if (marked == null) {
+                continue;
+            }
+            final NodeReader nodeReader = new NodeReader(index.getBrokerPool(), leafReader);
+            while (marked.nextDoc() != DocIdSetIterator.NO_MORE_DOCS) {
+                final DocumentImpl doc = nodeReader.documentOf(marked.docID(), docs, nodes);
+                if (doc == null) {
+                    continue;
+                }
+                for (final BytesRef text : LongTexts.read(leafReader.storedFields(), longTexts, marked.docID())) {
+                    final String key = text.utf8ToString();
+                    if (isListed(key, start, end)) {
+                        final Occurrences occurrences = map.computeIfAbsent(key, Occurrences::new);
+                        occurrences.addDocument(doc);
+                        occurrences.addOccurrences(1);
+                    }
+                }
+            }
+        }
+        while (map.size() > Math.max(0, max)) {
+            map.pollLastEntry();
         }
     }
 

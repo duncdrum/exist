@@ -168,6 +168,20 @@ public final class PathShapes {
         )
     );
 
+    /**
+     * Paths over the documents of {@link Matrix#withLongTexts}, in which texts longer than a Lucene term stand next to
+     * short ones. Whether a text is found does not depend on the path, so one path of each kind stands for all.
+     */
+    public static final List<Shape> LONG = shapes(
+        group("Long texts",
+            shape("desc", "{long}//item[{p}]"),
+            shape("child", "{long}/wrap/item[{p}]"),
+            shape("wildcard", "{long}/wrap/*[{p}]"),
+            shape("variable", "(let $i := {long}/wrap/item return $i[{p}])"),
+            shape("other-desc", "{long}//other[{p}]")
+        )
+    );
+
     /** An answer that starts with this is the error code the shape raises, such as {@code error:EXXQDYFT0006}. */
     private static final String ERROR_PREFIX = "error:";
 
@@ -337,6 +351,43 @@ public final class PathShapes {
                 xmldb:remove($ps:CONF || "-partial")
             """;
 
+    /**
+     * The texts of {@link Matrix#withLongTexts}. A Lucene term holds 32,766 bytes: 2 and 5 are longer and differ only
+     * in the last character, 7 is longer in bytes but not in characters, 8 just fits and 9 is one byte too long.
+     */
+    private static final String LONG_TEXTS = """
+
+            declare function ps:text($i as xs:integer) as xs:string {
+                switch ($i)
+                    case 2 return "hit" || string-join((1 to 40000) ! "x") || "1"
+                    case 4 return "miss"
+                    case 5 return "hit" || string-join((1 to 40000) ! "x") || "2"
+                    case 7 return string-join((1 to 11000) ! "&#x20AC;")
+                    case 8 return string-join((1 to 32766) ! "x")
+                    case 9 return string-join((1 to 32767) ! "x")
+                    default return "hit"
+            };
+            """;
+
+    private static final String STORE_LONG_TEXTS = """
+                xmldb:create-collection($ps:COLLECTION, "long"),
+                for $items at $d in ([1, 2, 3, 4], [5, 6], [7, 8, 9])
+                return
+                    (: a store that fails must not stop the tests of the other collections; another test shows it :)
+                    try {
+                        xmldb:store($ps:COLLECTION || "/long", "l" || $d || ".xml",
+                            <wrap>{
+                                for $i in $items?*
+                                return (
+                                    <item n="{$i}" a="{ps:text($i)}"><t>{ps:text($i)}</t></item>,
+                                    <other n="o{$i}"><t>{ps:text($i)}</t></other>
+                                )
+                            }</wrap>)
+                    } catch * {
+                        ()
+                    },
+            """;
+
     /** One shape: a path with {@code {p}} where the predicate goes, and a collection token such as {@code {flat}}. */
     public record Shape(String name, String group, String path) {
     }
@@ -363,14 +414,6 @@ public final class PathShapes {
     }
 
     private PathShapes() {
-    }
-
-    /**
-     * The declarations of the functions a {@link Cell}'s query calls, such as {@code ps:answer}, for a module in the namespace
-     * {@code ps}: what a test that runs a query needs besides the collections.
-     */
-    public static String queryFunctions() {
-        return QUERY_FUNCTIONS;
     }
 
     /** The shapes of {@link #STEP} with these names, in its order. */
@@ -418,6 +461,7 @@ public final class PathShapes {
         private final List<String> imports = new ArrayList<>();
         private String index = "";
         private boolean vectors;
+        private boolean longTexts;
         private String partialIndex;
         private final List<Object> parts = new ArrayList<>();
         private final Map<String, String> pendingCells = new LinkedHashMap<>();
@@ -447,6 +491,20 @@ public final class PathShapes {
         public Matrix withStateCollections(final String partialIndex) {
             this.partialIndex = partialIndex;
             return this;
+        }
+
+        /** Adds the collection {@code long}, see {@link #LONG}, and the function {@code ps:text} for its texts. */
+        public Matrix withLongTexts() {
+            this.longTexts = true;
+            return this;
+        }
+
+        /**
+         * The declarations of the functions a {@link Cell}'s query calls, such as {@code ps:answer}, for a module in the
+         * namespace {@code ps}: what a test that runs a query needs besides the collections.
+         */
+        public String queryFunctions() {
+            return longTexts ? QUERY_FUNCTIONS + LONG_TEXTS : QUERY_FUNCTIONS;
         }
 
         /** Gives the documents vectors, and {@code item} a {@code sub} element with a field and a vector of its own. */
@@ -544,7 +602,8 @@ public final class PathShapes {
                 out.append("    </collection>;\n\n");
             }
             final String fixture = vectors ? FIXTURE_WITH_VECTORS : FIXTURE;
-            out.append(partialIndex == null ? fixture : addStateCollections(fixture));
+            final String withState = partialIndex == null ? fixture : addStateCollections(fixture);
+            out.append(longTexts ? addLongTexts(withState) : withState);
             for (final Object part : parts) {
                 out.append('\n');
                 if (part instanceof Section section) {
@@ -667,15 +726,20 @@ public final class PathShapes {
                 REMOVE, REMOVE_STATE_COLLECTIONS);
     }
 
+    /** The fixture with the collection of {@link Matrix#withLongTexts}. */
+    private static String addLongTexts(final String fixture) {
+        return replaceOnce(fixture, CREATE_COLLECTIONS, CREATE_COLLECTIONS + STORE_LONG_TEXTS) + LONG_TEXTS;
+    }
+
     private static String replaceOnce(final String text, final String target, final String replacement) {
         if (!text.contains(target)) {
-            throw new IllegalStateException("the fixture has changed, update the state collections: " + target);
+            throw new IllegalStateException("the fixture has changed, update what is added to it: " + target);
         }
         return text.replace(target, replacement);
     }
 
     private static String expand(final String path) {
-        return Stream.of("flat", "ns", "nest", "rootnest", "plain").reduce(path,
+        return Stream.of("flat", "ns", "nest", "rootnest", "plain", "long").reduce(path,
                 (p, collection) -> p.replace("{" + collection + "}", "collection($ps:COLLECTION || \"/" + collection + "\")"),
                 (a, b) -> b);
     }

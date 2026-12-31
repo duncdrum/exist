@@ -23,7 +23,6 @@ package org.exist.indexing.range;
 
 import org.apache.lucene.index.Term;
 import org.apache.lucene.search.AutomatonQuery;
-import org.apache.lucene.search.Query;
 import org.apache.lucene.search.RegexpQuery;
 import org.apache.lucene.util.automaton.Automaton;
 import org.apache.lucene.util.automaton.Operations;
@@ -163,7 +162,7 @@ public final class XPathToLuceneRegexTranslator {
      * @throws IllegalArgumentException if Lucene cannot parse the translation
      * @throws TooComplexToDeterminizeException if Lucene cannot determinize it within its work limit
      */
-    public static Query toQuery(final String field, final String xpathPattern, final int matchFlags) {
+    public static AutomatonQuery toQuery(final String field, final String xpathPattern, final int matchFlags) {
         final String pattern = translate(xpathPattern, isCaseInsensitive(matchFlags));
         return new AutomatonQuery(new Term(field, pattern), automaton(pattern, matchFlags));
     }

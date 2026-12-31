@@ -1,43 +1,43 @@
-kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | gt | kstring:{ TO *}
-kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | lt | kstring:{* TO foo bar}
+kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | gt | kstring:{ TO *} longText:kstring:{gt Foo | gt foo bar | gt  | gt fo.* | gt a*b | gt a?b | gt a\b}
+kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | lt | kstring:{* TO foo bar} longText:kstring:{lt Foo | lt foo bar | lt  | lt fo.* | lt a*b | lt a?b | lt a\b}
 kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | eq | kstring:( Foo a*b a?b a\b fo.* foo bar)
-kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | ge | kstring:[ TO *}
-kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | le | kstring:{* TO foo bar]
-kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | ne | kstring:*
-kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | ends-with | kstring:*Foo kstring:*foo bar kstring:* kstring:*fo.\* kstring:*a\*b kstring:*a\?b kstring:*a\\b
-kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | starts-with | kstring:Foo* kstring:foo bar* kstring:* kstring:fo.** kstring:a*b* kstring:a?b* kstring:a\b*
-kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | contains | kstring:*Foo* kstring:*foo bar* kstring:** kstring:*fo.\** kstring:*a\*b* kstring:*a\?b* kstring:*a\\b*
+kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | ge | kstring:[ TO *} longText:kstring:{ge Foo | ge foo bar | ge  | ge fo.* | ge a*b | ge a?b | ge a\b}
+kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | le | kstring:{* TO foo bar] longText:kstring:{le Foo | le foo bar | le  | le fo.* | le a*b | le a?b | le a\b}
+kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | ne | kstring:* longText:kstring:{ne Foo | ne foo bar | ne  | ne fo.* | ne a*b | ne a?b | ne a\b}
+kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | ends-with | (kstring:*Foo kstring:*foo bar kstring:* kstring:*fo.\* kstring:*a\*b kstring:*a\?b kstring:*a\\b) longText:kstring:{ends-with Foo | ends-with foo bar | ends-with  | ends-with fo.* | ends-with a*b | ends-with a?b | ends-with a\b}
+kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | starts-with | (kstring:Foo* kstring:foo bar* kstring:* kstring:fo.** kstring:a*b* kstring:a?b* kstring:a\b*) longText:kstring:{starts-with Foo | starts-with foo bar | starts-with  | starts-with fo.* | starts-with a*b | starts-with a?b | starts-with a\b}
+kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | contains | (kstring:*Foo* kstring:*foo bar* kstring:** kstring:*fo.\** kstring:*a\*b* kstring:*a\?b* kstring:*a\\b*) longText:kstring:{contains Foo | contains foo bar | contains  | contains fo.* | contains a*b | contains a?b | contains a\b}
 kstring | [Foo, foo bar, , fo.*, a*b, a?b, a\b] | matches | ERR XPathException
-kstring | [Foo, Foo] | gt | kstring:{Foo TO *}
-kstring | [Foo, Foo] | lt | kstring:{* TO Foo}
+kstring | [Foo, Foo] | gt | kstring:{Foo TO *} longText:kstring:{gt Foo}
+kstring | [Foo, Foo] | lt | kstring:{* TO Foo} longText:kstring:{lt Foo}
 kstring | [Foo, Foo] | eq | kstring:Foo
-kstring | [Foo, Foo] | ge | kstring:[Foo TO *}
-kstring | [Foo, Foo] | le | kstring:{* TO Foo]
-kstring | [Foo, Foo] | ne | +kstring:* -kstring:Foo
-kstring | [Foo, Foo] | ends-with | kstring:*Foo kstring:*Foo
-kstring | [Foo, Foo] | starts-with | kstring:Foo* kstring:Foo*
-kstring | [Foo, Foo] | contains | kstring:*Foo* kstring:*Foo*
-kstring | [Foo, Foo] | matches | kstring:/Foo/ kstring:/Foo/
-kcase | [Foo, FOO BAR] | gt | kcase:{foo TO *}
-kcase | [Foo, FOO BAR] | lt | kcase:{* TO foo bar}
+kstring | [Foo, Foo] | ge | kstring:[Foo TO *} longText:kstring:{ge Foo}
+kstring | [Foo, Foo] | le | kstring:{* TO Foo] longText:kstring:{le Foo}
+kstring | [Foo, Foo] | ne | (+kstring:* -kstring:Foo) longText:kstring:{ne Foo}
+kstring | [Foo, Foo] | ends-with | (kstring:*Foo kstring:*Foo) longText:kstring:{ends-with Foo}
+kstring | [Foo, Foo] | starts-with | (kstring:Foo* kstring:Foo*) longText:kstring:{starts-with Foo}
+kstring | [Foo, Foo] | contains | (kstring:*Foo* kstring:*Foo*) longText:kstring:{contains Foo}
+kstring | [Foo, Foo] | matches | (kstring:/Foo/ kstring:/Foo/) longText:kstring:{matches kstring:/Foo/}
+kcase | [Foo, FOO BAR] | gt | kcase:{foo TO *} longText:kcase:{gt foo | gt foo bar}
+kcase | [Foo, FOO BAR] | lt | kcase:{* TO foo bar} longText:kcase:{lt foo | lt foo bar}
 kcase | [Foo, FOO BAR] | eq | kcase:(foo foo bar)
-kcase | [Foo, FOO BAR] | ge | kcase:[foo TO *}
-kcase | [Foo, FOO BAR] | le | kcase:{* TO foo bar]
-kcase | [Foo, FOO BAR] | ne | kcase:*
-kcase | [Foo, FOO BAR] | ends-with | kcase:*foo kcase:*foo bar
-kcase | [Foo, FOO BAR] | starts-with | kcase:foo* kcase:foo bar*
-kcase | [Foo, FOO BAR] | contains | kcase:*foo* kcase:*foo bar*
-kcase | [Foo, FOO BAR] | matches | kcase:/Foo/ kcase:/FOO BAR/
-kcase | [Foo, Foo] | gt | kcase:{foo TO *}
-kcase | [Foo, Foo] | lt | kcase:{* TO foo}
+kcase | [Foo, FOO BAR] | ge | kcase:[foo TO *} longText:kcase:{ge foo | ge foo bar}
+kcase | [Foo, FOO BAR] | le | kcase:{* TO foo bar] longText:kcase:{le foo | le foo bar}
+kcase | [Foo, FOO BAR] | ne | kcase:* longText:kcase:{ne foo | ne foo bar}
+kcase | [Foo, FOO BAR] | ends-with | (kcase:*foo kcase:*foo bar) longText:kcase:{ends-with foo | ends-with foo bar}
+kcase | [Foo, FOO BAR] | starts-with | (kcase:foo* kcase:foo bar*) longText:kcase:{starts-with foo | starts-with foo bar}
+kcase | [Foo, FOO BAR] | contains | (kcase:*foo* kcase:*foo bar*) longText:kcase:{contains foo | contains foo bar}
+kcase | [Foo, FOO BAR] | matches | (kcase:/Foo/ kcase:/FOO BAR/) longText:kcase:{matches kcase:/Foo/ | matches kcase:/FOO BAR/}
+kcase | [Foo, Foo] | gt | kcase:{foo TO *} longText:kcase:{gt foo}
+kcase | [Foo, Foo] | lt | kcase:{* TO foo} longText:kcase:{lt foo}
 kcase | [Foo, Foo] | eq | kcase:foo
-kcase | [Foo, Foo] | ge | kcase:[foo TO *}
-kcase | [Foo, Foo] | le | kcase:{* TO foo]
-kcase | [Foo, Foo] | ne | +kcase:* -kcase:foo
-kcase | [Foo, Foo] | ends-with | kcase:*foo kcase:*foo
-kcase | [Foo, Foo] | starts-with | kcase:foo* kcase:foo*
-kcase | [Foo, Foo] | contains | kcase:*foo* kcase:*foo*
-kcase | [Foo, Foo] | matches | kcase:/Foo/ kcase:/Foo/
+kcase | [Foo, Foo] | ge | kcase:[foo TO *} longText:kcase:{ge foo}
+kcase | [Foo, Foo] | le | kcase:{* TO foo] longText:kcase:{le foo}
+kcase | [Foo, Foo] | ne | (+kcase:* -kcase:foo) longText:kcase:{ne foo}
+kcase | [Foo, Foo] | ends-with | (kcase:*foo kcase:*foo) longText:kcase:{ends-with foo}
+kcase | [Foo, Foo] | starts-with | (kcase:foo* kcase:foo*) longText:kcase:{starts-with foo}
+kcase | [Foo, Foo] | contains | (kcase:*foo* kcase:*foo*) longText:kcase:{contains foo}
+kcase | [Foo, Foo] | matches | (kcase:/Foo/ kcase:/Foo/) longText:kcase:{matches kcase:/Foo/}
 kinteger | [5, -3] | gt | IndexOrDocValuesQuery(indexQuery=double:kinteger:[-2.9999999999999996 TO Infinity], dvQuery=double:kinteger:[-4613937818241073152 TO 9218868437227405312])
 kinteger | [5, -3] | lt | IndexOrDocValuesQuery(indexQuery=double:kinteger:[-Infinity TO 4.999999999999999], dvQuery=double:kinteger:[-9218868437227405313 TO 4617315517961601023])
 kinteger | [5, -3] | eq | IndexOrDocValuesQuery(indexQuery=double:kinteger:{-3.0 5.0}, dvQuery=double:kinteger: [-4613937818241073153, 4617315517961601024])
@@ -218,46 +218,46 @@ ktime | [10:00:00, 10:00:00] | ends-with | long:ktime:[94640400000 TO 9223372036
 ktime | [10:00:00, 10:00:00] | starts-with | long:ktime:[94640400000 TO 9223372036854775807] long:ktime:[94640400000 TO 9223372036854775807]
 ktime | [10:00:00, 10:00:00] | contains | long:ktime:[94640400000 TO 9223372036854775807] long:ktime:[94640400000 TO 9223372036854775807]
 ktime | [10:00:00, 10:00:00] | matches | long:ktime:[94640400000 TO 9223372036854775807] long:ktime:[94640400000 TO 9223372036854775807]
-kconvstring | [Foo,  FOO , ] | gt | kconvstring:{ TO *}
-kconvstring | [Foo,  FOO , ] | lt | kconvstring:{* TO foo}
+kconvstring | [Foo,  FOO , ] | gt | kconvstring:{ TO *} longText:kconvstring:{gt foo | gt }
+kconvstring | [Foo,  FOO , ] | lt | kconvstring:{* TO foo} longText:kconvstring:{lt foo | lt }
 kconvstring | [Foo,  FOO , ] | eq | kconvstring:( foo)
-kconvstring | [Foo,  FOO , ] | ge | kconvstring:[ TO *}
-kconvstring | [Foo,  FOO , ] | le | kconvstring:{* TO foo]
-kconvstring | [Foo,  FOO , ] | ne | kconvstring:*
-kconvstring | [Foo,  FOO , ] | ends-with | kconvstring:*foo kconvstring:*foo kconvstring:*
-kconvstring | [Foo,  FOO , ] | starts-with | kconvstring:foo* kconvstring:foo* kconvstring:*
-kconvstring | [Foo,  FOO , ] | contains | kconvstring:*foo* kconvstring:*foo* kconvstring:**
-kconvstring | [Foo,  FOO , ] | matches | kconvstring:/Foo/ kconvstring:/ FOO / kconvstring://
-kconvstring | [Foo, Foo] | gt | kconvstring:{foo TO *}
-kconvstring | [Foo, Foo] | lt | kconvstring:{* TO foo}
+kconvstring | [Foo,  FOO , ] | ge | kconvstring:[ TO *} longText:kconvstring:{ge foo | ge }
+kconvstring | [Foo,  FOO , ] | le | kconvstring:{* TO foo] longText:kconvstring:{le foo | le }
+kconvstring | [Foo,  FOO , ] | ne | kconvstring:* longText:kconvstring:{ne foo | ne }
+kconvstring | [Foo,  FOO , ] | ends-with | (kconvstring:*foo kconvstring:*foo kconvstring:*) longText:kconvstring:{ends-with foo | ends-with }
+kconvstring | [Foo,  FOO , ] | starts-with | (kconvstring:foo* kconvstring:foo* kconvstring:*) longText:kconvstring:{starts-with foo | starts-with }
+kconvstring | [Foo,  FOO , ] | contains | (kconvstring:*foo* kconvstring:*foo* kconvstring:**) longText:kconvstring:{contains foo | contains }
+kconvstring | [Foo,  FOO , ] | matches | (kconvstring:/Foo/ kconvstring:/ FOO / kconvstring://) longText:kconvstring:{matches kconvstring:/Foo/ | matches kconvstring:/ FOO / | matches kconvstring://}
+kconvstring | [Foo, Foo] | gt | kconvstring:{foo TO *} longText:kconvstring:{gt foo}
+kconvstring | [Foo, Foo] | lt | kconvstring:{* TO foo} longText:kconvstring:{lt foo}
 kconvstring | [Foo, Foo] | eq | kconvstring:foo
-kconvstring | [Foo, Foo] | ge | kconvstring:[foo TO *}
-kconvstring | [Foo, Foo] | le | kconvstring:{* TO foo]
-kconvstring | [Foo, Foo] | ne | +kconvstring:* -kconvstring:foo
-kconvstring | [Foo, Foo] | ends-with | kconvstring:*foo kconvstring:*foo
-kconvstring | [Foo, Foo] | starts-with | kconvstring:foo* kconvstring:foo*
-kconvstring | [Foo, Foo] | contains | kconvstring:*foo* kconvstring:*foo*
-kconvstring | [Foo, Foo] | matches | kconvstring:/Foo/ kconvstring:/Foo/
-knullconv | [ , foo] | gt | knullconv:{foo TO *}
-knullconv | [ , foo] | lt | knullconv:{* TO foo}
+kconvstring | [Foo, Foo] | ge | kconvstring:[foo TO *} longText:kconvstring:{ge foo}
+kconvstring | [Foo, Foo] | le | kconvstring:{* TO foo] longText:kconvstring:{le foo}
+kconvstring | [Foo, Foo] | ne | (+kconvstring:* -kconvstring:foo) longText:kconvstring:{ne foo}
+kconvstring | [Foo, Foo] | ends-with | (kconvstring:*foo kconvstring:*foo) longText:kconvstring:{ends-with foo}
+kconvstring | [Foo, Foo] | starts-with | (kconvstring:foo* kconvstring:foo*) longText:kconvstring:{starts-with foo}
+kconvstring | [Foo, Foo] | contains | (kconvstring:*foo* kconvstring:*foo*) longText:kconvstring:{contains foo}
+kconvstring | [Foo, Foo] | matches | (kconvstring:/Foo/ kconvstring:/Foo/) longText:kconvstring:{matches kconvstring:/Foo/}
+knullconv | [ , foo] | gt | knullconv:{foo TO *} longText:knullconv:{gt foo}
+knullconv | [ , foo] | lt | knullconv:{* TO foo} longText:knullconv:{lt foo}
 knullconv | [ , foo] | eq | knullconv:foo
-knullconv | [ , foo] | ge | knullconv:[foo TO *}
-knullconv | [ , foo] | le | knullconv:{* TO foo]
-knullconv | [ , foo] | ne | FieldExistsQuery [field=knullconv] FieldExistsQuery [field=long:knullconv] FieldExistsQuery [field=int:knullconv] FieldExistsQuery [field=double:knullconv] FieldExistsQuery [field=float:knullconv] FieldExistsQuery [field=bin:knullconv]
-knullconv | [ , foo] | ends-with | MatchNoDocsQuery("") knullconv:*foo
-knullconv | [ , foo] | starts-with | MatchNoDocsQuery("") knullconv:foo*
-knullconv | [ , foo] | contains | MatchNoDocsQuery("") knullconv:*foo*
-knullconv | [ , foo] | matches | knullconv:/ / knullconv:/foo/
+knullconv | [ , foo] | ge | knullconv:[foo TO *} longText:knullconv:{ge foo}
+knullconv | [ , foo] | le | knullconv:{* TO foo] longText:knullconv:{le foo}
+knullconv | [ , foo] | ne | (FieldExistsQuery [field=knullconv] FieldExistsQuery [field=long:knullconv] FieldExistsQuery [field=int:knullconv] FieldExistsQuery [field=double:knullconv] FieldExistsQuery [field=float:knullconv] FieldExistsQuery [field=bin:knullconv]) longText:knullconv:{any | ne foo}
+knullconv | [ , foo] | ends-with | (MatchNoDocsQuery("") knullconv:*foo) longText:knullconv:{ends-with foo}
+knullconv | [ , foo] | starts-with | (MatchNoDocsQuery("") knullconv:foo*) longText:knullconv:{starts-with foo}
+knullconv | [ , foo] | contains | (MatchNoDocsQuery("") knullconv:*foo*) longText:knullconv:{contains foo}
+knullconv | [ , foo] | matches | (knullconv:/ / knullconv:/foo/) longText:knullconv:{matches knullconv:/ / | matches knullconv:/foo/}
 knullconv | [ ,  ] | gt | MatchNoDocsQuery("")
 knullconv | [ ,  ] | lt | MatchNoDocsQuery("")
 knullconv | [ ,  ] | eq | MatchNoDocsQuery("")
 knullconv | [ ,  ] | ge | MatchNoDocsQuery("")
 knullconv | [ ,  ] | le | MatchNoDocsQuery("")
-knullconv | [ ,  ] | ne | FieldExistsQuery [field=knullconv] FieldExistsQuery [field=long:knullconv] FieldExistsQuery [field=int:knullconv] FieldExistsQuery [field=double:knullconv] FieldExistsQuery [field=float:knullconv] FieldExistsQuery [field=bin:knullconv]
+knullconv | [ ,  ] | ne | (FieldExistsQuery [field=knullconv] FieldExistsQuery [field=long:knullconv] FieldExistsQuery [field=int:knullconv] FieldExistsQuery [field=double:knullconv] FieldExistsQuery [field=float:knullconv] FieldExistsQuery [field=bin:knullconv]) longText:knullconv:{any}
 knullconv | [ ,  ] | ends-with | MatchNoDocsQuery("") MatchNoDocsQuery("")
 knullconv | [ ,  ] | starts-with | MatchNoDocsQuery("") MatchNoDocsQuery("")
 knullconv | [ ,  ] | contains | MatchNoDocsQuery("") MatchNoDocsQuery("")
-knullconv | [ ,  ] | matches | knullconv:/ / knullconv:/ /
+knullconv | [ ,  ] | matches | (knullconv:/ / knullconv:/ /) longText:knullconv:{matches knullconv:/ /}
 kconvdate | [1918-01-01, 0800-12-01] | gt | long:kconvdate:[52431874 TO 9223372036854775807]
 kconvdate | [1918-01-01, 0800-12-01] | lt | long:kconvdate:[-9223372036854775808 TO 125698304]
 kconvdate | [1918-01-01, 0800-12-01] | eq | IndexOrDocValuesQuery(indexQuery=long:kconvdate:{52431873 125698305}, dvQuery=long:kconvdate: [52431873, 125698305])
@@ -278,23 +278,23 @@ kconvdate | [1918-01-01, 1918-01-01] | ends-with | long:kconvdate:[125698305 TO 
 kconvdate | [1918-01-01, 1918-01-01] | starts-with | long:kconvdate:[125698305 TO 9223372036854775807] long:kconvdate:[125698305 TO 9223372036854775807]
 kconvdate | [1918-01-01, 1918-01-01] | contains | long:kconvdate:[125698305 TO 9223372036854775807] long:kconvdate:[125698305 TO 9223372036854775807]
 kconvdate | [1918-01-01, 1918-01-01] | matches | long:kconvdate:[125698305 TO 9223372036854775807] long:kconvdate:[125698305 TO 9223372036854775807]
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | gt | kdatetime:{20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | lt | kdatetime:{* TO 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | gt | kdatetime:{20120120100000000 TO *} longText:kdatetime:{gt 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | lt | kdatetime:{* TO 20120120100000000} longText:kdatetime:{lt 20120120100000000}
 kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | eq | kdatetime:20120120100000000
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | ge | kdatetime:[20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | le | kdatetime:{* TO 20120120100000000]
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | ne | +kdatetime:* -kdatetime:20120120100000000
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | ends-with | kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | starts-with | kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | contains | kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | matches | kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | gt | kdatetime:{20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | lt | kdatetime:{* TO 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | ge | kdatetime:[20120120100000000 TO *} longText:kdatetime:{ge 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | le | kdatetime:{* TO 20120120100000000] longText:kdatetime:{le 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | ne | (+kdatetime:* -kdatetime:20120120100000000) longText:kdatetime:{ne 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | ends-with | (kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}) longText:kdatetime:{ends-with 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | starts-with | (kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}) longText:kdatetime:{starts-with 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | contains | (kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}) longText:kdatetime:{contains 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T11:00:00+01:00] | matches | (kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}) longText:kdatetime:{matches 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | gt | kdatetime:{20120120100000000 TO *} longText:kdatetime:{gt 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | lt | kdatetime:{* TO 20120120100000000} longText:kdatetime:{lt 20120120100000000}
 kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | eq | kdatetime:20120120100000000
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | ge | kdatetime:[20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | le | kdatetime:{* TO 20120120100000000]
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | ne | +kdatetime:* -kdatetime:20120120100000000
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | ends-with | kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | starts-with | kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | contains | kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}
-kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | matches | kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | ge | kdatetime:[20120120100000000 TO *} longText:kdatetime:{ge 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | le | kdatetime:{* TO 20120120100000000] longText:kdatetime:{le 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | ne | (+kdatetime:* -kdatetime:20120120100000000) longText:kdatetime:{ne 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | ends-with | (kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}) longText:kdatetime:{ends-with 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | starts-with | (kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}) longText:kdatetime:{starts-with 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | contains | (kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}) longText:kdatetime:{contains 20120120100000000}
+kdatetime | [2012-01-20T10:00:00Z, 2012-01-20T10:00:00Z] | matches | (kdatetime:{20120120100000000 TO *} kdatetime:{20120120100000000 TO *}) longText:kdatetime:{matches 20120120100000000}

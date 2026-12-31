@@ -91,9 +91,11 @@ public class LuceneIndex extends AbstractIndex implements RawBackupSupport {
      * <li>A field that holds other than text is named after the kind of its content too, see
      * {@link LuceneFieldNames#fieldName} (#7124).</li>
      * <li>Every range field that matches a node gets its value, and a field its whole text (#6992).</li>
+     * <li value="8">A range index holds a text that is too long for a term in a field of its own, see
+     * {@link LuceneFieldNames#longTextField} (#7227).</li>
      * </ol>
      */
-    public static final String FORMAT = "6";
+    public static final String FORMAT = "8";
 
     /**
      * The key in the user data of a commit that marks an index emptied because it was too old to open: it is rebuilt at
