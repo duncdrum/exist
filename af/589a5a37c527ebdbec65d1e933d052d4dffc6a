@@ -1,0 +1,41 @@
+exist-core/src/main/java/org/exist/xquery/WindowExpr.java
+  s_b039221a243bf5::t_1626703aae1f36 101-102
+  s_9b42946b471434::t_bdf35dac8f67b9 98-99
+exist-core/src/test/xquery/xquery3/tumbling-window.xqm
+  s_b039221a243bf5::t_3d4152ade6cc7c 179-201
+exist-core/src/main/java/org/exist/xquery/OpNumeric.java
+  s_b039221a243bf5::t_e24903626b3f69 67,99-101,103,105-107,109,112
+  s_9b42946b471434::t_a5d27afe8863d2 95-97,110
+exist-core/src/main/java/org/exist/xquery/value/Type.java
+  s_b039221a243bf5::t_3e1fc22be161a1 641,644
+exist-core/src/test/java/org/exist/xquery/OpNumericTest.java
+  s_b039221a243bf5::t_70a3f15a1b0d19 36-37,288-315
+exist-core/src/test/java/org/exist/xquery/value/TypeTest.java
+  s_b039221a243bf5::t_eddc1c469fdd5a 114-116
+exist-core/src/test/xquery/xquery3/numeric-static-type.xqm
+  s_b039221a243bf5::t_aaf4bb38fc64ef 1-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "af589a5a37c527ebdbec65d1e933d052d4dffc6a",
+  "prompts": {},
+  "sessions": {
+    "s_9b42946b471434": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03d0c46e-ff8c-45c2-8573-ed6681a41894",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_b039221a243bf5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29b53f12-24ac-4fc9-85d8-731a3c3605d4",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
