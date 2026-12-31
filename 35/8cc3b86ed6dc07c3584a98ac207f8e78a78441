@@ -1,0 +1,23 @@
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/LuceneIndex.java
+  s_b86390b77b80ec::t_698ff2bfbe4f26 435-436,447
+extensions/indexes/lucene/src/test/java/org/exist/indexing/lucene/LuceneIndexCommitDurabilityTest.java
+  s_b86390b77b80ec::t_a2e330bf2cea3a 49-50
+extensions/indexes/range/src/test/java/org/exist/indexing/range/SearchWithoutCommitTest.java
+  s_b86390b77b80ec::t_772281dc516ae2 1-185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "358cc3b86ed6dc07c3584a98ac207f8e78a78441",
+  "prompts": {},
+  "sessions": {
+    "s_b86390b77b80ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "198a6dd1-f641-4e8b-8cc9-3e1f699ac719",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
