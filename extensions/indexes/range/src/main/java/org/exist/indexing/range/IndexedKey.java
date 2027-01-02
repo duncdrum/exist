@@ -64,6 +64,14 @@ sealed interface IndexedKey {
     Query query(String field, RangeIndex.Operator operator);
 
     /**
+     * What the key asks of a text that is too long for a term, which {@link #query} does not find.
+     *
+     * @param operator the operator
+     * @return the test, or null if no long text can match
+     */
+    LongTexts.@Nullable Test longTextTest(RangeIndex.Operator operator);
+
+    /**
      * A number, a date or a time, held as a Lucene point.
      *
      * @param point the point
@@ -76,6 +84,11 @@ sealed interface IndexedKey {
                 case NE -> not(new FieldExistsQuery(point.luceneField(field)), point.exact(field));
                 default -> point.range(field, operator);
             };
+        }
+
+        @Override
+        public LongTexts.@Nullable Test longTextTest(final RangeIndex.Operator operator) {
+            return null;
         }
     }
 
@@ -104,6 +117,17 @@ sealed interface IndexedKey {
                 default -> new TermRangeQuery(field, bytes, null, operator == RangeIndex.Operator.GE, false);
             };
         }
+
+        @Override
+        public LongTexts.@Nullable Test longTextTest(final RangeIndex.Operator operator) {
+            if (bytes == null) {
+                return operator == RangeIndex.Operator.EQ ? null : new LongTexts.Any();
+            }
+            // a key that fits into a term equals no text that does not
+            return operator == RangeIndex.Operator.EQ && !LongTexts.isLong(bytes)
+                    ? null
+                    : new LongTexts.Compared(operator, bytes);
+        }
     }
 
     /**
@@ -117,17 +141,28 @@ sealed interface IndexedKey {
                     ? anyValueOf(field)
                     : new MatchNoDocsQuery();
         }
+
+        @Override
+        public LongTexts.@Nullable Test longTextTest(final RangeIndex.Operator operator) {
+            return operator == RangeIndex.Operator.NE ? new LongTexts.Any() : null;
+        }
     }
 
     /**
      * A query that a pattern made: starts-with, ends-with, contains and matches.
      *
      * @param built the query
+     * @param longText what the pattern asks of a text that is too long for a term, or null
      */
-    record Pattern(Query built) implements IndexedKey {
+    record Pattern(Query built, LongTexts.@Nullable Test longText) implements IndexedKey {
         @Override
         public Query query(final String field, final RangeIndex.Operator operator) {
             return built;
+        }
+
+        @Override
+        public LongTexts.@Nullable Test longTextTest(final RangeIndex.Operator operator) {
+            return longText;
         }
     }
 
@@ -185,18 +220,6 @@ sealed interface IndexedKey {
         final List<Query> parts = new ArrayList<>(anyOfInParts(field, keys.subList(0, half), operator, limit));
         parts.addAll(anyOfInParts(field, keys.subList(half, keys.size()), operator, limit));
         return parts;
-    }
-
-    /**
-     * The queries of many keys within the limit that Lucene sets for every search.
-     *
-     * @param field the Lucene field
-     * @param keys the keys, at least one
-     * @param operator the operator
-     * @return the queries, at least one
-     */
-    static List<Query> anyOfInParts(final String field, final List<IndexedKey> keys, final RangeIndex.Operator operator) {
-        return anyOfInParts(field, keys, operator, IndexSearcher.getMaxClauseCount());
     }
 
     /** {@link #anyOf}, or null if Lucene refused to build a query of that many clauses. */

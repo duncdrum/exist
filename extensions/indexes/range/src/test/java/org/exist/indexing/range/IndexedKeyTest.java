@@ -22,9 +22,11 @@
 package org.exist.indexing.range;
 
 import org.apache.lucene.index.Term;
+import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.RegexpQuery;
 import org.apache.lucene.search.TermQuery;
+import org.apache.lucene.util.BytesRef;
 import org.exist.xquery.value.IntegerValue;
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -52,7 +55,8 @@ class IndexedKeyTest {
 
     @Test
     void manyIntegersAreOneSetQuery() throws Exception {
-        final List<Query> parts = IndexedKey.anyOfInParts(FIELD, integers(5000), RangeIndex.Operator.EQ);
+        final List<Query> parts = IndexedKey.anyOfInParts(FIELD, integers(5000), RangeIndex.Operator.EQ,
+                IndexSearcher.getMaxClauseCount());
         assertEquals(1, parts.size());
         assertTrue(IndexedKey.clauses(parts.getFirst()) <= 2, parts.getFirst().toString());
     }
@@ -75,9 +79,10 @@ class IndexedKeyTest {
     void moreClausesThanLuceneBuildsAreAskedForInParts() {
         final List<IndexedKey> keys = new ArrayList<>();
         for (int i = 0; i < 3000; i++) {
-            keys.add(new IndexedKey.Pattern(new TermQuery(new Term(FIELD, "k" + i))));
+            keys.add(new IndexedKey.Pattern(new TermQuery(new Term(FIELD, "k" + i)), null));
         }
-        final List<Query> parts = IndexedKey.anyOfInParts(FIELD, keys, RangeIndex.Operator.CONTAINS);
+        final List<Query> parts = IndexedKey.anyOfInParts(FIELD, keys, RangeIndex.Operator.CONTAINS,
+                IndexSearcher.getMaxClauseCount());
         assertTrue(parts.size() >= 3, String.valueOf(parts.size()));
         int total = 0;
         for (final Query part : parts) {
@@ -93,11 +98,35 @@ class IndexedKeyTest {
         // each pattern is small, their union is not: it stays one query per pattern, in parts
         final List<IndexedKey> keys = new ArrayList<>();
         for (int n = 1; n <= 12; n++) {
-            keys.add(new IndexedKey.Pattern(new RegexpQuery(new Term(FIELD, "(a|b)*a(a|b){" + n + "}c" + n))));
+            keys.add(new IndexedKey.Pattern(new RegexpQuery(new Term(FIELD, "(a|b)*a(a|b){" + n + "}c" + n)), null));
         }
         final List<Query> parts = IndexedKey.anyOfInParts(FIELD, keys, RangeIndex.Operator.MATCH, 4);
         for (final Query part : parts) {
             assertTrue(IndexedKey.clauses(part) <= 4, part.toString());
         }
+    }
+
+    /** Lucene caches the answer of a query under the query: two that ask for different texts must not be equal. */
+    @Test
+    void aQueryForLongTextsEqualsOneThatAsksTheSameOnly() {
+        final RangeIndex.Operator starts = RangeIndex.Operator.STARTS_WITH;
+        assertEquals(longTextQuery(starts, "a"), longTextQuery(starts, "a"));
+        assertEquals(longTextQuery(starts, "a").hashCode(), longTextQuery(starts, "a").hashCode());
+        assertNotEquals(longTextQuery(starts, "a"), longTextQuery(starts, "b"));
+        assertNotEquals(longTextQuery(starts, "a"), longTextQuery(RangeIndex.Operator.CONTAINS, "a"));
+    }
+
+    private static Query longTextQuery(final RangeIndex.Operator operator, final String key) {
+        // the same query for the terms, so that only the part for the long texts can differ
+        final IndexedKey pattern = new IndexedKey.Pattern(new TermQuery(new Term(FIELD, "k")),
+                new LongTexts.Compared(operator, new BytesRef(key)));
+        return LongTexts.queries(FIELD, List.of(pattern), operator, IndexSearcher.getMaxClauseCount()).getFirst();
+    }
+
+    @Test
+    void aShortKeyDoesNotReadTheLongTexts() {
+        final IndexedKey key = new IndexedKey.TermKey(new BytesRef("hit"));
+        assertEquals(List.of(new TermQuery(new Term(FIELD, "hit"))),
+                LongTexts.queries(FIELD, List.of(key), RangeIndex.Operator.EQ, IndexSearcher.getMaxClauseCount()));
     }
 }

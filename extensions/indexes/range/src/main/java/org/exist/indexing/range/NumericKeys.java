@@ -21,29 +21,20 @@
  */
 package org.exist.indexing.range;
 
-import org.apache.lucene.index.BinaryDocValues;
 import org.apache.lucene.index.IndexReader;
 import org.apache.lucene.index.LeafReader;
 import org.apache.lucene.index.LeafReaderContext;
-import org.apache.lucene.index.NumericDocValues;
 import org.apache.lucene.index.SortedNumericDocValues;
 import org.apache.lucene.search.DocIdSetIterator;
-import org.apache.lucene.util.Bits;
-import org.apache.lucene.util.BytesRef;
 import org.exist.dom.persistent.DocumentImpl;
 import org.exist.dom.persistent.DocumentSet;
 import org.exist.dom.persistent.NodeSet;
-import org.exist.numbering.NodeId;
 import org.exist.storage.BrokerPool;
-import org.exist.util.ByteConversion;
 import org.exist.util.Occurrences;
 
 import java.io.IOException;
 import java.util.Comparator;
 import java.util.Map;
-
-import static org.exist.indexing.lucene.LuceneFieldNames.FIELD_DOC_ID;
-import static org.exist.indexing.lucene.LuceneFieldNames.FIELD_NODE_ID;
 
 /**
  * Lists the keys of a range index that are held as points: they have no terms to walk, so they are read from the doc
@@ -91,17 +82,10 @@ final class NumericKeys {
             if (values == null) {
                 continue;
             }
-            final SortedNumericDocValues sortedDocIds = leafReader.getSortedNumericDocValues(FIELD_DOC_ID);
-            final NumericDocValues numericDocIds = leafReader.getNumericDocValues(FIELD_DOC_ID);
-            final BinaryDocValues nodeIds = leafReader.getBinaryDocValues(FIELD_NODE_ID);
-            final Bits liveDocs = leafReader.getLiveDocs();
+            final NodeReader nodeReader = new NodeReader(pool, leafReader);
             while (values.nextDoc() != DocIdSetIterator.NO_MORE_DOCS) {
-                final int luceneDoc = values.docID();
-                if (liveDocs != null && !liveDocs.get(luceneDoc)) {
-                    continue;
-                }
-                final DocumentImpl doc = docs.getDoc(docId(leafReader, sortedDocIds, numericDocIds, luceneDoc));
-                if (doc == null || !inContext(pool, nodes, nodeIds, doc, luceneDoc)) {
+                final DocumentImpl doc = nodeReader.documentOf(values.docID(), docs, nodes);
+                if (doc == null) {
                     continue;
                 }
                 for (int i = 0; i < values.docValueCount(); i++) {
@@ -123,27 +107,5 @@ final class NumericKeys {
             return false;
         }
         return ORDER.compare(key, lower) >= 0;
-    }
-
-    private static int docId(final LeafReader leafReader, final SortedNumericDocValues sortedDocIds,
-            final NumericDocValues numericDocIds, final int luceneDoc) throws IOException {
-        if (sortedDocIds != null && sortedDocIds.advanceExact(luceneDoc)) {
-            return (int) sortedDocIds.nextValue();
-        }
-        if (numericDocIds != null && numericDocIds.advanceExact(luceneDoc)) {
-            return (int) numericDocIds.longValue();
-        }
-        return leafReader.storedFields().document(luceneDoc).getField(FIELD_DOC_ID).numericValue().intValue();
-    }
-
-    private static boolean inContext(final BrokerPool pool, final NodeSet nodes, final BinaryDocValues nodeIds,
-            final DocumentImpl doc, final int luceneDoc) throws IOException {
-        if (nodes == null || nodeIds == null || !nodeIds.advanceExact(luceneDoc)) {
-            return true;
-        }
-        final BytesRef ref = nodeIds.binaryValue();
-        final int units = ByteConversion.byteToShortH(ref.bytes, ref.offset);
-        final NodeId nodeId = pool.getNodeFactory().createFromData(units, ref.bytes, ref.offset + 2);
-        return nodes.get(doc, nodeId) != null;
     }
 }

@@ -122,8 +122,9 @@ class PathShapesTest {
     static Matrix range() {
         final Matrix matrix = new Matrix("range")
                 .imports("import module namespace range=\"http://exist-db.org/xquery/range\";")
-                .index("<range><create qname=\"item\" type=\"xs:string\"/><create qname=\"sec\" type=\"xs:string\"/><create qname=\"part\" type=\"xs:string\"/><create qname=\"h:body\" type=\"xs:string\"/><create qname=\"t\" type=\"xs:string\"/><create qname=\"@a\" type=\"xs:string\"/><create qname=\"other\"><field name=\"ps-range\" match=\"t\" type=\"xs:string\"/></create></range>")
-                .withStateCollections("<range><create qname=\"t\" type=\"xs:string\"/></range>");
+                .index("<range><create qname=\"item\" type=\"xs:string\"/><create qname=\"sec\" type=\"xs:string\"/><create qname=\"part\" type=\"xs:string\"/><create qname=\"h:body\" type=\"xs:string\"/><create qname=\"t\" type=\"xs:string\"/><create qname=\"@a\" type=\"xs:string\"/><create qname=\"other\"><field name=\"ps-range\" match=\"t\" type=\"xs:string\"/></create><create qname=\"longci\" type=\"xs:string\" case=\"no\"/><create qname=\"longcoll\" type=\"xs:string\" collation=\"http://www.w3.org/2013/collation/UCA?lang=de\"/><create qname=\"longonly\" type=\"xs:string\"/><create qname=\"longpair\"><field name=\"ps-long-a\" match=\"a\" type=\"xs:string\"/><field name=\"ps-long-b\" match=\"b\" type=\"xs:string\"/></create></range>")
+                .withStateCollections("<range><create qname=\"t\" type=\"xs:string\"/></range>")
+                .withLongTexts();
 
         matrix.section("A range comparison", "eq", ". = \"hit\"", PathShapes.STEP, """
                 desc                    1 2 3 #3
@@ -570,11 +571,194 @@ class PathShapesTest {
                 indexed-then-bare      1 2 3 #3
                 bare-then-indexed      1 2 3 #3
                 """);
+        matrix.partialSection("Long texts: a comparison with a short text", "long-eq-short", ". = \"hit\"", PathShapes.LONG, """
+                desc        1 3 6 #3
+                child       1 3 6 #3
+                """);
+        // the wildcard, the variable and other have no index to use here: one section shows that they stay right
+        matrix.partialSection("Long texts: a comparison with a long text", "long-eq-long", ". = ps:text(2)", PathShapes.LONG, """
+                desc        2 #1
+                child       2 #1
+                wildcard    2 o2 #2
+                variable    2 #1
+                other-desc  o2 #1
+                """);
+        matrix.partialSection("Long texts: a text longer in bytes only", "long-eq-bytes", ". = ps:text(7)", PathShapes.LONG, """
+                desc        7 #1
+                child       7 #1
+                """);
+        matrix.partialSection("Long texts: the longest text a term holds", "long-eq-limit", ". = ps:text(8)", PathShapes.LONG, """
+                desc        8 #1
+                child       8 #1
+                """);
+        matrix.partialSection("Long texts: one byte more", "long-eq-over-limit", ". = ps:text(9)", PathShapes.LONG, """
+                desc        9 #1
+                child       9 #1
+                """);
+        matrix.partialSection("Long texts: a short and a long text", "long-eq-many", ". = (\"miss\", ps:text(2))", PathShapes.LONG, """
+                desc        2 4 #2
+                child       2 4 #2
+                """);
+        matrix.partialSection("Long texts: not equal to a short text", "long-ne-short", ". != \"hit\"", PathShapes.LONG, """
+                desc        2 4 5 7 8 9 #6
+                child       2 4 5 7 8 9 #6
+                """);
+        matrix.partialSection("Long texts: not equal to a long text", "long-ne-long", ". != ps:text(2)", PathShapes.LONG, """
+                desc        1 3 4 5 6 7 8 9 #8
+                child       1 3 4 5 6 7 8 9 #8
+                """);
+        matrix.partialSection("Long texts: less than a short text", "long-lt-short", ". < \"miss\"", PathShapes.LONG, """
+                desc        1 2 3 5 6 #5
+                child       1 2 3 5 6 #5
+                """);
+        matrix.partialSection("Long texts: less than a long text", "long-lt-long", ". < ps:text(5)", PathShapes.LONG, """
+                desc        1 2 3 6 #4
+                child       1 2 3 6 #4
+                """);
+        matrix.partialSection("Long texts: greater than a short text", "long-gt-short", ". > \"hit\"", PathShapes.LONG, """
+                desc        2 4 5 7 8 9 #6
+                child       2 4 5 7 8 9 #6
+                """);
+        matrix.partialSection("Long texts: at least a long text", "long-ge-long", ". >= ps:text(5)", PathShapes.LONG, """
+                desc        4 5 7 8 9 #5
+                child       4 5 7 8 9 #5
+                """);
+        matrix.partialSection("Long texts: fn:starts-with", "long-starts-with", "starts-with(., \"hit\")", PathShapes.LONG, """
+                desc        1 2 3 5 6 #5
+                child       1 2 3 5 6 #5
+                """);
+        matrix.partialSection("Long texts: fn:ends-with", "long-ends-with", "ends-with(., \"x\")", PathShapes.LONG, """
+                desc        8 9 #2
+                child       8 9 #2
+                """);
+        matrix.partialSection("Long texts: fn:contains", "long-contains", "contains(., \"x1\")", PathShapes.LONG, """
+                desc        2 #1
+                child       2 #1
+                """);
+        matrix.partialSection("Long texts: fn:matches with an anchored pattern", "long-matches", "matches(., \"^hitx+2$\")", PathShapes.LONG, """
+                desc        5 #1
+                child       5 #1
+                """);
+        matrix.partialSection("Long texts: fn:starts-with and a long key", "long-starts-with-long", "starts-with(., substring(ps:text(2), 1, 40000))", PathShapes.LONG, """
+                desc   2 5 #2
+                child  2 5 #2
+                """);
+        matrix.partialSection("Long texts: fn:ends-with and a long key", "long-ends-with-long", "ends-with(., substring(ps:text(5), 2))", PathShapes.LONG, """
+                desc   5 #1
+                child  5 #1
+                """);
+        matrix.partialSection("Long texts: fn:contains and a long key", "long-contains-long", "contains(., substring(ps:text(2), 2))", PathShapes.LONG, """
+                desc   2 #1
+                child  2 #1
+                """);
+        matrix.partialSection("Long texts: a child", "long-child-eq-short", "t = \"hit\"", PathShapes.LONG, """
+                desc        1 3 6 #3
+                wildcard    1 3 6 o1 o3 o6 #6
+                other-desc  o1 o3 o6 #3
+                """);
+        matrix.partialSection("Long texts: a child with a long text", "long-child-eq-long", "t = ps:text(2)", PathShapes.LONG, """
+                desc        2 #1
+                wildcard    2 o2 #2
+                other-desc  o2 #1
+                """);
+        matrix.partialSection("Long texts: a child unlike a long text", "long-child-ne-long", "t != ps:text(2)", PathShapes.LONG, """
+                desc        1 3 4 5 6 7 8 9 #8
+                wildcard    1 3 4 5 6 7 8 9 o1 o3 o4 o5 o6 o7 o8 o9 #16
+                other-desc  o1 o3 o4 o5 o6 o7 o8 o9 #8
+                """);
+        matrix.partialSection("Long texts: a child that starts with a text", "long-child-starts-with", "starts-with(t, \"hit\")", PathShapes.LONG, """
+                desc        1 2 3 5 6 #5
+                wildcard    1 2 3 5 6 o1 o2 o3 o5 o6 #10
+                other-desc  o1 o2 o3 o5 o6 #5
+                """);
+        matrix.partialSection("Long texts: an attribute", "long-attribute-eq-short", "@a = \"hit\"", PathShapes.LONG, """
+                desc      1 3 6 #3
+                variable  1 3 6 #3
+                """);
+        matrix.partialSection("Long texts: an attribute with a long text", "long-attribute-eq-long", "@a = ps:text(2)", PathShapes.LONG, """
+                desc      2 #1
+                variable  2 #1
+                """);
+        matrix.partialSection("Long texts: range:eq", "long-range-eq-long", "range:eq(., ps:text(2))", PathShapes.LONG, """
+                desc      2 #1
+                child     2 #1
+                variable  2 #1
+                """);
+        matrix.partialSection("Long texts: range:ne", "long-range-ne-long", "range:ne(., ps:text(2))", PathShapes.LONG, """
+                desc      1 3 4 5 6 7 8 9 #8
+                child     1 3 4 5 6 7 8 9 #8
+                variable  1 3 4 5 6 7 8 9 #8
+                """);
+        matrix.partialSection("Long texts: range:gt", "long-range-gt-short", "range:gt(., \"hit\")", PathShapes.LONG, """
+                desc      2 4 5 7 8 9 #6
+                child     2 4 5 7 8 9 #6
+                variable  2 4 5 7 8 9 #6
+                """);
+        matrix.partialSection("Long texts: range:starts-with", "long-range-starts-with", "range:starts-with(., \"hit\")", PathShapes.LONG, """
+                desc      1 2 3 5 6 #5
+                child     1 2 3 5 6 #5
+                variable  1 2 3 5 6 #5
+                """);
+        matrix.partialSection("Long texts: range:contains", "long-range-contains", "range:contains(., \"x1\")", PathShapes.LONG, """
+                desc      2 #1
+                child     2 #1
+                variable  2 #1
+                """);
+        matrix.partialSection("Long texts: range:matches", "long-range-matches", "range:matches(., \"hitx+2\")", PathShapes.LONG, """
+                desc      5 #1
+                child     5 #1
+                variable  5 #1
+                """);
+        matrix.partialSection("Long texts: range:field-eq", "long-field-eq-long", "range:field-eq(\"ps-range\", ps:text(2))", PathShapes.LONG, """
+                other-desc  o2 #1
+                """);
+        matrix.partialSection("Long texts: range:field-starts-with", "long-field-starts-with", "range:field-starts-with(\"ps-range\", \"hit\")", PathShapes.LONG, """
+                other-desc  o1 o2 o3 o5 o6 #5
+                """);
+        matrix.raw("""
+                (: A long text is stored, changed and listed as any other. Each test has a collection of its own under the configuration. :)
+                declare function ps:long-collection($name, $texts) {
+                    let $collection := xmldb:create-collection($ps:COLLECTION, $name)
+                    let $stored := xmldb:store($collection, "l.xml", <wrap>{$texts ! <item><t>{ps:text(.)}</t></item>}</wrap>)
+                    return $collection
+                };
+                declare function ps:long-counts($collection) {
+                    string-join(for $text in ("hit", ps:text(2), "miss") return count(collection($collection)//item[t = $text]), " ")
+                };
+                declare %test:assertEquals("2 1 1") function ps:long-text-is-stored() { ps:long-counts(ps:long-collection("long-store", (1, 2, 3, 4))) };
+                declare %test:assertEquals("true", "2 1 1") function ps:long-text-is-reindexed() { let $c := ps:long-collection("long-reindex", (1, 2, 3, 4)) return (xmldb:reindex($c), ps:long-counts($c)) };
+                declare %test:assertEquals("3 0 1") function ps:long-text-becomes-short() { let $c := ps:long-collection("long-to-short", (1, 2, 3, 4)) let $u := update value collection($c)//item[2]/t with "hit" return ps:long-counts($c) };
+                declare %test:assertEquals("1 1 1") function ps:short-text-becomes-long() { let $c := ps:long-collection("short-to-long", (1, 3, 4)) let $u := update value collection($c)//item[1]/t with ps:text(2) return ps:long-counts($c) };
+                declare %test:assertEquals("0 0 0") function ps:long-text-is-removed() { let $c := ps:long-collection("long-remove", (1, 2, 3, 4)) return (xmldb:remove($c, "l.xml"), ps:long-counts($c)) };
+                declare %test:assertEquals("3:2 40004:1 4:1") function ps:long-text-is-listed() { string-join(collection(ps:long-collection("long-keys", (1, 2, 3, 4)))/util:index-keys-by-qname(xs:QName("t"), "", function($key, $counts) { string-length($key) || ":" || $counts[1] }, 100, "range-index"), " ") };
+                (: The fold, the collation and the fields of a node: a text is long by what the index makes of it, not by its own length. :)
+                declare function ps:long-elements($name, $elements) {
+                    let $collection := xmldb:create-collection($ps:COLLECTION, $name)
+                    let $stored := xmldb:store($collection, "l.xml", <wrap>{$elements}</wrap>)
+                    return collection($collection)
+                };
+                declare %test:assertEquals("1 1 2") function ps:long-text-in-any-case() { let $c := ps:long-elements("long-ci", (<longci>{upper-case(ps:text(2))}</longci>, <longci>HIT</longci>)) return string-join((count($c//longci[range:eq(., ps:text(2))]), count($c//longci[range:eq(., "hit")]), count($c//longci[range:starts-with(., "Hit")])), " ") };
+                declare %test:assertEquals("1 1 1") function ps:text-with-a-long-collation-key() { let $text := string-join((1 to 15000) ! "&#xE4;") let $c := ps:long-elements("long-collation", (<longcoll>{$text}</longcoll>, <longcoll>b</longcoll>)) return string-join((count($c//longcoll[range:eq(., $text)]), count($c//longcoll[range:lt(., "b")]), count($c//longcoll[range:eq(., "b")])), " ") };
+                declare %test:assertEquals("1 0 1") function ps:long-text-found-by-a-wildcard() { let $c := ps:long-elements("long-only", <longonly>{ps:text(2)}</longonly>) return string-join((count($c//*[range:eq(., ps:text(2))]), count($c//*[range:eq(., ps:text(5))]), count($c//*[range:ne(., "hit")])), " ") };
+                declare function ps:long-pairs($name) {
+                    ps:long-elements($name, (
+                        <longpair n="1"><a>{ps:text(2)}</a><b>hit</b></longpair>,
+                        <longpair n="2"><a>{ps:text(2)}</a><b>{ps:text(5)}</b></longpair>,
+                        <longpair n="3"><a>miss</a><a>{ps:text(2)}</a><b>miss</b></longpair>))
+                };
+                declare %test:assertEquals("1 #1") function ps:long-text-and-another-field() { let $c := ps:long-pairs("long-pair-1") return ps:answer($c//longpair[a = ps:text(2)][b = "hit"]) };
+                declare %test:assertEquals("2 #1") function ps:long-texts-in-two-fields() { let $c := ps:long-pairs("long-pair-2") return ps:answer($c//longpair[range:field-eq(("ps-long-a", "ps-long-b"), ps:text(2), ps:text(5))]) };
+                declare %test:assertEquals("3 #1") function ps:long-and-short-text-in-one-field() { let $c := ps:long-pairs("long-pair-3") return ps:answer($c//longpair[a = "miss"][a = ps:text(2)]) };
+                declare %test:assertEquals("1 2 3 #3") function ps:long-text-among-many-keys() { let $c := ps:long-pairs("long-pair-4") return ps:answer($c//longpair[a = ((1 to 3000) ! string(.), ps:text(2))]) };
+                declare %test:assertEquals("3:1 40004:1") function ps:long-text-is-listed-up-to-the-maximum() { string-join(collection(ps:long-collection("long-keys-max", (1, 2, 4)))/util:index-keys-by-qname(xs:QName("t"), "", function($key, $counts) { string-length($key) || ":" || $counts[1] }, 2, "range-index"), " ") };
+                declare %test:assertEquals("3:1 40004:1") function ps:long-text-of-a-field-is-listed() { string-join(ps:long-pairs("long-field-keys")/range:index-keys-for-field("ps-long-b", function($key, $counts) { string-length($key) || ":" || $counts[1] }, 2), " ") };
+                """);
         matrix.raw("""
                 (: Fast forms stay pre-selected, and forms that cannot be stay evaluated as written: the answers cannot show a
                    lost optimization. Without the optimizer, the fast group is on the known failures list. :)
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison() { collection($ps:COLLECTION || "/flat")//item[. = "hit"] };
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison-child() { collection($ps:COLLECTION || "/flat")/wrap/item[. = "hit"] };
+                declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison-among-long-texts() { collection($ps:COLLECTION || "/long")//item[. = "hit"] };
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--range-eq() { collection($ps:COLLECTION || "/flat")//item[range:eq(., "hit")] };
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range']) and empty($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:as-written--range-eq-of-a-child-on-a-sibling-axis() { collection($ps:COLLECTION || "/flat")//item/following-sibling::other[range:eq(t, "hit")] };
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison-on-a-field() { collection($ps:COLLECTION || "/flat")//other[t = "hit"] };

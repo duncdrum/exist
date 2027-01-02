@@ -189,7 +189,8 @@ class PathShapesOracleTest {
         final String prolog = "xquery version '3.1'; declare namespace ps = '" + namespace + "'; declare namespace h = 'http://www.w3.org/1999/xhtml'; "
                 + "declare variable $ps:COLLECTION := " + quote(collection) + "; "
                 + "declare function local:collection($u as xs:string) as document-node()* { $colls($u) }; "
-                + "declare function local:doc($u as xs:string) as document-node()? { $docs($u) }; " + PathShapes.queryFunctions();
+                + "declare function local:doc($u as xs:string) as document-node()? { $docs($u) }; "
+                + source.matrix().queryFunctions();
 
         final StringBuilder memory = new StringBuilder("declare variable $colls := map:merge((");
         memory.append(String.join(", ", saxonCollections.keySet().stream().map(c -> "map { " + quote(c) + " : (for $d in collection("

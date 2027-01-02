@@ -45,7 +45,7 @@ declare variable $ps:CONF := "/db/system/config/db/" || $ps:COLLECTION_NAME;
 declare variable $ps:XCONF :=
     <collection xmlns="http://exist-db.org/collection-config/1.0" xmlns:h="http://www.w3.org/1999/xhtml">
         <index>
-            <range><create qname="item" type="xs:string"/><create qname="sec" type="xs:string"/><create qname="part" type="xs:string"/><create qname="h:body" type="xs:string"/><create qname="t" type="xs:string"/><create qname="@a" type="xs:string"/><create qname="other"><field name="ps-range" match="t" type="xs:string"/></create></range>
+            <range><create qname="item" type="xs:string"/><create qname="sec" type="xs:string"/><create qname="part" type="xs:string"/><create qname="h:body" type="xs:string"/><create qname="t" type="xs:string"/><create qname="@a" type="xs:string"/><create qname="other"><field name="ps-range" match="t" type="xs:string"/></create><create qname="longci" type="xs:string" case="no"/><create qname="longcoll" type="xs:string" collation="http://www.w3.org/2013/collation/UCA?lang=de"/><create qname="longonly" type="xs:string"/><create qname="longpair"><field name="ps-long-a" match="a" type="xs:string"/><field name="ps-long-b" match="b" type="xs:string"/></create></range>
         </index>
     </collection>;
 
@@ -70,6 +70,22 @@ function ps:setUp() {
     xmldb:store($ps:CONF, "collection.xconf", $ps:XCONF),
     xmldb:create-collection("/db", $ps:COLLECTION_NAME),
     for $c in ("flat", "ns", "nest", "rootnest", "plain", "pos") return xmldb:create-collection($ps:COLLECTION, $c),
+    xmldb:create-collection($ps:COLLECTION, "long"),
+    for $items at $d in ([1, 2, 3, 4], [5, 6], [7, 8, 9])
+    return
+        (: a store that fails must not stop the tests of the other collections; another test shows it :)
+        try {
+            xmldb:store($ps:COLLECTION || "/long", "l" || $d || ".xml",
+                <wrap>{
+                    for $i in $items?*
+                    return (
+                        <item n="{$i}" a="{ps:text($i)}"><t>{ps:text($i)}</t></item>,
+                        <other n="o{$i}"><t>{ps:text($i)}</t></other>
+                    )
+                }</wrap>)
+        } catch * {
+            ()
+        },
     xmldb:create-collection("/db", $ps:COLLECTION_NAME || "-bare"),
     xmldb:create-collection("/db/system/config/db", $ps:COLLECTION_NAME || "-partial"),
     xmldb:store($ps:CONF || "-partial", "collection.xconf", $ps:PARTIAL_XCONF),
@@ -111,6 +127,17 @@ declare function ps:typed($nodes as element()*) as element()* {
 
 declare function ps:answer($nodes) {
     string-join((sort(($nodes/@n, $nodes[self::attribute()]/../@n)/string()), "#" || count($nodes)), " ")
+};
+
+declare function ps:text($i as xs:integer) as xs:string {
+    switch ($i)
+        case 2 return "hit" || string-join((1 to 40000) ! "x") || "1"
+        case 4 return "miss"
+        case 5 return "hit" || string-join((1 to 40000) ! "x") || "2"
+        case 7 return string-join((1 to 11000) ! "&#x20AC;")
+        case 8 return string-join((1 to 32766) ! "x")
+        case 9 return string-join((1 to 32767) ! "x")
+        default return "hit"
 };
 
 (: === A range comparison === :)
@@ -799,10 +826,257 @@ declare %test:assertEquals("1 1 2 2 3 3 #6") function ps:elsewhere-matches-attri
 declare %test:assertEquals("1 2 3 #3") function ps:elsewhere-range-eq-child--indexed-then-bare() { ps:answer((for $c in ($ps:COLLECTION || "/flat", $ps:COLLECTION || "-bare") return collection($c)//item[range:eq(t, "hit")])) };
 declare %test:assertEquals("1 2 3 #3") function ps:elsewhere-range-eq-child--bare-then-indexed() { ps:answer((for $c in ($ps:COLLECTION || "-bare", $ps:COLLECTION || "/flat") return collection($c)//item[range:eq(t, "hit")])) };
 
+(: === Long texts: a comparison with a short text === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 3 6 #3") function ps:long-eq-short--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. = "hit"]) };
+declare %test:assertEquals("1 3 6 #3") function ps:long-eq-short--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. = "hit"]) };
+
+(: === Long texts: a comparison with a long text === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 #1") function ps:long-eq-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. = ps:text(2)]) };
+declare %test:assertEquals("2 #1") function ps:long-eq-long--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. = ps:text(2)]) };
+declare %test:assertEquals("2 o2 #2") function ps:long-eq-long--wildcard() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/*[. = ps:text(2)]) };
+declare %test:assertEquals("2 #1") function ps:long-eq-long--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/long")/wrap/item return $i[. = ps:text(2)])) };
+declare %test:assertEquals("o2 #1") function ps:long-eq-long--other-desc() { ps:answer(collection($ps:COLLECTION || "/long")//other[. = ps:text(2)]) };
+
+(: === Long texts: a text longer in bytes only === :)
+
+(: Long texts :)
+declare %test:assertEquals("7 #1") function ps:long-eq-bytes--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. = ps:text(7)]) };
+declare %test:assertEquals("7 #1") function ps:long-eq-bytes--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. = ps:text(7)]) };
+
+(: === Long texts: the longest text a term holds === :)
+
+(: Long texts :)
+declare %test:assertEquals("8 #1") function ps:long-eq-limit--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. = ps:text(8)]) };
+declare %test:assertEquals("8 #1") function ps:long-eq-limit--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. = ps:text(8)]) };
+
+(: === Long texts: one byte more === :)
+
+(: Long texts :)
+declare %test:assertEquals("9 #1") function ps:long-eq-over-limit--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. = ps:text(9)]) };
+declare %test:assertEquals("9 #1") function ps:long-eq-over-limit--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. = ps:text(9)]) };
+
+(: === Long texts: a short and a long text === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 4 #2") function ps:long-eq-many--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. = ("miss", ps:text(2))]) };
+declare %test:assertEquals("2 4 #2") function ps:long-eq-many--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. = ("miss", ps:text(2))]) };
+
+(: === Long texts: not equal to a short text === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 4 5 7 8 9 #6") function ps:long-ne-short--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. != "hit"]) };
+declare %test:assertEquals("2 4 5 7 8 9 #6") function ps:long-ne-short--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. != "hit"]) };
+
+(: === Long texts: not equal to a long text === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 3 4 5 6 7 8 9 #8") function ps:long-ne-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. != ps:text(2)]) };
+declare %test:assertEquals("1 3 4 5 6 7 8 9 #8") function ps:long-ne-long--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. != ps:text(2)]) };
+
+(: === Long texts: less than a short text === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 2 3 5 6 #5") function ps:long-lt-short--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. < "miss"]) };
+declare %test:assertEquals("1 2 3 5 6 #5") function ps:long-lt-short--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. < "miss"]) };
+
+(: === Long texts: less than a long text === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 2 3 6 #4") function ps:long-lt-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. < ps:text(5)]) };
+declare %test:assertEquals("1 2 3 6 #4") function ps:long-lt-long--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. < ps:text(5)]) };
+
+(: === Long texts: greater than a short text === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 4 5 7 8 9 #6") function ps:long-gt-short--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. > "hit"]) };
+declare %test:assertEquals("2 4 5 7 8 9 #6") function ps:long-gt-short--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. > "hit"]) };
+
+(: === Long texts: at least a long text === :)
+
+(: Long texts :)
+declare %test:assertEquals("4 5 7 8 9 #5") function ps:long-ge-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[. >= ps:text(5)]) };
+declare %test:assertEquals("4 5 7 8 9 #5") function ps:long-ge-long--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[. >= ps:text(5)]) };
+
+(: === Long texts: fn:starts-with === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 2 3 5 6 #5") function ps:long-starts-with--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[starts-with(., "hit")]) };
+declare %test:assertEquals("1 2 3 5 6 #5") function ps:long-starts-with--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[starts-with(., "hit")]) };
+
+(: === Long texts: fn:ends-with === :)
+
+(: Long texts :)
+declare %test:assertEquals("8 9 #2") function ps:long-ends-with--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[ends-with(., "x")]) };
+declare %test:assertEquals("8 9 #2") function ps:long-ends-with--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[ends-with(., "x")]) };
+
+(: === Long texts: fn:contains === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 #1") function ps:long-contains--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[contains(., "x1")]) };
+declare %test:assertEquals("2 #1") function ps:long-contains--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[contains(., "x1")]) };
+
+(: === Long texts: fn:matches with an anchored pattern === :)
+
+(: Long texts :)
+declare %test:assertEquals("5 #1") function ps:long-matches--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[matches(., "^hitx+2$")]) };
+declare %test:assertEquals("5 #1") function ps:long-matches--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[matches(., "^hitx+2$")]) };
+
+(: === Long texts: fn:starts-with and a long key === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 5 #2") function ps:long-starts-with-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[starts-with(., substring(ps:text(2), 1, 40000))]) };
+declare %test:assertEquals("2 5 #2") function ps:long-starts-with-long--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[starts-with(., substring(ps:text(2), 1, 40000))]) };
+
+(: === Long texts: fn:ends-with and a long key === :)
+
+(: Long texts :)
+declare %test:assertEquals("5 #1") function ps:long-ends-with-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[ends-with(., substring(ps:text(5), 2))]) };
+declare %test:assertEquals("5 #1") function ps:long-ends-with-long--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[ends-with(., substring(ps:text(5), 2))]) };
+
+(: === Long texts: fn:contains and a long key === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 #1") function ps:long-contains-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[contains(., substring(ps:text(2), 2))]) };
+declare %test:assertEquals("2 #1") function ps:long-contains-long--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[contains(., substring(ps:text(2), 2))]) };
+
+(: === Long texts: a child === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 3 6 #3") function ps:long-child-eq-short--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[t = "hit"]) };
+declare %test:assertEquals("1 3 6 o1 o3 o6 #6") function ps:long-child-eq-short--wildcard() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/*[t = "hit"]) };
+declare %test:assertEquals("o1 o3 o6 #3") function ps:long-child-eq-short--other-desc() { ps:answer(collection($ps:COLLECTION || "/long")//other[t = "hit"]) };
+
+(: === Long texts: a child with a long text === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 #1") function ps:long-child-eq-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[t = ps:text(2)]) };
+declare %test:assertEquals("2 o2 #2") function ps:long-child-eq-long--wildcard() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/*[t = ps:text(2)]) };
+declare %test:assertEquals("o2 #1") function ps:long-child-eq-long--other-desc() { ps:answer(collection($ps:COLLECTION || "/long")//other[t = ps:text(2)]) };
+
+(: === Long texts: a child unlike a long text === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 3 4 5 6 7 8 9 #8") function ps:long-child-ne-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[t != ps:text(2)]) };
+declare %test:assertEquals("1 3 4 5 6 7 8 9 o1 o3 o4 o5 o6 o7 o8 o9 #16") function ps:long-child-ne-long--wildcard() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/*[t != ps:text(2)]) };
+declare %test:assertEquals("o1 o3 o4 o5 o6 o7 o8 o9 #8") function ps:long-child-ne-long--other-desc() { ps:answer(collection($ps:COLLECTION || "/long")//other[t != ps:text(2)]) };
+
+(: === Long texts: a child that starts with a text === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 2 3 5 6 #5") function ps:long-child-starts-with--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[starts-with(t, "hit")]) };
+declare %test:assertEquals("1 2 3 5 6 o1 o2 o3 o5 o6 #10") function ps:long-child-starts-with--wildcard() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/*[starts-with(t, "hit")]) };
+declare %test:assertEquals("o1 o2 o3 o5 o6 #5") function ps:long-child-starts-with--other-desc() { ps:answer(collection($ps:COLLECTION || "/long")//other[starts-with(t, "hit")]) };
+
+(: === Long texts: an attribute === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 3 6 #3") function ps:long-attribute-eq-short--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[@a = "hit"]) };
+declare %test:assertEquals("1 3 6 #3") function ps:long-attribute-eq-short--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/long")/wrap/item return $i[@a = "hit"])) };
+
+(: === Long texts: an attribute with a long text === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 #1") function ps:long-attribute-eq-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[@a = ps:text(2)]) };
+declare %test:assertEquals("2 #1") function ps:long-attribute-eq-long--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/long")/wrap/item return $i[@a = ps:text(2)])) };
+
+(: === Long texts: range:eq === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 #1") function ps:long-range-eq-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[range:eq(., ps:text(2))]) };
+declare %test:assertEquals("2 #1") function ps:long-range-eq-long--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[range:eq(., ps:text(2))]) };
+declare %test:assertEquals("2 #1") function ps:long-range-eq-long--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/long")/wrap/item return $i[range:eq(., ps:text(2))])) };
+
+(: === Long texts: range:ne === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 3 4 5 6 7 8 9 #8") function ps:long-range-ne-long--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[range:ne(., ps:text(2))]) };
+declare %test:assertEquals("1 3 4 5 6 7 8 9 #8") function ps:long-range-ne-long--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[range:ne(., ps:text(2))]) };
+declare %test:assertEquals("1 3 4 5 6 7 8 9 #8") function ps:long-range-ne-long--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/long")/wrap/item return $i[range:ne(., ps:text(2))])) };
+
+(: === Long texts: range:gt === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 4 5 7 8 9 #6") function ps:long-range-gt-short--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[range:gt(., "hit")]) };
+declare %test:assertEquals("2 4 5 7 8 9 #6") function ps:long-range-gt-short--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[range:gt(., "hit")]) };
+declare %test:assertEquals("2 4 5 7 8 9 #6") function ps:long-range-gt-short--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/long")/wrap/item return $i[range:gt(., "hit")])) };
+
+(: === Long texts: range:starts-with === :)
+
+(: Long texts :)
+declare %test:assertEquals("1 2 3 5 6 #5") function ps:long-range-starts-with--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[range:starts-with(., "hit")]) };
+declare %test:assertEquals("1 2 3 5 6 #5") function ps:long-range-starts-with--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[range:starts-with(., "hit")]) };
+declare %test:assertEquals("1 2 3 5 6 #5") function ps:long-range-starts-with--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/long")/wrap/item return $i[range:starts-with(., "hit")])) };
+
+(: === Long texts: range:contains === :)
+
+(: Long texts :)
+declare %test:assertEquals("2 #1") function ps:long-range-contains--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[range:contains(., "x1")]) };
+declare %test:assertEquals("2 #1") function ps:long-range-contains--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[range:contains(., "x1")]) };
+declare %test:assertEquals("2 #1") function ps:long-range-contains--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/long")/wrap/item return $i[range:contains(., "x1")])) };
+
+(: === Long texts: range:matches === :)
+
+(: Long texts :)
+declare %test:assertEquals("5 #1") function ps:long-range-matches--desc() { ps:answer(collection($ps:COLLECTION || "/long")//item[range:matches(., "hitx+2")]) };
+declare %test:assertEquals("5 #1") function ps:long-range-matches--child() { ps:answer(collection($ps:COLLECTION || "/long")/wrap/item[range:matches(., "hitx+2")]) };
+declare %test:assertEquals("5 #1") function ps:long-range-matches--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/long")/wrap/item return $i[range:matches(., "hitx+2")])) };
+
+(: === Long texts: range:field-eq === :)
+
+(: Long texts :)
+declare %test:assertEquals("o2 #1") function ps:long-field-eq-long--other-desc() { ps:answer(collection($ps:COLLECTION || "/long")//other[range:field-eq("ps-range", ps:text(2))]) };
+
+(: === Long texts: range:field-starts-with === :)
+
+(: Long texts :)
+declare %test:assertEquals("o1 o2 o3 o5 o6 #5") function ps:long-field-starts-with--other-desc() { ps:answer(collection($ps:COLLECTION || "/long")//other[range:field-starts-with("ps-range", "hit")]) };
+
+(: A long text is stored, changed and listed as any other. Each test has a collection of its own under the configuration. :)
+declare function ps:long-collection($name, $texts) {
+    let $collection := xmldb:create-collection($ps:COLLECTION, $name)
+    let $stored := xmldb:store($collection, "l.xml", <wrap>{$texts ! <item><t>{ps:text(.)}</t></item>}</wrap>)
+    return $collection
+};
+declare function ps:long-counts($collection) {
+    string-join(for $text in ("hit", ps:text(2), "miss") return count(collection($collection)//item[t = $text]), " ")
+};
+declare %test:assertEquals("2 1 1") function ps:long-text-is-stored() { ps:long-counts(ps:long-collection("long-store", (1, 2, 3, 4))) };
+declare %test:assertEquals("true", "2 1 1") function ps:long-text-is-reindexed() { let $c := ps:long-collection("long-reindex", (1, 2, 3, 4)) return (xmldb:reindex($c), ps:long-counts($c)) };
+declare %test:assertEquals("3 0 1") function ps:long-text-becomes-short() { let $c := ps:long-collection("long-to-short", (1, 2, 3, 4)) let $u := update value collection($c)//item[2]/t with "hit" return ps:long-counts($c) };
+declare %test:assertEquals("1 1 1") function ps:short-text-becomes-long() { let $c := ps:long-collection("short-to-long", (1, 3, 4)) let $u := update value collection($c)//item[1]/t with ps:text(2) return ps:long-counts($c) };
+declare %test:assertEquals("0 0 0") function ps:long-text-is-removed() { let $c := ps:long-collection("long-remove", (1, 2, 3, 4)) return (xmldb:remove($c, "l.xml"), ps:long-counts($c)) };
+declare %test:assertEquals("3:2 40004:1 4:1") function ps:long-text-is-listed() { string-join(collection(ps:long-collection("long-keys", (1, 2, 3, 4)))/util:index-keys-by-qname(xs:QName("t"), "", function($key, $counts) { string-length($key) || ":" || $counts[1] }, 100, "range-index"), " ") };
+(: The fold, the collation and the fields of a node: a text is long by what the index makes of it, not by its own length. :)
+declare function ps:long-elements($name, $elements) {
+    let $collection := xmldb:create-collection($ps:COLLECTION, $name)
+    let $stored := xmldb:store($collection, "l.xml", <wrap>{$elements}</wrap>)
+    return collection($collection)
+};
+declare %test:assertEquals("1 1 2") function ps:long-text-in-any-case() { let $c := ps:long-elements("long-ci", (<longci>{upper-case(ps:text(2))}</longci>, <longci>HIT</longci>)) return string-join((count($c//longci[range:eq(., ps:text(2))]), count($c//longci[range:eq(., "hit")]), count($c//longci[range:starts-with(., "Hit")])), " ") };
+declare %test:assertEquals("1 1 1") function ps:text-with-a-long-collation-key() { let $text := string-join((1 to 15000) ! "&#xE4;") let $c := ps:long-elements("long-collation", (<longcoll>{$text}</longcoll>, <longcoll>b</longcoll>)) return string-join((count($c//longcoll[range:eq(., $text)]), count($c//longcoll[range:lt(., "b")]), count($c//longcoll[range:eq(., "b")])), " ") };
+declare %test:assertEquals("1 0 1") function ps:long-text-found-by-a-wildcard() { let $c := ps:long-elements("long-only", <longonly>{ps:text(2)}</longonly>) return string-join((count($c//*[range:eq(., ps:text(2))]), count($c//*[range:eq(., ps:text(5))]), count($c//*[range:ne(., "hit")])), " ") };
+declare function ps:long-pairs($name) {
+    ps:long-elements($name, (
+        <longpair n="1"><a>{ps:text(2)}</a><b>hit</b></longpair>,
+        <longpair n="2"><a>{ps:text(2)}</a><b>{ps:text(5)}</b></longpair>,
+        <longpair n="3"><a>miss</a><a>{ps:text(2)}</a><b>miss</b></longpair>))
+};
+declare %test:assertEquals("1 #1") function ps:long-text-and-another-field() { let $c := ps:long-pairs("long-pair-1") return ps:answer($c//longpair[a = ps:text(2)][b = "hit"]) };
+declare %test:assertEquals("2 #1") function ps:long-texts-in-two-fields() { let $c := ps:long-pairs("long-pair-2") return ps:answer($c//longpair[range:field-eq(("ps-long-a", "ps-long-b"), ps:text(2), ps:text(5))]) };
+declare %test:assertEquals("3 #1") function ps:long-and-short-text-in-one-field() { let $c := ps:long-pairs("long-pair-3") return ps:answer($c//longpair[a = "miss"][a = ps:text(2)]) };
+declare %test:assertEquals("1 2 3 #3") function ps:long-text-among-many-keys() { let $c := ps:long-pairs("long-pair-4") return ps:answer($c//longpair[a = ((1 to 3000) ! string(.), ps:text(2))]) };
+declare %test:assertEquals("3:1 40004:1") function ps:long-text-is-listed-up-to-the-maximum() { string-join(collection(ps:long-collection("long-keys-max", (1, 2, 4)))/util:index-keys-by-qname(xs:QName("t"), "", function($key, $counts) { string-length($key) || ":" || $counts[1] }, 2, "range-index"), " ") };
+declare %test:assertEquals("3:1 40004:1") function ps:long-text-of-a-field-is-listed() { string-join(ps:long-pairs("long-field-keys")/range:index-keys-for-field("ps-long-b", function($key, $counts) { string-length($key) || ":" || $counts[1] }, 2), " ") };
+
 (: Fast forms stay pre-selected, and forms that cannot be stay evaluated as written: the answers cannot show a
    lost optimization. Without the optimizer, the fast group is on the known failures list. :)
 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison() { collection($ps:COLLECTION || "/flat")//item[. = "hit"] };
 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison-child() { collection($ps:COLLECTION || "/flat")/wrap/item[. = "hit"] };
+declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison-among-long-texts() { collection($ps:COLLECTION || "/long")//item[. = "hit"] };
 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--range-eq() { collection($ps:COLLECTION || "/flat")//item[range:eq(., "hit")] };
 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range']) and empty($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:as-written--range-eq-of-a-child-on-a-sibling-axis() { collection($ps:COLLECTION || "/flat")//item/following-sibling::other[range:eq(t, "hit")] };
 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison-on-a-field() { collection($ps:COLLECTION || "/flat")//other[t = "hit"] };
