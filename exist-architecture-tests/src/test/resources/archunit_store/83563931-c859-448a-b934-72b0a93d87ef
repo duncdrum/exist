@@ -43,8 +43,10 @@ org.exist.dom.persistent.VirtualNodeSet.addChildren(org.exist.dom.persistent.Nod
 org.exist.dom.persistent.VirtualNodeSet.addChildren(org.exist.dom.persistent.NodeProxy, org.exist.dom.persistent.NodeSet, org.exist.dom.persistent.IStoredNode, org.exist.storage.dom.INodeIterator, int) calls NodeProxy.deepCopyContext
 org.exist.dom.persistent.VirtualNodeSet.getFirstParent(org.exist.dom.persistent.NodeProxy, org.exist.dom.persistent.NodeProxy, boolean, boolean, int) calls NodeProxy.addContextNode
 org.exist.dom.persistent.VirtualNodeSet.getFirstParent(org.exist.dom.persistent.NodeProxy, org.exist.dom.persistent.NodeProxy, boolean, boolean, int) calls NodeProxy.copyContext
-org.exist.dom.persistent.VirtualNodeSet.getNodes() calls NodeProxy.addContextNode
-org.exist.dom.persistent.VirtualNodeSet.getNodes() calls NodeProxy.deepCopyContext
+org.exist.dom.persistent.VirtualNodeSet.addFromDocumentChild(org.exist.dom.persistent.NodeProxy, org.exist.dom.persistent.IStoredNode, org.exist.dom.persistent.NodeSet) calls NodeProxy.addContextNode
+org.exist.dom.persistent.VirtualNodeSet.addFromDocumentChild(org.exist.dom.persistent.NodeProxy, org.exist.dom.persistent.IStoredNode, org.exist.dom.persistent.NodeSet) calls NodeProxy.deepCopyContext
+org.exist.dom.persistent.VirtualNodeSet.addFromNode(org.exist.dom.persistent.NodeProxy, org.exist.dom.persistent.NodeSet) calls NodeProxy.addContextNode
+org.exist.dom.persistent.VirtualNodeSet.addOnlyChild(org.exist.dom.persistent.NodeProxy, org.exist.dom.persistent.NodeSet) calls NodeProxy.addContextNode
 org.exist.dom.persistent.VirtualNodeSet.setSelfIsContext() calls NodeProxy.addContextNode
 org.exist.indexing.lucene.LuceneIndexWorker$LuceneHitCollector$LuceneHitLeafCollector.processDirectHit(int, org.exist.dom.persistent.NodeProxy, org.exist.indexing.lucene.LuceneMatch, int) calls NodeProxy.propagatePredicateContextFrom
 org.exist.indexing.ngram.NGramIndexWorker$SearchCallback.ownNode(org.exist.dom.persistent.NodeProxy) calls NodeProxy.copyContext
