@@ -23,8 +23,9 @@ package org.exist.xquery;
 
 /**
  * Finds the {@code for} clauses whose {@code where} clause is a filter in disguise and moves it into a predicate, see
- * {@link WhereToFilter}. It runs before the {@link Optimizer} and is followed by an analysis of the whole expression,
- * so that the optimizer sees the moved condition as it sees any predicate: the comparison has to be analyzed as a step
+ * {@link WhereToFilter}, and the predicates that are a quantified match and moves the call into a predicate of the
+ * path, see {@link QuantifiedToFilter}. It runs before the {@link Optimizer} and is followed by an analysis of the whole expression, so
+ * that the optimizer sees the moved condition as it sees any predicate: the comparison has to be analyzed as a step
  * predicate, not as a condition over a variable, for the index rewriters to recognize it.
  */
 public class WhereFilterRewriter extends DefaultExpressionVisitor {
@@ -32,7 +33,7 @@ public class WhereFilterRewriter extends DefaultExpressionVisitor {
     private boolean hasRewritten = false;
 
     /**
-     * @return true if a {@code where} clause was moved, and the expression has to be analyzed again
+     * @return true if an expression was rewritten, and the whole expression has to be analyzed again
      */
     public boolean hasRewritten() {
         return hasRewritten;
@@ -44,5 +45,13 @@ public class WhereFilterRewriter extends DefaultExpressionVisitor {
             hasRewritten = true;
         }
         super.visitForExpression(forExpr);
+    }
+
+    @Override
+    public void visitPredicate(final Predicate predicate) {
+        if (QuantifiedToFilter.rewrite(predicate)) {
+            hasRewritten = true;
+        }
+        super.visitPredicate(predicate);
     }
 }

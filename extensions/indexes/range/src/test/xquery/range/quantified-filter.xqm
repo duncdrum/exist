@@ -183,7 +183,7 @@ declare %test:assertEquals(0) function qf:pattern-reads-focus-answer() {
     util:eval("count(" || $qf:SRC || "[some $s in qfid satisfies matches($s, concat('^', @qfk, '$'))])")
 };
 
-(: not rewritten: a wildcard step loses the context of a document that is filtered, #799 :)
+(: the items that are filtered are documents :)
 declare %test:assertEquals(1) function qf:document-answer() {
     util:eval("count(collection('/db/qf-range')[some $s in */*/qfid satisfies matches($s, '^jd-3$')])")
 };
