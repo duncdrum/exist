@@ -1,0 +1,23 @@
+exist-core/src/main/java/org/exist/dom/persistent/VirtualNodeSet.java
+  s_670faf504c256a::t_a64d23444be29f 344,366,370-381,392,395,423
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunRoot.java
+  s_670faf504c256a::t_acfa14e193ade2 139-140
+exist-core/src/test/xquery/predicate-context.xqm
+  s_670faf504c256a::t_4bdc4409721bc7 44-48,57,362-415
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "07f3822a78d6834bddacf8a5ccaae1a9d608729a",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
