@@ -518,6 +518,12 @@ class PathShapesTest {
                 .pending("wildcard", "An element test drops the nodes with their own entry, see https://github.com/eXist-db/exist/issues/6987")
                 .pending("wildcard-desc", "An element test drops the nodes with their own entry, see https://github.com/eXist-db/exist/issues/6987")
                 .pending("element", "An element test drops the nodes with their own entry, see https://github.com/eXist-db/exist/issues/6987");
+        matrix.section("In a path in a predicate: a comparison on an attribute", "in-path-eq-attribute", "@a = \"hit\"", PathShapes.PATH_IN_PREDICATE, """
+                in-step            1 2 3 #3
+                """);
+        matrix.section("In a path in a predicate: a comparison on a child", "in-path-eq-child", "t = \"hit\"", PathShapes.PATH_IN_PREDICATE, """
+                in-step            1 2 3 #3
+                """);
         matrix.section("After a sequence that was empty: a comparison on an attribute", "after-nothing-eq-attribute", "@a = \"hit\"", PathShapes.AFTER_NOTHING, """
                 empty-first            1 2 #2
                 empty-between          1 2 #2
@@ -873,6 +879,12 @@ class PathShapesTest {
                 narrowed           3 #1
                 for                1 2 #2
                 doc-filter         #0
+                """);
+        matrix.section("In a path in a predicate: a comparison on an attribute", "in-path-eq-attribute", "@a = \"hit\"", PathShapes.PATH_IN_PREDICATE, """
+                in-step            1 2 3 #3
+                """);
+        matrix.section("In a path in a predicate: a comparison on a child", "in-path-eq-child", "t = \"hit\"", PathShapes.PATH_IN_PREDICATE, """
+                in-step            1 2 3 #3
                 """);
         matrix.section("After a sequence that was empty: a comparison on an attribute", "after-nothing-eq-attribute", "@a = \"hit\"", PathShapes.AFTER_NOTHING, """
                 empty-first            1 2 #2

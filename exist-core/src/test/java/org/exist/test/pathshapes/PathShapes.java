@@ -168,6 +168,15 @@ public final class PathShapes {
         )
     );
 
+    /**
+     * The predicate at the end of a path in another predicate. Each document has one item in its wrap.
+     */
+    public static final List<Shape> PATH_IN_PREDICATE = shapes(
+        group("A path in a predicate",
+            shape("in-step", "{flat}/wrap[item/self::item[{p}]]/item")
+        )
+    );
+
     /** An answer that starts with this is the error code the shape raises, such as {@code error:EXXQDYFT0006}. */
     private static final String ERROR_PREFIX = "error:";
 

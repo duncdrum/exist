@@ -589,32 +589,31 @@ public class LocationStep extends Step implements CallScopedState {
     private Sequence selectPreloadedSelf(final NodeSet preloaded, final Sequence contextSequence) {
         @Nullable final NodeSet ns = (contextSequence instanceof NodeSet set) ? set : null;
 
-        final NewArrayNodeSet newCurrentSet = new NewArrayNodeSet(preloaded.getItemCount());
-        boolean droppedNodes = false;
+        final NewArrayNodeSet selected = new NewArrayNodeSet(preloaded.getItemCount());
         for (final NodeProxy preloadedNode : preloaded) {
             // self:: selects from the context: a preloaded node that is not in the context is not selected.
             // The preloaded set may be evaluated for each node of a larger context, one at a time.
             @Nullable final NodeProxy np = (ns == null) ? null : ns.get(preloadedNode);
-            if (ns != null && np == null) {
-                droppedNodes = true;
-                continue;
+            if (ns == null || np != null) {
+                selected.add(asInContext(preloadedNode, np).withSelfAsContext(contextId));
             }
-            newCurrentSet.add(withContextMatches(preloadedNode, np).withSelfAsContext(contextId));
         }
-        if (!droppedNodes) {
-            currentSet = newCurrentSet;
-        }
-        return newCurrentSet;
+        return selected;
     }
 
-    /** The node a preloaded self step selects, with the matches of the same node in the context. */
-    private NodeProxy withContextMatches(final NodeProxy preloadedNode, @Nullable final NodeProxy contextNode) {
+    /**
+     * The node a preloaded self step selects, with the matches of the same node in the context, and with the context
+     * nodes that one was found from: a predicate around the step selects by them.
+     */
+    private NodeProxy asInContext(final NodeProxy preloadedNode, @Nullable final NodeProxy contextNode) {
         if (contextNode == null) {
             return preloadedNode;
         }
         // the preloaded node is the preloaded set's, which the next context node may need as it was:
-        // the step returns a copy of it with the context node's matches
-        return test.isWildcardTest() ? contextNode : preloadedNode.withMatchesOf(contextNode);
+        // the step returns a copy of it with what the context node has
+        return test.isWildcardTest()
+                ? contextNode
+                : preloadedNode.withMatchesOf(contextNode).withContextAddedFrom(contextNode);
     }
 
     private Sequence getSelf(final XQueryContext context, final Sequence contextSequence) throws XPathException {

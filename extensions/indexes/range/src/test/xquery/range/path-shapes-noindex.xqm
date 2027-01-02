@@ -526,6 +526,16 @@ declare %test:assertEquals("1 2 #2") function ps:key-by-last--for() { ps:answer(
 (: Documents as candidates :)
 declare %test:assertEquals("#0") function ps:key-by-last--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[@a = (if (last() = 1) then "hit" else "miss")]) };
 
+(: === In a path in a predicate: a comparison on an attribute === :)
+
+(: A path in a predicate :)
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--in-step() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/self::item[@a = "hit"]]/item) };
+
+(: === In a path in a predicate: a comparison on a child === :)
+
+(: A path in a predicate :)
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--in-step() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/self::item[t = "hit"]]/item) };
+
 (: === After a sequence that was empty: a comparison on an attribute === :)
 
 (: After a sequence that was empty :)

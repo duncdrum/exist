@@ -726,6 +726,16 @@ declare %test:assertEquals("#3") function ps:range-field--doc-filter() { ps:answ
 (: An index function finds nothing on a node that no configuration indexes :)
 declare %test:assertEquals("#0") function ps:range-field--unindexed() { ps:answer(collection($ps:COLLECTION || "/plain")/doc/u[range:field-eq("ps-range", "hit")]) };
 
+(: === In a path in a predicate: a comparison on an attribute === :)
+
+(: A path in a predicate :)
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--in-step() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/self::item[@a = "hit"]]/item) };
+
+(: === In a path in a predicate: a comparison on a child === :)
+
+(: A path in a predicate :)
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--in-step() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/self::item[t = "hit"]]/item) };
+
 (: === After a sequence that was empty: a comparison on an attribute === :)
 
 (: After a sequence that was empty :)
