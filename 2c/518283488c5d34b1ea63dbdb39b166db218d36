@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/xquery/ExpressionUnwrap.java
+  s_670faf504c256a::t_50ced2e2bd2d22 37-39,45
+exist-core/src/test/java/org/exist/xquery/ExpressionUnwrapTest.java
+  s_670faf504c256a::t_de5fea0a684f10 1-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2c518283488c5d34b1ea63dbdb39b166db218d36",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
