@@ -619,19 +619,9 @@ public class ExtArrayNodeSet extends AbstractArrayNodeSet implements DocumentSet
                 if(relation != -1) {
                     if(relation == NodeId.IS_CHILD) {
                         if(mode == NodeSet.DESCENDANT) {
-                            if(Expression.NO_CONTEXT_ID != contextId) {
-                                nb.addContextNode(contextId, na);
-                            } else {
-                                NodeProxy.propagatePredicateContextFrom(nb, na, contextId);
-                            }
-                            result.add(nb);
+                            result.add(nb.withPredicateContext(na, contextId));
                         } else {
-                            if(Expression.NO_CONTEXT_ID != contextId) {
-                                na.addContextNode(contextId, nb);
-                            } else {
-                                NodeProxy.propagatePredicateContextFrom(na, nb, contextId);
-                            }
-                            result.add(na);
+                            result.add(na.withPredicateContext(nb, contextId));
                         }
                     }
                     if(++pos < length) {
@@ -877,27 +867,8 @@ public class ExtArrayNodeSet extends AbstractArrayNodeSet implements DocumentSet
             // document nodes are treated specially
             if(parentId == NodeId.DOCUMENT_NODE) {
                 for(int i = 0; i < length; i++) {
-                    boolean add;
-                    if(childOnly) {
-                        add = array[i].getNodeId().getTreeLevel() == 1;
-                    } else if(includeSelf) {
-                        add = true;
-                    } else {
-                        add = array[i].getNodeId() != NodeId.DOCUMENT_NODE;
-                    }
-                    if(add) {
-                        switch(mode) {
-
-                            case NodeSet.DESCENDANT:
-                                NodeProxy.propagatePredicateContextFrom(array[i], parent, contextId);
-                                result.add(copyMatches ? array[i].withMatchesOf(parent) : array[i]);
-                                break;
-
-                            case NodeSet.ANCESTOR:
-                                NodeProxy.propagatePredicateContextFrom(parent, array[i], contextId);
-                                result.add(copyMatches ? parent.withMatchesOf(array[i]) : parent, 1);
-                                break;
-                        }
+                    if (isBelowDocument(array[i], childOnly, includeSelf)) {
+                        addJoined(result, array[i], parent, mode, contextId, copyMatches);
                     }
                 }
             } else {
@@ -931,26 +902,8 @@ public class ExtArrayNodeSet extends AbstractArrayNodeSet implements DocumentSet
                 for(int i = mid; i < length; i++) {
                     cmp = array[i].getNodeId().computeRelation(parentId);
                     if(cmp > -1) {
-                        boolean add = true;
-                        if(childOnly) {
-                            add = cmp == NodeId.IS_CHILD;
-                        } else if(cmp == NodeId.IS_SELF) {
-                            add = includeSelf;
-                        }
-                        if(add) {
-                            switch(mode) {
-
-                                case NodeSet.DESCENDANT:
-                                    NodeProxy.propagatePredicateContextFrom(array[i], parent, contextId);
-                                    result.add(array[i].withMatchesOf(parent));
-                                    break;
-
-                                case NodeSet.ANCESTOR:
-                                    //parent.addContextNode(contextId, array[i]);
-                                    NodeProxy.propagatePredicateContextFrom(parent, array[i], contextId);
-                                    result.add(parent.withMatchesOf(array[i]), 1);
-                                    break;
-                            }
+                        if (isSelectedByRelation(cmp, childOnly, includeSelf)) {
+                            addJoined(result, array[i], parent, mode, contextId, true);
                         }
                     } else {
                         break;
