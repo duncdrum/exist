@@ -181,15 +181,8 @@ public class SwitchExpression extends AbstractExpression implements Operands {
     }
 
     @Override
-    public void accept(ExpressionVisitor visitor) {
-        operand.accept(visitor);
-        for (final Case next : cases) {
-            for (final Expression caseOperand : next.operands) {
-                caseOperand.accept(visitor);
-            }
-            next.returnClause.accept(visitor);
-        }
-        defaultClause.returnClause.accept(visitor);
+    public void accept(final ExpressionVisitor visitor) {
+        acceptOperands(visitor);
     }
 
     public void resetState(boolean postOptimization) {

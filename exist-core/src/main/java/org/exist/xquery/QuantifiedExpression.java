@@ -219,4 +219,9 @@ public class QuantifiedExpression extends BindingExpression {
 		return variables;
 	}
 
+    @Override
+    public void accept(final ExpressionVisitor visitor) {
+        super.accept(visitor);
+        acceptOperands(visitor);
+    }
 }
