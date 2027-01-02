@@ -215,10 +215,7 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
     public boolean contains(final NodeProxy proxy) {
         sort();
         final int idx = findDoc(proxy.getOwnerDocument());
-        if(idx < 0) {
-            return false;
-        }
-        return get(idx, proxy.getNodeId()) != null;
+        return idx >= 0 && get(idx, proxy.getNodeId()) != null;
     }
 
     @Override
@@ -435,11 +432,11 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
     public void sort(final boolean mergeContexts) {
         if(isSorted) {
             return;
-        } else if(hasOne) {
+        }
+        if(hasOne) {
             isSorted = true; // shortcut: don't sort if there's just one item
             removeDuplicates(mergeContexts);
             updateDocs();
-            return;
         } else {
             if(size > 0) {
                 FastQSort.sort(nodes, 0, size - 1);
@@ -1109,11 +1106,7 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
             }
 
             final int idx = findDoc(docId);
-            if (idx < 0) {
-                return false;
-            }
-
-            return get(idx, ((INode) item).getNodeId()) == item;
+            return idx >= 0 && get(idx, ((INode) item).getNodeId()) == item;
         }
 
         return false;
@@ -1142,11 +1135,7 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
             }
 
             final int idx = findDoc(docId);
-            if (idx < 0) {
-                return false;
-            }
-
-            return get(idx, ((INode) item).getNodeId()).equals(item);
+            return idx >= 0 && get(idx, ((INode) item).getNodeId()).equals(item);
         }
 
         return false;
@@ -1282,7 +1271,8 @@ public class NewArrayNodeSet extends AbstractArrayNodeSet implements ExtNodeSet,
             if(docIdx > -1) {
                 int low = documentNodesOffset[docIdx];
                 int high = low + (documentNodesCount[docIdx] - 1);
-                int mid, cmp;
+                int mid;
+                int cmp;
                 NodeProxy p;
                 while(low <= high) {
                     mid = (low + high) / 2;
