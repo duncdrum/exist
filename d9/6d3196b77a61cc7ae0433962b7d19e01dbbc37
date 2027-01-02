@@ -1,0 +1,25 @@
+exist-core/src/main/java/org/exist/xquery/OrToUnion.java
+  s_670faf504c256a::t_9dea5e8e086391 1-149
+exist-core/src/main/java/org/exist/xquery/PathExpr.java
+  s_670faf504c256a::t_f574f49436e566 603-619
+exist-core/src/main/java/org/exist/xquery/WhereFilterRewriter.java
+  s_670faf504c256a::t_88da26ff1de33e 27-28,51-58,64-66
+exist-core/src/test/java/org/exist/xquery/PathExprReplaceStepTest.java
+  s_670faf504c256a::t_ca862db59a0f79 1-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d96d3196b77a61cc7ae0433962b7d19e01dbbc37",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
