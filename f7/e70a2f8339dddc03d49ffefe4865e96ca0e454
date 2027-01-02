@@ -1,0 +1,21 @@
+exist-core/src/main/java/org/exist/xquery/GeneralComparison.java
+  s_670faf504c256a::t_6f63b305daa5db 1554
+exist-core/src/test/java/org/exist/xquery/GeneralComparisonResetTest.java
+  s_670faf504c256a::t_9280c85535ad44 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f7e70a2f8339dddc03d49ffefe4865e96ca0e454",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
