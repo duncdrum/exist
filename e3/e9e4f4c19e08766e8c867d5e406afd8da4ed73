@@ -1,0 +1,29 @@
+exist-core/src/main/antlr/org/exist/xquery/parser/XQueryTree.g
+  s_670faf504c256a::t_a36e333cf166a3 3425-3427,3429,3431-3433
+exist-core/src/test/java/org/exist/test/pathshapes/PathShapes.java
+  s_670faf504c256a::t_b83b8e1c362051 172-173,177-181
+exist-core/src/test/xquery/predicate-context.xqm
+  s_670faf504c256a::t_16025673de1079 44-48,57,362-409
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  s_670faf504c256a::t_5fb56bbc052f56 523-526,530-533,587-588,895-898,902-905
+extensions/indexes/range/src/test/xquery/range/path-shapes-noindex.xqm
+  s_670faf504c256a::t_09f11acccc2608 533-536,542-545
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  s_670faf504c256a::t_d09093fc4901c2 733-736,742-745,816-817
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e3e9e4f4c19e08766e8c867d5e406afd8da4ed73",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
