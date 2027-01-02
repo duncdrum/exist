@@ -1,0 +1,29 @@
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  s_670faf504c256a::t_e9a95e559c46ec 1098
+exist-core/src/main/java/org/exist/xquery/functions/fn/FunRoot.java
+  s_670faf504c256a::t_cf613d41049163 139-140
+exist-core/src/main/java/org/exist/dom/persistent/VirtualNodeSet.java
+  s_670faf504c256a::t_f2521873a4927c 321,331,339,345,347,372,412-423
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  s_670faf504c256a::t_d10811ec1c7bfb 1667
+exist-core/src/test/xquery/predicate-context.xqm
+  s_670faf504c256a::t_3de49dfe427826 44-48,57,362-415
+extensions/indexes/range/src/test/xquery/range/path-shapes-noindex.xqm
+  s_670faf504c256a::t_d0cdc63946105f 2199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "395e5be4c45218388390a232fa4ca420a7a6214a",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
