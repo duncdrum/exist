@@ -34,13 +34,15 @@ public final class ExpressionUnwrap {
     }
 
     /**
-     * Removes one single-step {@link PathExpr}, such as the parser creates around a parenthesised expression.
+     * Removes one single-step {@link PathExpr}, such as the parser creates around a parenthesised expression. A
+     * function with one argument and a unary minus are paths of length one as well, but they make a value of their own
+     * from that step, so they are not removed.
      *
      * @param expression the expression
      * @return the only step of {@code expression} if it is a path of length one, otherwise {@code expression}
      */
     static Expression simplifyPath(final Expression expression) {
-        if (!(expression instanceof final PathExpr path)) {
+        if (!(expression instanceof final PathExpr path) || path instanceof Function || path instanceof UnaryExpr) {
             return expression;
         }
 
