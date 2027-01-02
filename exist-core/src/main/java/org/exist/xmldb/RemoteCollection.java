@@ -21,14 +21,10 @@
  */
 package org.exist.xmldb;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.xmldb.api.base.ResourceType.BINARY_RESOURCE;
 import static org.xmldb.api.base.ResourceType.XML_RESOURCE;
 
-import java.io.BufferedInputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URISyntaxException;
@@ -46,14 +42,11 @@ import org.apache.xmlrpc.client.XmlRpcClient;
 import org.exist.security.Permission;
 import org.exist.security.PermissionDeniedException;
 import org.exist.security.internal.aider.ACEAider;
-import org.exist.storage.blob.BlobId;
 import org.exist.util.Compressor;
 import org.exist.util.EXistInputSource;
 import org.exist.util.FileUtils;
 import org.exist.util.Leasable;
-import org.exist.util.crypto.digest.DigestType;
-import org.exist.util.crypto.digest.MessageDigest;
-import org.apache.commons.io.input.UnsynchronizedByteArrayInputStream;
+import org.apache.commons.io.IOUtils;
 import org.xml.sax.InputSource;
 import org.xmldb.api.base.*;
 import org.xmldb.api.base.Collection;
@@ -375,74 +368,47 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
             throw new XMLDBException(ErrorCodes.INVALID_URI, e);
         }
         params.add(getPathURI().append(docUri).toString());
-        final Map hash;
-        hash = (Map) execute("describeResource", params);
-        final String docName = (String) hash.get("name");
-        if (docName == null) {
+        final ResourceDescription description = ResourceDescription.from((Map<?, ?>) execute("describeResource", params));
+        if (description == null) {
             return null; // resource does not exist!
         }
         try {
-            docUri = XmldbURI.xmldbUriFor(docName).lastSegment();
+            docUri = XmldbURI.xmldbUriFor(description.name()).lastSegment();
         } catch (final URISyntaxException e) {
             throw new XMLDBException(ErrorCodes.INVALID_URI, e);
         }
-        final String owner = (String) hash.get("owner");
-        final String group = (String) hash.get("group");
-        final int mode = (Integer) hash.get("permissions");
-        final Stream<ACEAider> aces = extractAces(hash.get("acl"));
-
-        final Permission perm;
-        try {
-            perm = getPermission(owner, group, mode, aces);
-        } catch (final PermissionDeniedException pde) {
-            throw new XMLDBException(ErrorCodes.PERMISSION_DENIED, "Unable to retrieve permissions for resource '" + name + "': " + pde.getMessage(), pde);
-        }
-        final String type = (String) hash.get("type");
-        long contentLen = 0;
-        if (hash.containsKey("content-length-64bit")) {
-            final Object o = hash.get("content-length-64bit");
-            if (o instanceof Long long1) {
-                contentLen = long1;
-            } else {
-                contentLen = Long.parseLong((String) o);
-            }
-        } else if (hash.containsKey("content-length")) {
-            contentLen = (Integer) hash.get("content-length");
-        }
-
-        final AbstractRemoteResource r;
-        if (type == null || "XMLResource".equals(type)) {
-            r = new RemoteXMLResource(this, -1, -1, docUri, Optional.empty());
-        } else {
-            r = new RemoteBinaryResource(this, docUri);
-            if (hash.containsKey("blob-id")) {
-                final byte[] blobId = (byte[]) hash.get("blob-id");
-                ((RemoteBinaryResource) r).setBlobId(new BlobId(blobId));
-            }
-            if (hash.containsKey("digest-algorithm") && hash.containsKey("digest")) {
-                final String digestAlgorithm = (String)hash.get("digest-algorithm");
-                final byte[] digest = (byte[])hash.get("digest");
-                final MessageDigest messageDigest = new MessageDigest(DigestType.forCommonName(digestAlgorithm), digest);
-                ((RemoteBinaryResource) r).setContentDigest(messageDigest);
-            }
-        }
+        final Permission perm = permissionsOf(description.ownership(), name);
+        final AbstractRemoteResource r = resourceFor(docUri, description);
         r.setPermissions(perm);
-        r.setContentLength(contentLen);
-        r.dateCreated = toInstant(hash.get("created"));
-        r.dateModified = toInstant(hash.get("modified"));
-        if (hash.containsKey("mime-type")) {
-            r.setMimeType((String) hash.get("mime-type"));
+        r.setContentLength(description.contentLength());
+        r.dateCreated = description.created();
+        r.dateModified = description.modified();
+        if (description.mimeType() != null) {
+            r.setMimeType(description.mimeType());
         }
         return r;
     }
 
-    private Instant toInstant(Object date) {
-        if (date instanceof Instant instant) {
-            return instant;
-        } else if (date instanceof Date date1) {
-            return date1.toInstant();
+    private Permission permissionsOf(final ResourceDescription.Ownership ownership, final String name) throws XMLDBException {
+        try {
+            return getPermission(ownership.owner(), ownership.group(), ownership.mode(), extractAces(ownership.acl()));
+        } catch (final PermissionDeniedException pde) {
+            throw new XMLDBException(ErrorCodes.PERMISSION_DENIED, "Unable to retrieve permissions for resource '" + name + "': " + pde.getMessage(), pde);
         }
-        return null;
+    }
+
+    private AbstractRemoteResource resourceFor(final XmldbURI docUri, final ResourceDescription description) throws XMLDBException {
+        if (!description.binary()) {
+            return new RemoteXMLResource(this, -1, -1, docUri, Optional.empty());
+        }
+        final RemoteBinaryResource binary = new RemoteBinaryResource(this, docUri);
+        if (description.blobId() != null) {
+            binary.setBlobId(description.blobId());
+        }
+        if (description.digest() != null) {
+            binary.setContentDigest(description.digest());
+        }
+        return binary;
     }
 
     @Override
@@ -460,7 +426,7 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
     public Instant getCreationTime() throws XMLDBException {
         final List<String> params = new ArrayList<>(1);
         params.add(getPath());
-        return toInstant(execute("getCreationDate", params));
+        return ResourceDescription.toInstant(execute("getCreationDate", params));
     }
 
     @Override
@@ -534,10 +500,7 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
         }
         params.add(res.getMimeType());
         params.add(1);
-        if (res.getCreationTime() != null) {
-            params.add(res.getCreationTime());
-            params.add(res.getLastModificationTime());
-        }
+        addTimes(params, res);
         execute("parse", params);
     }
 
@@ -552,152 +515,120 @@ public class RemoteCollection extends AbstractRemote implements EXistCollection 
         }
         params.add(res.getMimeType());
         params.add(Boolean.TRUE);
-        if (res.getCreationTime() != null) {
-            params.add(res.getCreationTime());
-            params.add(res.getLastModificationTime());
-        }
+        addTimes(params, res);
         execute("storeBinary", params);
     }
 
+    /** XML-RPC carries a java.util.Date: the server refuses a serialized Instant. */
+    private static void addTimes(final List<Object> params, final EXistResource resource) throws XMLDBException {
+        final Instant created = resource.getCreationTime();
+        if (created != null) {
+            params.add(Date.from(created));
+            final Instant modified = resource.getLastModificationTime();
+            params.add(modified == null ? null : Date.from(modified));
+        }
+    }
+
     private void uploadAndStore(final Resource res) throws XMLDBException {
-        InputStream is = null;
-        String descString = "<unknown>";
+        final UploadSource source = openForUpload(res);
         try {
-            if (res instanceof RemoteBinaryResource resource) {
-                is = resource.getStreamContent();
-                descString = resource.getStreamSymbolicPath();
-            } else {
-                final Object content = res.getContent();
-                switch (content) {
-                    case File file -> {
-                        try {
-                            is = new BufferedInputStream(new FileInputStream(file));
-                        } catch (final FileNotFoundException e) {
-                            throw new XMLDBException(
-                                    ErrorCodes.INVALID_RESOURCE,
-                                    "could not read resource from file " + file.getAbsolutePath(),
-                                    e);
-                        }
-                    }
-                    case InputSource inputSource -> {
-                        is = inputSource.getByteStream();
-                        if (content instanceof EXistInputSource source) {
-                            descString = source.getSymbolicPath();
-                        }
-                    }
-                    case String s ->
-                        // TODO(AR) we really should not allow String to be used here, as we loose the encoding info and default to UTF-8!
-                            is = new UnsynchronizedByteArrayInputStream(s.getBytes(UTF_8));
-                    case null, default -> LOG.error("Unable to get content from {}", content);
-                }
-            }
-
-            final byte[] chunk;
-            if (res instanceof ExtendedResource extendedResource) {
-                if(res instanceof AbstractRemoteResource resource) {
-                    final long contentLen = resource.getContentLength();
-                    if (contentLen != -1) {
-                        // content length is known
-                        chunk = new byte[(int)Math.min(contentLen, MAX_UPLOAD_CHUNK)];
-                    } else {
-                        chunk = new byte[MAX_UPLOAD_CHUNK];
-                    }
-                } else {
-                    final long streamLen = extendedResource.getStreamLength();
-                    if (streamLen != -1) {
-                        // stream length is known
-                        chunk = new byte[(int)Math.min(streamLen, MAX_UPLOAD_CHUNK)];
-                    } else {
-                        chunk = new byte[MAX_UPLOAD_CHUNK];
-                    }
-                }
-            } else {
-                chunk = new byte[MAX_UPLOAD_CHUNK];
-            }
-            try {
-
-                String fileName = null;
-                if (chunk.length > 0) {
-                    int len;
-                    while ((len = is.read(chunk)) > -1) {
-                        final List<Object> params = new ArrayList<>();
-                        if (fileName != null) {
-                            params.add(fileName);
-                        }
-
-                    /*
-                    Only compress the chunk if it is larger than 256 bytes,
-                    otherwise the compression framing overhead results in a larger chunk
-                    */
-                        if (len < 256) {
-                            params.add(chunk);
-                            params.add(len);
-                            fileName = (String) execute("upload", params);
-                        } else {
-                            final byte[] compressed = Compressor.compress(chunk, len);
-                            params.add(compressed);
-                            params.add(len);
-                            fileName = (String) execute("uploadCompressed", params);
-                        }
-                    }
-                }
-
-                if (fileName == null) {
-                    // Zero length stream? Let's get a fileName!
-                    final List<Object> params = new ArrayList<>();
-                    params.add(new byte[0]);
-                    params.add(0);
-                    fileName = (String) execute("upload", params);
-                }
-
-                final List<Object>params = new ArrayList<>();
-                final List<Object> paramsEx = new ArrayList<>();
-                params.add(fileName);
-                paramsEx.add(fileName);
-                try {
-                    final String resURI = getPathURI().append(XmldbURI.xmldbUriFor(res.getId())).toString();
-                    params.add(resURI);
-                    paramsEx.add(resURI);
-                } catch (final URISyntaxException e) {
-                    throw new XMLDBException(ErrorCodes.INVALID_URI, e);
-                }
-                params.add(Boolean.TRUE);
-                paramsEx.add(Boolean.TRUE);
-                if (res instanceof EXistResource rxres) {
-                    params.add(rxres.getMimeType());
-                    paramsEx.add(rxres.getMimeType());
-                    // This one is only for the new style!!!!
-                    paramsEx.add((XML_RESOURCE.equals(res.getResourceType()))
-                            ? Boolean.FALSE : Boolean.TRUE);
-                    if (rxres.getCreationTime() != null) {
-                        params.add(rxres.getCreationTime());
-                        paramsEx.add(rxres.getCreationTime());
-                        params.add(rxres.getLastModificationTime());
-                        paramsEx.add(rxres.getLastModificationTime());
-                    }
-                }
-                try {
-                    execute("parseLocalExt", paramsEx);
-                } catch (final XMLDBException e) {
-                    // Identifying old versions
-                    final String excMsg = e.getCause().getMessage();
-                    if (excMsg.contains("No such handler") || excMsg.contains("No method matching")) {
-                        execute("parseLocal", params);
-                    } else {
-                        throw e;
-                    }
-                }
-            } catch (final IOException e) {
-                throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, "failed to read resource from " + descString, e);
-            }
+            parseUploaded(res, upload(source.stream(), uploadChunkSize(res)));
+        } catch (final IOException e) {
+            throw new XMLDBException(ErrorCodes.INVALID_RESOURCE, "failed to read resource from " + source.description(), e);
         } finally {
-            if(is != null) {
+            source.release();
+        }
+    }
+
+    /** The bytes to upload, where they come from for error messages, and whose stream it is. */
+    private record UploadSource(InputStream stream, String description, boolean callersStream) {
+
+        /** Closes a stream opened for the upload. A caller's stream is left open, and rewound if it can be. */
+        private void release() {
+            if (!callersStream) {
+                IOUtils.closeQuietly(stream, e -> LOG.warn(e.getMessage(), e));
+            } else if (stream.markSupported()) {
                 try {
-                    is.close();
-                } catch (final IOException ioe) {
-                    LOG.warn(ioe.getMessage(), ioe);
+                    stream.reset();
+                } catch (final IOException e) {
+                    LOG.debug(e.getMessage(), e);
                 }
             }
+        }
+    }
+
+    private static UploadSource openForUpload(final Resource res) throws XMLDBException {
+        return switch (res) {
+            case RemoteBinaryResource binary ->
+                    new UploadSource(binary.getStreamContent(), binary.getStreamSymbolicPath(), false);
+            // the bytes as they are: decoding them here would lose the encoding the document declares
+            case RemoteXMLResource xml ->
+                    new UploadSource(xml.getStreamContent(), "<unknown>", xml.getExtendedContent() instanceof InputSource);
+            default -> throw new XMLDBException(ErrorCodes.UNKNOWN_RESOURCE_TYPE, "Unknown resource type: " + res.getClass().getName());
+        };
+    }
+
+    private static int uploadChunkSize(final Resource res) throws XMLDBException {
+        if (!(res instanceof ExtendedResource extended)) {
+            return MAX_UPLOAD_CHUNK;
+        }
+        final long length = res instanceof AbstractRemoteResource remote ? remote.getContentLength() : extended.getStreamLength();
+        return length == -1 ? MAX_UPLOAD_CHUNK : (int) Math.min(length, MAX_UPLOAD_CHUNK);
+    }
+
+    /** Sends the stream to a temporary file on the server and returns that file's handle. */
+    private String upload(final InputStream stream, final int chunkSize) throws IOException, XMLDBException {
+        final byte[] chunk = new byte[chunkSize];
+        String handle = null;
+        if (chunk.length > 0) {
+            int len;
+            while ((len = stream.read(chunk)) > -1) {
+                handle = uploadChunk(handle, chunk, len);
+            }
+        }
+        // a stream of zero length still needs a handle
+        return handle == null ? uploadChunk(null, new byte[0], 0) : handle;
+    }
+
+    private String uploadChunk(final String handle, final byte[] chunk, final int len) throws IOException, XMLDBException {
+        final List<Object> params = new ArrayList<>();
+        if (handle != null) {
+            params.add(handle);
+        }
+        // below 256 bytes the compression framing overhead results in a larger chunk
+        final boolean compress = len >= 256;
+        params.add(compress ? Compressor.compress(chunk, len) : chunk);
+        params.add(len);
+        return (String) execute(compress ? "uploadCompressed" : "upload", params);
+    }
+
+    private void parseUploaded(final Resource res, final String handle) throws XMLDBException {
+        final List<Object> params = new ArrayList<>();
+        params.add(handle);
+        try {
+            params.add(getPathURI().append(XmldbURI.xmldbUriFor(res.getId())).toString());
+        } catch (final URISyntaxException e) {
+            throw new XMLDBException(ErrorCodes.INVALID_URI, e);
+        }
+        params.add(Boolean.TRUE);
+        if (res instanceof EXistResource resource) {
+            params.add(resource.getMimeType());
+            addTimes(params, resource);
+        }
+        final List<Object> paramsEx = new ArrayList<>(params);
+        if (res instanceof EXistResource) {
+            // parseLocalExt takes one argument more, after the MIME type
+            paramsEx.add(4, XML_RESOURCE.equals(res.getResourceType()));
+        }
+        try {
+            execute("parseLocalExt", paramsEx);
+        } catch (final XMLDBException e) {
+            // Identifying old versions
+            final String message = e.getCause().getMessage();
+            if (!message.contains("No such handler") && !message.contains("No method matching")) {
+                throw e;
+            }
+            execute("parseLocal", params);
         }
     }
 

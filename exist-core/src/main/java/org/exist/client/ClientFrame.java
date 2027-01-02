@@ -1307,9 +1307,12 @@ public class ClientFrame extends JFrame implements WindowFocusListener, KeyListe
     }
 
     private void findAction(final ActionEvent ev) {
-        final Collection collection = client.getCollection();
-        final QueryDialog dialog = new QueryDialog(client, collection, properties);
-        dialog.setVisible(true);
+        try {
+            final QueryDialog dialog = new QueryDialog(client, client.openCurrentCollection(), properties);
+            dialog.setVisible(true);
+        } catch (final XMLDBException e) {
+            showErrorMessage(e.getMessage(), e);
+        }
     }
 
     private void setPermAction(final ActionEvent ev) throws PermissionDeniedException {
@@ -1803,8 +1806,7 @@ public class ClientFrame extends JFrame implements WindowFocusListener, KeyListe
                         final Resource doc = client.retrieve(resource.getName(), properties.getProperty(OutputKeys.INDENT, "yes")); //$NON-NLS-1$
 
                         if ("application/xquery".equals(((EXistResource) doc).getMimeType())) {
-                            final Collection collection = client.getCollection();
-                            final QueryDialog dialog = new QueryDialog(client, collection, doc, properties);
+                            final QueryDialog dialog = new QueryDialog(client, client.openCurrentCollection(), doc, properties);
                             dialog.setVisible(true);
                         } else {
                             final DocumentView view = new DocumentView(client, resource.getName(), doc, properties);

@@ -40,6 +40,7 @@ import java.util.Map;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 public class LocalXMLResourceDOMTest {
 
@@ -116,5 +117,28 @@ public class LocalXMLResourceDOMTest {
                 assertNotNull(content2);
             }
         }
+    }
+
+    @Test
+    void differentStoredNodesAreNotEqual() throws XMLDBException {
+        final ResourceSet children = existEmbeddedServer.executeQuery(
+                "doc('" + TestConstants.TEST_COLLECTION_URI.getRawCollectionPath() + "/" + TEST_RESOURCE_NAME + "')/properties/*");
+
+        final Node property = ((XMLResource) children.getResource(0)).getContentAsDOM();
+        final Node test = ((XMLResource) children.getResource(1)).getContentAsDOM();
+
+        assertNotEquals(property, test);
+        assertEquals(property.getParentNode(), test.getParentNode());
+    }
+
+    @Test
+    void constructedNodesCompareByIdentity() throws XMLDBException {
+        final XMLResource result = (XMLResource) existEmbeddedServer.executeQuery("<a><b/><b/></a>").getResource(0);
+        final Node element = result.getContentAsDOM();
+
+        assertEquals(element.getFirstChild(), element.getFirstChild());
+        assertEquals(element, element.getFirstChild().getParentNode());
+        assertNotEquals(element.getFirstChild(), element.getLastChild());
+        assertNotEquals(element, "a");
     }
 }
