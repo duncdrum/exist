@@ -1,0 +1,3 @@
+Method <org.exist.indexing.range.RangeIndexWorker.removeCollection(org.exist.collections.Collection, org.exist.storage.DBBroker, boolean)> calls method <org.apache.lucene.index.IndexWriter.deleteDocuments([Lorg.apache.lucene.search.Query;)> in (RangeIndexWorker.java:422)
+Method <org.exist.indexing.range.RangeIndexWorker.removeDocument(int)> calls method <org.apache.lucene.index.IndexWriter.deleteDocuments([Lorg.apache.lucene.search.Query;)> in (RangeIndexWorker.java:445)
+Method <org.exist.indexing.range.RangeIndexWorker.removeNodes()> calls method <org.apache.lucene.index.IndexWriter.deleteDocuments([Lorg.apache.lucene.search.Query;)> in (RangeIndexWorker.java:469)

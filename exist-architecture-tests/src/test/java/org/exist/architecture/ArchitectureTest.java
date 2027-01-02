@@ -45,4 +45,7 @@ public class ArchitectureTest {
 
     @ArchTest
     static final ArchTests PREDICATE_CONTEXT = ArchTests.in(PredicateContextRules.class);
+
+    @ArchTest
+    static final ArchTests INDEX = ArchTests.in(IndexRules.class);
 }
