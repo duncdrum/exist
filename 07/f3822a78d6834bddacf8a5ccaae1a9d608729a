@@ -1,9 +1,12 @@
 exist-core/src/main/java/org/exist/dom/persistent/VirtualNodeSet.java
   s_670faf504c256a::t_a64d23444be29f 344,366,370-381,392,395,423
+  s_670faf504c256a::t_f2521873a4927c 370-381
 exist-core/src/main/java/org/exist/xquery/functions/fn/FunRoot.java
   s_670faf504c256a::t_acfa14e193ade2 139-140
+  s_670faf504c256a::t_cf613d41049163 139-140
 exist-core/src/test/xquery/predicate-context.xqm
   s_670faf504c256a::t_4bdc4409721bc7 44-48,57,362-415
+  s_670faf504c256a::t_3de49dfe427826 44-48,57,362-415
 ---
 {
   "schema_version": "authorship/3.0.0",
