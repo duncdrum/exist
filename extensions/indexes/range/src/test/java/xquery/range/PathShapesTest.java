@@ -59,6 +59,136 @@ class PathShapesTest {
             doc-filter         #0
             """;
 
+    /** The answers of a predicate that holds where the node contains "hit". */
+    private static final String MATCHES_HITS = """
+            desc                    1 2 3 #3
+            child                   1 2 3 #3
+            desc-after-child        1 2 3 #3
+            after-wildcard          1 2 3 #3
+            element-test            1 2 3 #3
+            dos                     1 2 3 #3
+            self                    1 2 3 #3
+            wildcard                1 2 3 o1 o2 o3 #6
+            wildcard-desc           1 2 3 o1 o2 o3 #15
+            node                    1 2 3 o1 o2 o3 #6
+            node-desc               1 2 3 o1 o2 o3 #21
+            element                 1 2 3 o1 o2 o3 #6
+            other-child             o1 o2 o3 #3
+            other-desc              o1 o2 o3 #3
+            ns-child                1 2 3 #3
+            ns-wildcard             1 2 3 #3
+            any-ns                  1 2 3 #3
+            union                   1 2 3 o1 o2 o3 #6
+            paren-step              1 2 3 #3
+            paren-path              1 2 3 #3
+            variable                1 2 3 #3
+            two-filters             2 3 #2
+            typed-argument          1 2 3 #3
+            typed-variable          1 2 3 #3
+            parent                  1 2 3 #3
+            ancestor                1 2 3 #3
+            following-sibling       o1 o2 o3 #3
+            preceding-sibling       1 2 3 #3
+            nested-child            t1 t2 t3 #3
+            nested-desc             c1 c2 c3 t1 t2 t3 #6
+            nested-any              c1 c2 c3 t1 t2 t3 #6
+            nested-first            t1 t2 t3 #3
+            pred-before             2 3 #2
+            pred-after              2 3 #2
+            narrowed                3 #1
+            in-predicate            1 2 3 #3
+            for                     1 2 #2
+            pos-first               #0
+            pos-second              1 2 3 #3
+            pos-after               1 2 3 #3
+            doc-filter              #3
+            doc-variable            #3
+            doc-self                #3
+            doc-one                 #1
+            doc-root                #3
+            doc-root-step           #3
+            from-doc-variable       1 2 3 #3
+            desc-from-doc-variable  1 2 3 #3
+            text                    #3
+            text-desc               #6
+            comment                 #0
+            comment-desc            #0
+            pi                      #0
+            attribute-no-index      #0
+            attribute               1 2 3 #3
+            attribute-desc          1 2 3 #3
+            attribute-wildcard      1 2 3 #3
+            attribute-vector        #0
+            attribute-vector-desc   #0
+            unindexed               u1 u2 u3 #3
+            """;
+
+    /** The answers of a predicate that holds where a descendant {@code t} is "hit". */
+    private static final String DESCENDANT_HITS = """
+            desc               1 2 3 #3
+            child              1 2 3 #3
+            desc-after-child   1 2 3 #3
+            self               1 2 3 #3
+            wildcard           1 2 3 o1 o2 o3 #6
+            wildcard-desc      1 2 3 o1 o2 o3 #9
+            union              1 2 3 o1 o2 o3 #6
+            variable           1 2 3 #3
+            two-filters        2 3 #2
+            typed-argument     1 2 3 #3
+            parent             1 2 3 #3
+            following-sibling  o1 o2 o3 #3
+            nested-child       t1 t2 t3 #3
+            nested-desc        c1 c2 c3 t1 t2 t3 #6
+            pred-before        2 3 #2
+            narrowed           3 #1
+            for                1 2 #2
+            doc-filter         #3
+            """;
+
+    /** The answers of a predicate that holds where a child {@code t} is "hit", and for item 5. */
+    private static final String ARGUMENT_HITS_AND_FIVE = """
+            desc               1 2 3 5 #4
+            child              1 2 3 5 #4
+            desc-after-child   1 2 3 5 #4
+            self               1 2 3 5 #4
+            wildcard           1 2 3 5 o1 o2 o3 #7
+            wildcard-desc      1 2 3 5 o1 o2 o3 #7
+            union              1 2 3 5 o1 o2 o3 #7
+            variable           1 2 3 5 #4
+            two-filters        2 3 5 #3
+            typed-argument     1 2 3 5 #4
+            parent             1 2 3 5 #4
+            following-sibling  o1 o2 o3 #3
+            nested-child       #0
+            nested-desc        c1 c2 c3 #3
+            pred-before        2 3 5 #3
+            narrowed           3 5 #2
+            for                1 2 #2
+            doc-filter         #0
+            """;
+
+    /** The answers of a predicate that holds where no child {@code t} is "hit". */
+    private static final String ARGUMENT_MISSES = """
+            desc               10 4 5 6 7 8 9 #7
+            child              10 4 5 6 7 8 9 #7
+            desc-after-child   10 4 5 6 7 8 9 #7
+            self               10 4 5 6 7 8 9 #7
+            wildcard           10 4 5 6 7 8 9 o10 o4 o5 o6 o7 o8 o9 #14
+            wildcard-desc      10 4 5 6 7 8 9 o10 o4 o5 o6 o7 o8 o9 #44
+            union              10 4 5 6 7 8 9 o10 o4 o5 o6 o7 o8 o9 #14
+            variable           10 4 5 6 7 8 9 #7
+            two-filters        10 4 5 6 7 8 9 #7
+            typed-argument     10 4 5 6 7 8 9 #7
+            parent             10 4 5 6 7 8 9 #7
+            following-sibling  o10 o4 o5 o6 o7 o8 o9 #7
+            nested-child       t1 t10 t2 t3 t4 t5 t6 t7 t8 t9 #10
+            nested-desc        c10 c4 c5 c6 c7 c8 c9 t1 t10 t2 t3 t4 t5 t6 t7 t8 t9 #17
+            pred-before        10 4 5 6 7 8 9 #7
+            narrowed           10 4 5 6 7 8 9 #7
+            for                #0
+            doc-filter         #10
+            """;
+
     /** The answers of a where clause that holds where a child {@code t} of the item is "hit". */
     private static final String WHERE_HITS = """
             desc               1 2 3 #3
@@ -220,68 +350,7 @@ class PathShapesTest {
                 unindexed               u1 u2 u3 #3
                 """)
                 .note("unindexed", "A comparison is not an index function: a node that no configuration indexes is scanned and found, as XPath says");
-        matrix.section("fn:matches", "matches", "matches(., \"hit\")", PathShapes.STEP, """
-                desc                    1 2 3 #3
-                child                   1 2 3 #3
-                desc-after-child        1 2 3 #3
-                after-wildcard          1 2 3 #3
-                element-test            1 2 3 #3
-                dos                     1 2 3 #3
-                self                    1 2 3 #3
-                wildcard                1 2 3 o1 o2 o3 #6
-                wildcard-desc           1 2 3 o1 o2 o3 #15
-                node                    1 2 3 o1 o2 o3 #6
-                node-desc               1 2 3 o1 o2 o3 #21
-                element                 1 2 3 o1 o2 o3 #6
-                other-child             o1 o2 o3 #3
-                other-desc              o1 o2 o3 #3
-                ns-child                1 2 3 #3
-                ns-wildcard             1 2 3 #3
-                any-ns                  1 2 3 #3
-                union                   1 2 3 o1 o2 o3 #6
-                paren-step              1 2 3 #3
-                paren-path              1 2 3 #3
-                variable                1 2 3 #3
-                two-filters             2 3 #2
-                typed-argument          1 2 3 #3
-                typed-variable          1 2 3 #3
-                parent                  1 2 3 #3
-                ancestor                1 2 3 #3
-                following-sibling       o1 o2 o3 #3
-                preceding-sibling       1 2 3 #3
-                nested-child            t1 t2 t3 #3
-                nested-desc             c1 c2 c3 t1 t2 t3 #6
-                nested-any              c1 c2 c3 t1 t2 t3 #6
-                nested-first            t1 t2 t3 #3
-                pred-before             2 3 #2
-                pred-after              2 3 #2
-                narrowed                3 #1
-                in-predicate            1 2 3 #3
-                for                     1 2 #2
-                pos-first               #0
-                pos-second              1 2 3 #3
-                pos-after               1 2 3 #3
-                doc-filter              #3
-                doc-variable            #3
-                doc-self                #3
-                doc-one                 #1
-                doc-root                #3
-                doc-root-step           #3
-                from-doc-variable       1 2 3 #3
-                desc-from-doc-variable  1 2 3 #3
-                text                    #3
-                text-desc               #6
-                comment                 #0
-                comment-desc            #0
-                pi                      #0
-                attribute-no-index      #0
-                attribute               1 2 3 #3
-                attribute-desc          1 2 3 #3
-                attribute-wildcard      1 2 3 #3
-                attribute-vector        #0
-                attribute-vector-desc   #0
-                unindexed               u1 u2 u3 #3
-                """)
+        matrix.section("fn:matches", "matches", "matches(., \"hit\")", PathShapes.STEP, MATCHES_HITS)
                 .note("unindexed", "fn:matches is not an index function: a node that no configuration indexes is scanned and found, as XPath says");
         matrix.section("A range comparison on a child", "eq-child", "t = \"hit\"", PathShapes.ARGUMENT, """
                 desc               1 2 3 #3
@@ -641,6 +710,8 @@ class PathShapesTest {
                 declare %test:assertEquals("1 2 3 #3") function ps:anchored-matches-ignoring-case() { ps:answer(collection($ps:COLLECTION || "/flat")//item[matches(t, "^HIT$", "i")]) };
                 """);
         addWhereClauses(matrix);
+        addOrs(matrix);
+        addQuantifiedMatches(matrix);
         return matrix;
     }
 
@@ -713,68 +784,7 @@ class PathShapesTest {
                 attribute-vector-desc   #0
                 unindexed               u1 u2 u3 #3
                 """);
-        matrix.section("fn:matches", "matches", "matches(., \"hit\")", PathShapes.STEP, """
-                desc                    1 2 3 #3
-                child                   1 2 3 #3
-                desc-after-child        1 2 3 #3
-                after-wildcard          1 2 3 #3
-                element-test            1 2 3 #3
-                dos                     1 2 3 #3
-                self                    1 2 3 #3
-                wildcard                1 2 3 o1 o2 o3 #6
-                wildcard-desc           1 2 3 o1 o2 o3 #15
-                node                    1 2 3 o1 o2 o3 #6
-                node-desc               1 2 3 o1 o2 o3 #21
-                element                 1 2 3 o1 o2 o3 #6
-                other-child             o1 o2 o3 #3
-                other-desc              o1 o2 o3 #3
-                ns-child                1 2 3 #3
-                ns-wildcard             1 2 3 #3
-                any-ns                  1 2 3 #3
-                union                   1 2 3 o1 o2 o3 #6
-                paren-step              1 2 3 #3
-                paren-path              1 2 3 #3
-                variable                1 2 3 #3
-                two-filters             2 3 #2
-                typed-argument          1 2 3 #3
-                typed-variable          1 2 3 #3
-                parent                  1 2 3 #3
-                ancestor                1 2 3 #3
-                following-sibling       o1 o2 o3 #3
-                preceding-sibling       1 2 3 #3
-                nested-child            t1 t2 t3 #3
-                nested-desc             c1 c2 c3 t1 t2 t3 #6
-                nested-any              c1 c2 c3 t1 t2 t3 #6
-                nested-first            t1 t2 t3 #3
-                pred-before             2 3 #2
-                pred-after              2 3 #2
-                narrowed                3 #1
-                in-predicate            1 2 3 #3
-                for                     1 2 #2
-                pos-first               #0
-                pos-second              1 2 3 #3
-                pos-after               1 2 3 #3
-                doc-filter              #3
-                doc-variable            #3
-                doc-self                #3
-                doc-one                 #1
-                doc-root                #3
-                doc-root-step           #3
-                from-doc-variable       1 2 3 #3
-                desc-from-doc-variable  1 2 3 #3
-                text                    #3
-                text-desc               #6
-                comment                 #0
-                comment-desc            #0
-                pi                      #0
-                attribute-no-index      #0
-                attribute               1 2 3 #3
-                attribute-desc          1 2 3 #3
-                attribute-wildcard      1 2 3 #3
-                attribute-vector        #0
-                attribute-vector-desc   #0
-                unindexed               u1 u2 u3 #3
-                """);
+        matrix.section("fn:matches", "matches", "matches(., \"hit\")", PathShapes.STEP, MATCHES_HITS);
         matrix.section("A range comparison on a child", "eq-child", "t = \"hit\"", PathShapes.ARGUMENT, """
                 desc               1 2 3 #3
                 child              1 2 3 #3
@@ -999,6 +1009,8 @@ class PathShapesTest {
         matrix.section("A let with a position", "let-position", "let $v := 1 return t[position() = $v][. = \"hit\"]", PathShapes.ARGUMENT, ARGUMENT_HITS);
         matrix.section("A let returning nodes from outside", "let-outside", "let $v := 1 return $ps:HITS", PathShapes.ARGUMENT, ARGUMENT_ALL);
         addWhereClauses(matrix);
+        addOrs(matrix);
+        addQuantifiedMatches(matrix);
         return matrix;
     }
 
@@ -1052,5 +1064,123 @@ class PathShapesTest {
                 pos-second    1 10 2 3 4 5 6 7 8 9 #10
                 """)
                 .note("union", "As a predicate the number would be a position");
+    }
+
+    /** A predicate that is an {@code or}, which selects what the union of the step with each condition selects. */
+    private static void addOrs(final Matrix matrix) {
+        matrix.section("An or of two conditions on the node, which find some nodes twice", "or-self",
+                ". = \"hit\" or matches(., \"hit\")", PathShapes.STEP, MATCHES_HITS);
+        matrix.section("An or of three conditions, one on an attribute without an index", "or-three",
+                "t = \"hit\" or @a = \"hit\" or @n = \"5\"", PathShapes.ARGUMENT, ARGUMENT_HITS_AND_FIVE);
+        matrix.section("An or of an and and a comparison", "or-and",
+                "(t = \"hit\" and @n != \"5\") or @n = \"5\"", PathShapes.ARGUMENT, ARGUMENT_HITS_AND_FIVE);
+        matrix.section("An or in a step of a nested path", "or-nested",
+                ".//t[. = \"hit\" or . = \"none\"]", PathShapes.ARGUMENT, DESCENDANT_HITS);
+        matrix.section("An or in a step before the last one of a nested path", "or-nested-parent",
+                ".//t[. = \"hit\" or . = \"none\"]/..", PathShapes.ARGUMENT, DESCENDANT_HITS);
+        matrix.section("fn:not of an or", "not-or",
+                "not(t = \"hit\" or @a = \"hit\")", PathShapes.ARGUMENT, ARGUMENT_MISSES);
+        matrix.section("An or with fn:not of a comparison", "or-not",
+                "@n = \"5\" or not(t = \"miss\")", PathShapes.ARGUMENT, """
+                desc               1 2 3 5 #4
+                child              1 2 3 5 #4
+                desc-after-child   1 2 3 5 #4
+                self               1 2 3 5 #4
+                wildcard           1 2 3 5 o1 o2 o3 #7
+                wildcard-desc      1 2 3 5 o1 o2 o3 #37
+                union              1 2 3 5 o1 o2 o3 #7
+                variable           1 2 3 5 #4
+                two-filters        2 3 5 #3
+                typed-argument     1 2 3 5 #4
+                parent             1 2 3 5 #4
+                following-sibling  o1 o2 o3 #3
+                nested-child       #0
+                nested-desc        c1 c2 c3 #3
+                pred-before        2 3 5 #3
+                narrowed           3 5 #2
+                for                1 2 #2
+                doc-filter         #10
+                """);
+        matrix.section("An or that holds a number", "or-number",
+                "1 or t = \"hit\"", PathShapes.ARGUMENT, ARGUMENT_ALL);
+        matrix.partialSection("An or that holds a position", "or-position",
+                "t = \"hit\" or position() = 2", """
+                child              1 2 3 #3
+                wildcard           1 2 3 o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 #13
+                union              1 2 3 o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 #13
+                pos-second         1 2 3 #3
+                """);
+        matrix.section("A where clause that is an or", "where-or",
+                "$i/t = \"hit\" or $i/@a = \"hit\"", PathShapes.WHERE, WHERE_HITS);
+    }
+
+    /** A quantified {@code fn:matches}, which selects what the call selects as a predicate of its path. */
+    private static void addQuantifiedMatches(final Matrix matrix) {
+        matrix.section("A quantified fn:matches on a child", "some-child",
+                "some $s in t satisfies matches($s, \"hit\")", PathShapes.ARGUMENT, ARGUMENT_HITS);
+        matrix.section("A quantified fn:matches on a child, with flags", "some-flags",
+                "some $s in t satisfies matches($s, \"HIT\", \"i\")", PathShapes.ARGUMENT, ARGUMENT_HITS);
+        matrix.section("A quantified fn:matches on a descendant", "some-descendant",
+                "some $s in .//t satisfies matches($s, \"hit\")", PathShapes.ARGUMENT, DESCENDANT_HITS);
+        matrix.section("A quantified fn:matches on any child", "some-wildcard",
+                "some $s in * satisfies matches($s, \"hit\")", PathShapes.ARGUMENT, DESCENDANT_HITS);
+        matrix.section("fn:matches in a predicate of any child", "matches-wildcard",
+                "*[matches(., \"hit\")]", PathShapes.ARGUMENT, DESCENDANT_HITS);
+        matrix.partialSection("A quantified fn:matches on an attribute", "some-attribute",
+                "some $s in @a satisfies matches($s, \"hit\")", """
+                child              1 2 3 #3
+                wildcard           1 2 3 #3
+                nested-desc        #0
+                pred-before        2 3 #2
+                """);
+        matrix.section("A quantified fn:matches on a path with an or", "some-or",
+                "some $s in t[. = \"hit\" or . = \"miss\"] satisfies matches($s, \"hit\")", PathShapes.ARGUMENT, ARGUMENT_HITS);
+        matrix.section("A quantified fn:matches in an or", "or-some",
+                "(some $s in t satisfies matches($s, \"hit\")) or @n = \"5\"", PathShapes.ARGUMENT, ARGUMENT_HITS_AND_FIVE);
+        matrix.partialSection("A quantified fn:matches on the first of a path", "some-first",
+                "some $s in ../item[1] satisfies matches($s, \"hit\")", """
+                child              1 2 3 #3
+                pos-first          #0
+                pos-second         #0
+                """);
+        matrix.partialSection("A quantified fn:matches on the second of a path", "some-second",
+                "some $s in ../item[2] satisfies matches($s, \"hit\")", """
+                child              #0
+                pos-first          m1 m2 m3 #3
+                pos-second         1 2 3 #3
+                """);
+        matrix.section("fn:not of a quantified fn:matches", "not-some",
+                "not(some $s in t satisfies matches($s, \"hit\"))", PathShapes.ARGUMENT, ARGUMENT_MISSES);
+        matrix.section("A quantified fn:not of fn:matches", "some-not",
+                "some $s in t satisfies not(matches($s, \"miss\"))", PathShapes.ARGUMENT, ARGUMENT_HITS);
+        matrix.section("A quantified fn:matches on a value made from the item", "some-value",
+                "some $s in t satisfies matches(upper-case($s), \"hit\")", PathShapes.ARGUMENT, ARGUMENT_NONE);
+        matrix.section("A quantified fn:matches with a pattern made by a function", "some-pattern-value",
+                "some $s in t satisfies matches($s, upper-case(\"hit\"))", PathShapes.ARGUMENT, ARGUMENT_NONE);
+        matrix.section("A quantified fn:matches over values made from a path", "some-values",
+                "some $s in upper-case(t) satisfies matches($s, \"hit\")", PathShapes.ARGUMENT, ARGUMENT_NONE);
+        matrix.section("Every item of a path matches", "every-child",
+                "every $s in t satisfies matches($s, \"hit\")", PathShapes.ARGUMENT, """
+                desc               1 2 3 #3
+                child              1 2 3 #3
+                desc-after-child   1 2 3 #3
+                self               1 2 3 #3
+                wildcard           1 2 3 o1 o2 o3 #6
+                wildcard-desc      1 2 3 o1 o2 o3 #36
+                union              1 2 3 o1 o2 o3 #6
+                variable           1 2 3 #3
+                two-filters        2 3 #2
+                typed-argument     1 2 3 #3
+                parent             1 2 3 #3
+                following-sibling  o1 o2 o3 #3
+                nested-child       #0
+                nested-desc        c1 c2 c3 #3
+                pred-before        2 3 #2
+                narrowed           3 #1
+                for                1 2 #2
+                doc-filter         #10
+                """);
+        matrix.section("A where clause that is a quantified fn:matches", "where-some",
+                "some $s in $i/t satisfies matches($s, \"hit\")", PathShapes.WHERE, WHERE_HITS);
     }
 }

@@ -1141,3 +1141,891 @@ declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 
 
 (: A path with a predicate :)
 declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:where-number--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where count($i/t) return $i)) };
+
+(: === An or of two conditions on the node, which find some nodes twice === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--after-wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/*/item[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--element-test() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/element(item)[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--dos() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/descendant-or-self::item[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[. = "hit" or matches(., "hit")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:or-self--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #15") function ps:or-self--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:or-self--node() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/node()[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #21") function ps:or-self--node-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//node()[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:or-self--element() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/element()[. = "hit" or matches(., "hit")]) };
+
+(: Another element of the file :)
+declare %test:assertEquals("o1 o2 o3 #3") function ps:or-self--other-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/other[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:or-self--other-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//other[. = "hit" or matches(., "hit")]) };
+
+(: Namespaces :)
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--ns-child() { ps:answer(collection($ps:COLLECTION || "/ns")/h:html/h:body[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--ns-wildcard() { ps:answer(collection($ps:COLLECTION || "/ns")/h:html/h:*[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--any-ns() { ps:answer(collection($ps:COLLECTION || "/ns")/*:html/*:body[. = "hit" or matches(., "hit")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:or-self--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--paren-step() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item)[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--paren-path() { ps:answer((collection($ps:COLLECTION || "/flat")/wrap/item)[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[. = "hit" or matches(., "hit")])) };
+declare %test:assertEquals("2 3 #2") function ps:or-self--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][. = "hit" or matches(., "hit")])) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[. = "hit" or matches(., "hit")])) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--typed-variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return ps:typed($i[. = "hit" or matches(., "hit")]))) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--ancestor() { ps:answer(collection($ps:COLLECTION || "/flat")//t/ancestor::item[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:or-self--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--preceding-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//other/preceding-sibling::item[. = "hit" or matches(., "hit")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("t1 t2 t3 #3") function ps:or-self--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("c1 c2 c3 t1 t2 t3 #6") function ps:or-self--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("c1 c2 c3 t1 t2 t3 #6") function ps:or-self--nested-any() { ps:answer(collection($ps:COLLECTION || "/nest")//sec[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("t1 t2 t3 #3") function ps:or-self--nested-first() { ps:answer(collection($ps:COLLECTION || "/rootnest")/part[. = "hit" or matches(., "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:or-self--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("2 3 #2") function ps:or-self--pred-after() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[. = "hit" or matches(., "hit")][@n > 1]) };
+declare %test:assertEquals("3 #1") function ps:or-self--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--in-predicate() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item[. = "hit" or matches(., "hit")]]/item) };
+declare %test:assertEquals("1 2 #2") function ps:or-self--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[. = "hit" or matches(., "hit")])) };
+declare %test:assertEquals("#0") function ps:or-self--pos-first() { ps:answer(collection($ps:COLLECTION || "/pos")/wrap/item[1][. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--pos-second() { ps:answer(collection($ps:COLLECTION || "/pos")/wrap/item[2][. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--pos-after() { ps:answer(collection($ps:COLLECTION || "/pos")/wrap/item[. = "hit" or matches(., "hit")][1]) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#3") function ps:or-self--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#3") function ps:or-self--doc-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") return $d[. = "hit" or matches(., "hit")])) };
+declare %test:assertEquals("#3") function ps:or-self--doc-self() { ps:answer(collection($ps:COLLECTION || "/flat")/self::node()[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#1") function ps:or-self--doc-one() { ps:answer(doc($ps:COLLECTION || "/flat/d1.xml")[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#3") function ps:or-self--doc-root() { ps:answer((collection($ps:COLLECTION || "/flat")/wrap/root())[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#3") function ps:or-self--doc-root-step() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/root()[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--from-doc-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") return $d/wrap/item[. = "hit" or matches(., "hit")])) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--desc-from-doc-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") return $d//item[. = "hit" or matches(., "hit")])) };
+
+(: Other kinds of node :)
+declare %test:assertEquals("#3") function ps:or-self--text() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item/t/text()[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#6") function ps:or-self--text-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//text()[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#0") function ps:or-self--comment() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/comment()[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#0") function ps:or-self--comment-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//comment()[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#0") function ps:or-self--pi() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/processing-instruction()[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#0") function ps:or-self--attribute-no-index() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item/@n[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--attribute() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item/@a[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--attribute-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//@a[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-self--attribute-wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item/@*[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#0") function ps:or-self--attribute-vector() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item/@v[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("#0") function ps:or-self--attribute-vector-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//@v[. = "hit" or matches(., "hit")]) };
+declare %test:assertEquals("u1 u2 u3 #3") function ps:or-self--unindexed() { ps:answer(collection($ps:COLLECTION || "/plain")/doc/u[. = "hit" or matches(., "hit")]) };
+
+(: === An or of three conditions, one on an attribute without an index === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-three--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[t = "hit" or @a = "hit" or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-three--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[t = "hit" or @a = "hit" or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-three--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[t = "hit" or @a = "hit" or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-three--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[t = "hit" or @a = "hit" or @n = "5"]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-three--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[t = "hit" or @a = "hit" or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-three--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[t = "hit" or @a = "hit" or @n = "5"]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-three--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[t = "hit" or @a = "hit" or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-three--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[t = "hit" or @a = "hit" or @n = "5"])) };
+declare %test:assertEquals("2 3 5 #3") function ps:or-three--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][t = "hit" or @a = "hit" or @n = "5"])) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-three--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[t = "hit" or @a = "hit" or @n = "5"])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-three--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[t = "hit" or @a = "hit" or @n = "5"]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:or-three--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[t = "hit" or @a = "hit" or @n = "5"]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:or-three--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[t = "hit" or @a = "hit" or @n = "5"]) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:or-three--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[t = "hit" or @a = "hit" or @n = "5"]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 5 #3") function ps:or-three--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][t = "hit" or @a = "hit" or @n = "5"]) };
+declare %test:assertEquals("3 5 #2") function ps:or-three--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[t = "hit" or @a = "hit" or @n = "5"]) };
+declare %test:assertEquals("1 2 #2") function ps:or-three--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[t = "hit" or @a = "hit" or @n = "5"])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#0") function ps:or-three--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[t = "hit" or @a = "hit" or @n = "5"]) };
+
+(: === An or of an and and a comparison === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-and--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[(t = "hit" and @n != "5") or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-and--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[(t = "hit" and @n != "5") or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-and--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[(t = "hit" and @n != "5") or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-and--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[(t = "hit" and @n != "5") or @n = "5"]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-and--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[(t = "hit" and @n != "5") or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-and--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[(t = "hit" and @n != "5") or @n = "5"]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-and--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[(t = "hit" and @n != "5") or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-and--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[(t = "hit" and @n != "5") or @n = "5"])) };
+declare %test:assertEquals("2 3 5 #3") function ps:or-and--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][(t = "hit" and @n != "5") or @n = "5"])) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-and--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[(t = "hit" and @n != "5") or @n = "5"])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-and--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[(t = "hit" and @n != "5") or @n = "5"]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:or-and--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[(t = "hit" and @n != "5") or @n = "5"]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:or-and--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[(t = "hit" and @n != "5") or @n = "5"]) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:or-and--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[(t = "hit" and @n != "5") or @n = "5"]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 5 #3") function ps:or-and--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][(t = "hit" and @n != "5") or @n = "5"]) };
+declare %test:assertEquals("3 5 #2") function ps:or-and--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[(t = "hit" and @n != "5") or @n = "5"]) };
+declare %test:assertEquals("1 2 #2") function ps:or-and--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[(t = "hit" and @n != "5") or @n = "5"])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#0") function ps:or-and--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[(t = "hit" and @n != "5") or @n = "5"]) };
+
+(: === An or in a step of a nested path === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[.//t[. = "hit" or . = "none"]]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[.//t[. = "hit" or . = "none"]]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[.//t[. = "hit" or . = "none"]]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[.//t[. = "hit" or . = "none"]]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:or-nested--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[.//t[. = "hit" or . = "none"]]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #9") function ps:or-nested--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[.//t[. = "hit" or . = "none"]]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:or-nested--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[.//t[. = "hit" or . = "none"]]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[.//t[. = "hit" or . = "none"]])) };
+declare %test:assertEquals("2 3 #2") function ps:or-nested--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][.//t[. = "hit" or . = "none"]])) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[.//t[. = "hit" or . = "none"]])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[.//t[. = "hit" or . = "none"]]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:or-nested--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[.//t[. = "hit" or . = "none"]]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("t1 t2 t3 #3") function ps:or-nested--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[.//t[. = "hit" or . = "none"]]) };
+declare %test:assertEquals("c1 c2 c3 t1 t2 t3 #6") function ps:or-nested--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[.//t[. = "hit" or . = "none"]]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:or-nested--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][.//t[. = "hit" or . = "none"]]) };
+declare %test:assertEquals("3 #1") function ps:or-nested--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[.//t[. = "hit" or . = "none"]]) };
+declare %test:assertEquals("1 2 #2") function ps:or-nested--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[.//t[. = "hit" or . = "none"]])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#3") function ps:or-nested--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[.//t[. = "hit" or . = "none"]]) };
+
+(: === An or in a step before the last one of a nested path === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested-parent--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[.//t[. = "hit" or . = "none"]/..]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested-parent--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[.//t[. = "hit" or . = "none"]/..]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested-parent--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[.//t[. = "hit" or . = "none"]/..]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested-parent--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[.//t[. = "hit" or . = "none"]/..]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:or-nested-parent--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[.//t[. = "hit" or . = "none"]/..]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #9") function ps:or-nested-parent--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[.//t[. = "hit" or . = "none"]/..]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:or-nested-parent--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[.//t[. = "hit" or . = "none"]/..]) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested-parent--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[.//t[. = "hit" or . = "none"]/..])) };
+declare %test:assertEquals("2 3 #2") function ps:or-nested-parent--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][.//t[. = "hit" or . = "none"]/..])) };
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested-parent--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[.//t[. = "hit" or . = "none"]/..])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:or-nested-parent--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[.//t[. = "hit" or . = "none"]/..]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:or-nested-parent--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[.//t[. = "hit" or . = "none"]/..]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("t1 t2 t3 #3") function ps:or-nested-parent--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[.//t[. = "hit" or . = "none"]/..]) };
+declare %test:assertEquals("c1 c2 c3 t1 t2 t3 #6") function ps:or-nested-parent--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[.//t[. = "hit" or . = "none"]/..]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:or-nested-parent--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][.//t[. = "hit" or . = "none"]/..]) };
+declare %test:assertEquals("3 #1") function ps:or-nested-parent--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[.//t[. = "hit" or . = "none"]/..]) };
+declare %test:assertEquals("1 2 #2") function ps:or-nested-parent--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[.//t[. = "hit" or . = "none"]/..])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#3") function ps:or-nested-parent--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[.//t[. = "hit" or . = "none"]/..]) };
+
+(: === fn:not of an or === :)
+
+(: Named steps :)
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-or--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[not(t = "hit" or @a = "hit")]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-or--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[not(t = "hit" or @a = "hit")]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-or--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[not(t = "hit" or @a = "hit")]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-or--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[not(t = "hit" or @a = "hit")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("10 4 5 6 7 8 9 o10 o4 o5 o6 o7 o8 o9 #14") function ps:not-or--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[not(t = "hit" or @a = "hit")]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 o10 o4 o5 o6 o7 o8 o9 #44") function ps:not-or--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[not(t = "hit" or @a = "hit")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("10 4 5 6 7 8 9 o10 o4 o5 o6 o7 o8 o9 #14") function ps:not-or--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[not(t = "hit" or @a = "hit")]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-or--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[not(t = "hit" or @a = "hit")])) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-or--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][not(t = "hit" or @a = "hit")])) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-or--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[not(t = "hit" or @a = "hit")])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-or--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[not(t = "hit" or @a = "hit")]) };
+declare %test:assertEquals("o10 o4 o5 o6 o7 o8 o9 #7") function ps:not-or--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[not(t = "hit" or @a = "hit")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("t1 t10 t2 t3 t4 t5 t6 t7 t8 t9 #10") function ps:not-or--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[not(t = "hit" or @a = "hit")]) };
+declare %test:assertEquals("c10 c4 c5 c6 c7 c8 c9 t1 t10 t2 t3 t4 t5 t6 t7 t8 t9 #17") function ps:not-or--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[not(t = "hit" or @a = "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-or--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][not(t = "hit" or @a = "hit")]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-or--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[not(t = "hit" or @a = "hit")]) };
+declare %test:assertEquals("#0") function ps:not-or--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[not(t = "hit" or @a = "hit")])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#10") function ps:not-or--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[not(t = "hit" or @a = "hit")]) };
+
+(: === An or with fn:not of a comparison === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-not--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[@n = "5" or not(t = "miss")]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-not--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n = "5" or not(t = "miss")]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-not--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[@n = "5" or not(t = "miss")]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-not--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[@n = "5" or not(t = "miss")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-not--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[@n = "5" or not(t = "miss")]) };
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #37") function ps:or-not--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[@n = "5" or not(t = "miss")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-not--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[@n = "5" or not(t = "miss")]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-not--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n = "5" or not(t = "miss")])) };
+declare %test:assertEquals("2 3 5 #3") function ps:or-not--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][@n = "5" or not(t = "miss")])) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-not--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[@n = "5" or not(t = "miss")])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-not--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[@n = "5" or not(t = "miss")]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:or-not--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[@n = "5" or not(t = "miss")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:or-not--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[@n = "5" or not(t = "miss")]) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:or-not--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[@n = "5" or not(t = "miss")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 5 #3") function ps:or-not--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][@n = "5" or not(t = "miss")]) };
+declare %test:assertEquals("3 5 #2") function ps:or-not--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[@n = "5" or not(t = "miss")]) };
+declare %test:assertEquals("1 2 #2") function ps:or-not--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[@n = "5" or not(t = "miss")])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#10") function ps:or-not--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[@n = "5" or not(t = "miss")]) };
+
+(: === An or that holds a number === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:or-number--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[1 or t = "hit"]) };
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:or-number--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[1 or t = "hit"]) };
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:or-number--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[1 or t = "hit"]) };
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:or-number--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[1 or t = "hit"]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 #20") function ps:or-number--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[1 or t = "hit"]) };
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 #50") function ps:or-number--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[1 or t = "hit"]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 #20") function ps:or-number--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[1 or t = "hit"]) };
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:or-number--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[1 or t = "hit"])) };
+declare %test:assertEquals("10 2 3 4 5 6 7 8 9 #9") function ps:or-number--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][1 or t = "hit"])) };
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:or-number--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[1 or t = "hit"])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 10 2 3 4 5 6 7 8 9 #10") function ps:or-number--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[1 or t = "hit"]) };
+declare %test:assertEquals("o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 #10") function ps:or-number--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[1 or t = "hit"]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("t1 t10 t2 t3 t4 t5 t6 t7 t8 t9 #10") function ps:or-number--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[1 or t = "hit"]) };
+declare %test:assertEquals("c1 c10 c2 c3 c4 c5 c6 c7 c8 c9 t1 t10 t2 t3 t4 t5 t6 t7 t8 t9 #20") function ps:or-number--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[1 or t = "hit"]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("10 2 3 4 5 6 7 8 9 #9") function ps:or-number--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][1 or t = "hit"]) };
+declare %test:assertEquals("10 3 4 5 6 7 8 9 #8") function ps:or-number--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[1 or t = "hit"]) };
+declare %test:assertEquals("1 2 #2") function ps:or-number--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[1 or t = "hit"])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#10") function ps:or-number--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[1 or t = "hit"]) };
+
+(: === An or that holds a position === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:or-position--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[t = "hit" or position() = 2]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 #13") function ps:or-position--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[t = "hit" or position() = 2]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o10 o2 o3 o4 o5 o6 o7 o8 o9 #13") function ps:or-position--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[t = "hit" or position() = 2]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("1 2 3 #3") function ps:or-position--pos-second() { ps:answer(collection($ps:COLLECTION || "/pos")/wrap/item[2][t = "hit" or position() = 2]) };
+
+(: === A where clause that is an or === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--desc() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-or--wildcard() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/* where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-or--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--paren-path() { ps:answer((for $i in (collection($ps:COLLECTION || "/flat")/wrap/item) where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--variable() { ps:answer((let $s := collection($ps:COLLECTION || "/flat")/wrap/item for $i in $s where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--from-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") for $i in $d//item where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--parent() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//t/parent::item where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-or--following-sibling() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item/following-sibling::other where $i/t = "hit" or $i/@a = "hit" return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("2 3 #2") function ps:where-or--pred-before() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1] where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("#0") function ps:where-or--pos-first() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[1] where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--pos-last() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[last()] where $i/t = "hit" or $i/@a = "hit" return $i)) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:where-or--nested-child() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root/sec where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-or--nested-desc() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root//sec where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-or--nested-any() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")//sec where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("#0") function ps:where-or--nested-first() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")/part where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-or--nested-first-any() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")//part where $i/t = "hit" or $i/@a = "hit" return $i)) };
+
+(: Clauses around the where :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--for-before() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap for $i in $w/item where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--let-between() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item let $n := $i/@n where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--let-after() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" or $i/@a = "hit" let $n := $i/@n return $n/..)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--order-by() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" or $i/@a = "hit" order by $i/@n return $i)) };
+declare %test:assertEquals("2 3 #2") function ps:where-or--two-wheres() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" or $i/@a = "hit" where $i/@n > 1 return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-or--same-variable() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item for $i in $i/../other where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--in-predicate() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[exists(for $i in item where $i/t = "hit" or $i/@a = "hit" return $i)]/item) };
+
+(: A for that is more than a loop :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--position() { ps:answer((for $i at $p in collection($ps:COLLECTION || "/pos")/wrap/item where $i/t = "hit" or $i/@a = "hit" return $i[$p > 0])) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--declared-type() { ps:answer((for $i as element(item) in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" or $i/@a = "hit" return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-or--allowing-empty() { ps:answer((for $i allowing empty in collection($ps:COLLECTION || "/flat")/wrap/item where $i/t = "hit" or $i/@a = "hit" return $i)) };
+
+(: === A quantified fn:matches on a child === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-child--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[some $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-child--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-child--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[some $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-child--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[some $s in t satisfies matches($s, "hit")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-child--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[some $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-child--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[some $s in t satisfies matches($s, "hit")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-child--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[some $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-child--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[some $s in t satisfies matches($s, "hit")])) };
+declare %test:assertEquals("2 3 #2") function ps:some-child--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][some $s in t satisfies matches($s, "hit")])) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-child--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t satisfies matches($s, "hit")])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-child--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[some $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:some-child--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[some $s in t satisfies matches($s, "hit")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:some-child--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[some $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:some-child--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[some $s in t satisfies matches($s, "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:some-child--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][some $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("3 #1") function ps:some-child--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[some $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 #2") function ps:some-child--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[some $s in t satisfies matches($s, "hit")])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#0") function ps:some-child--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[some $s in t satisfies matches($s, "hit")]) };
+
+(: === A quantified fn:matches on a child, with flags === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-flags--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[some $s in t satisfies matches($s, "HIT", "i")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-flags--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t satisfies matches($s, "HIT", "i")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-flags--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[some $s in t satisfies matches($s, "HIT", "i")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-flags--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[some $s in t satisfies matches($s, "HIT", "i")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-flags--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[some $s in t satisfies matches($s, "HIT", "i")]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-flags--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[some $s in t satisfies matches($s, "HIT", "i")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-flags--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[some $s in t satisfies matches($s, "HIT", "i")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-flags--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[some $s in t satisfies matches($s, "HIT", "i")])) };
+declare %test:assertEquals("2 3 #2") function ps:some-flags--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][some $s in t satisfies matches($s, "HIT", "i")])) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-flags--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t satisfies matches($s, "HIT", "i")])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-flags--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[some $s in t satisfies matches($s, "HIT", "i")]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:some-flags--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[some $s in t satisfies matches($s, "HIT", "i")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:some-flags--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[some $s in t satisfies matches($s, "HIT", "i")]) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:some-flags--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[some $s in t satisfies matches($s, "HIT", "i")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:some-flags--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][some $s in t satisfies matches($s, "HIT", "i")]) };
+declare %test:assertEquals("3 #1") function ps:some-flags--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[some $s in t satisfies matches($s, "HIT", "i")]) };
+declare %test:assertEquals("1 2 #2") function ps:some-flags--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[some $s in t satisfies matches($s, "HIT", "i")])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#0") function ps:some-flags--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[some $s in t satisfies matches($s, "HIT", "i")]) };
+
+(: === A quantified fn:matches on a descendant === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-descendant--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[some $s in .//t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-descendant--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in .//t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-descendant--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[some $s in .//t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-descendant--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[some $s in .//t satisfies matches($s, "hit")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-descendant--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[some $s in .//t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #9") function ps:some-descendant--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[some $s in .//t satisfies matches($s, "hit")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-descendant--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[some $s in .//t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-descendant--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[some $s in .//t satisfies matches($s, "hit")])) };
+declare %test:assertEquals("2 3 #2") function ps:some-descendant--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][some $s in .//t satisfies matches($s, "hit")])) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-descendant--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in .//t satisfies matches($s, "hit")])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-descendant--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[some $s in .//t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:some-descendant--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[some $s in .//t satisfies matches($s, "hit")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("t1 t2 t3 #3") function ps:some-descendant--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[some $s in .//t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("c1 c2 c3 t1 t2 t3 #6") function ps:some-descendant--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[some $s in .//t satisfies matches($s, "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:some-descendant--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][some $s in .//t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("3 #1") function ps:some-descendant--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[some $s in .//t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 #2") function ps:some-descendant--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[some $s in .//t satisfies matches($s, "hit")])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#3") function ps:some-descendant--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[some $s in .//t satisfies matches($s, "hit")]) };
+
+(: === A quantified fn:matches on any child === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-wildcard--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[some $s in * satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-wildcard--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in * satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-wildcard--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[some $s in * satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-wildcard--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[some $s in * satisfies matches($s, "hit")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-wildcard--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[some $s in * satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #9") function ps:some-wildcard--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[some $s in * satisfies matches($s, "hit")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-wildcard--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[some $s in * satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-wildcard--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[some $s in * satisfies matches($s, "hit")])) };
+declare %test:assertEquals("2 3 #2") function ps:some-wildcard--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][some $s in * satisfies matches($s, "hit")])) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-wildcard--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in * satisfies matches($s, "hit")])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-wildcard--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[some $s in * satisfies matches($s, "hit")]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:some-wildcard--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[some $s in * satisfies matches($s, "hit")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("t1 t2 t3 #3") function ps:some-wildcard--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[some $s in * satisfies matches($s, "hit")]) };
+declare %test:assertEquals("c1 c2 c3 t1 t2 t3 #6") function ps:some-wildcard--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[some $s in * satisfies matches($s, "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:some-wildcard--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][some $s in * satisfies matches($s, "hit")]) };
+declare %test:assertEquals("3 #1") function ps:some-wildcard--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[some $s in * satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 #2") function ps:some-wildcard--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[some $s in * satisfies matches($s, "hit")])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#3") function ps:some-wildcard--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[some $s in * satisfies matches($s, "hit")]) };
+
+(: === fn:matches in a predicate of any child === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:matches-wildcard--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[*[matches(., "hit")]]) };
+declare %test:assertEquals("1 2 3 #3") function ps:matches-wildcard--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[*[matches(., "hit")]]) };
+declare %test:assertEquals("1 2 3 #3") function ps:matches-wildcard--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[*[matches(., "hit")]]) };
+declare %test:assertEquals("1 2 3 #3") function ps:matches-wildcard--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[*[matches(., "hit")]]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:matches-wildcard--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[*[matches(., "hit")]]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #9") function ps:matches-wildcard--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[*[matches(., "hit")]]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:matches-wildcard--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[*[matches(., "hit")]]) };
+declare %test:assertEquals("1 2 3 #3") function ps:matches-wildcard--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[*[matches(., "hit")]])) };
+declare %test:assertEquals("2 3 #2") function ps:matches-wildcard--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][*[matches(., "hit")]])) };
+declare %test:assertEquals("1 2 3 #3") function ps:matches-wildcard--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[*[matches(., "hit")]])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:matches-wildcard--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[*[matches(., "hit")]]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:matches-wildcard--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[*[matches(., "hit")]]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("t1 t2 t3 #3") function ps:matches-wildcard--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[*[matches(., "hit")]]) };
+declare %test:assertEquals("c1 c2 c3 t1 t2 t3 #6") function ps:matches-wildcard--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[*[matches(., "hit")]]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:matches-wildcard--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][*[matches(., "hit")]]) };
+declare %test:assertEquals("3 #1") function ps:matches-wildcard--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[*[matches(., "hit")]]) };
+declare %test:assertEquals("1 2 #2") function ps:matches-wildcard--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[*[matches(., "hit")]])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#3") function ps:matches-wildcard--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[*[matches(., "hit")]]) };
+
+(: === A quantified fn:matches on an attribute === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-attribute--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in @a satisfies matches($s, "hit")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-attribute--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[some $s in @a satisfies matches($s, "hit")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:some-attribute--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[some $s in @a satisfies matches($s, "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:some-attribute--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][some $s in @a satisfies matches($s, "hit")]) };
+
+(: === A quantified fn:matches on a path with an or === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-or--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-or--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-or--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-or--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-or--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-or--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-or--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-or--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")])) };
+declare %test:assertEquals("2 3 #2") function ps:some-or--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")])) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-or--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-or--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:some-or--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:some-or--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:some-or--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:some-or--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("3 #1") function ps:some-or--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 #2") function ps:some-or--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#0") function ps:some-or--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[some $s in t[. = "hit" or . = "miss"] satisfies matches($s, "hit")]) };
+
+(: === A quantified fn:matches in an or === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-some--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-some--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-some--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-some--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-some--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-some--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 5 o1 o2 o3 #7") function ps:or-some--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-some--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[(some $s in t satisfies matches($s, "hit")) or @n = "5"])) };
+declare %test:assertEquals("2 3 5 #3") function ps:or-some--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][(some $s in t satisfies matches($s, "hit")) or @n = "5"])) };
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-some--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[(some $s in t satisfies matches($s, "hit")) or @n = "5"])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 5 #4") function ps:or-some--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:or-some--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:or-some--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:or-some--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 5 #3") function ps:or-some--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+declare %test:assertEquals("3 5 #2") function ps:or-some--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+declare %test:assertEquals("1 2 #2") function ps:or-some--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[(some $s in t satisfies matches($s, "hit")) or @n = "5"])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#0") function ps:or-some--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[(some $s in t satisfies matches($s, "hit")) or @n = "5"]) };
+
+(: === A quantified fn:matches on the first of a path === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-first--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in ../item[1] satisfies matches($s, "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("#0") function ps:some-first--pos-first() { ps:answer(collection($ps:COLLECTION || "/pos")/wrap/item[1][some $s in ../item[1] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("#0") function ps:some-first--pos-second() { ps:answer(collection($ps:COLLECTION || "/pos")/wrap/item[2][some $s in ../item[1] satisfies matches($s, "hit")]) };
+
+(: === A quantified fn:matches on the second of a path === :)
+
+(: Named steps :)
+declare %test:assertEquals("#0") function ps:some-second--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in ../item[2] satisfies matches($s, "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("m1 m2 m3 #3") function ps:some-second--pos-first() { ps:answer(collection($ps:COLLECTION || "/pos")/wrap/item[1][some $s in ../item[2] satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-second--pos-second() { ps:answer(collection($ps:COLLECTION || "/pos")/wrap/item[2][some $s in ../item[2] satisfies matches($s, "hit")]) };
+
+(: === fn:not of a quantified fn:matches === :)
+
+(: Named steps :)
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-some--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[not(some $s in t satisfies matches($s, "hit"))]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-some--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[not(some $s in t satisfies matches($s, "hit"))]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-some--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[not(some $s in t satisfies matches($s, "hit"))]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-some--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[not(some $s in t satisfies matches($s, "hit"))]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("10 4 5 6 7 8 9 o10 o4 o5 o6 o7 o8 o9 #14") function ps:not-some--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[not(some $s in t satisfies matches($s, "hit"))]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 o10 o4 o5 o6 o7 o8 o9 #44") function ps:not-some--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[not(some $s in t satisfies matches($s, "hit"))]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("10 4 5 6 7 8 9 o10 o4 o5 o6 o7 o8 o9 #14") function ps:not-some--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[not(some $s in t satisfies matches($s, "hit"))]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-some--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[not(some $s in t satisfies matches($s, "hit"))])) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-some--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][not(some $s in t satisfies matches($s, "hit"))])) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-some--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[not(some $s in t satisfies matches($s, "hit"))])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-some--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[not(some $s in t satisfies matches($s, "hit"))]) };
+declare %test:assertEquals("o10 o4 o5 o6 o7 o8 o9 #7") function ps:not-some--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[not(some $s in t satisfies matches($s, "hit"))]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("t1 t10 t2 t3 t4 t5 t6 t7 t8 t9 #10") function ps:not-some--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[not(some $s in t satisfies matches($s, "hit"))]) };
+declare %test:assertEquals("c10 c4 c5 c6 c7 c8 c9 t1 t10 t2 t3 t4 t5 t6 t7 t8 t9 #17") function ps:not-some--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[not(some $s in t satisfies matches($s, "hit"))]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-some--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][not(some $s in t satisfies matches($s, "hit"))]) };
+declare %test:assertEquals("10 4 5 6 7 8 9 #7") function ps:not-some--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[not(some $s in t satisfies matches($s, "hit"))]) };
+declare %test:assertEquals("#0") function ps:not-some--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[not(some $s in t satisfies matches($s, "hit"))])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#10") function ps:not-some--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[not(some $s in t satisfies matches($s, "hit"))]) };
+
+(: === A quantified fn:not of fn:matches === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-not--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[some $s in t satisfies not(matches($s, "miss"))]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-not--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t satisfies not(matches($s, "miss"))]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-not--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[some $s in t satisfies not(matches($s, "miss"))]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-not--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[some $s in t satisfies not(matches($s, "miss"))]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-not--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[some $s in t satisfies not(matches($s, "miss"))]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-not--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[some $s in t satisfies not(matches($s, "miss"))]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:some-not--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[some $s in t satisfies not(matches($s, "miss"))]) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-not--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[some $s in t satisfies not(matches($s, "miss"))])) };
+declare %test:assertEquals("2 3 #2") function ps:some-not--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][some $s in t satisfies not(matches($s, "miss"))])) };
+declare %test:assertEquals("1 2 3 #3") function ps:some-not--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t satisfies not(matches($s, "miss"))])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:some-not--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[some $s in t satisfies not(matches($s, "miss"))]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:some-not--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[some $s in t satisfies not(matches($s, "miss"))]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:some-not--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[some $s in t satisfies not(matches($s, "miss"))]) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:some-not--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[some $s in t satisfies not(matches($s, "miss"))]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:some-not--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][some $s in t satisfies not(matches($s, "miss"))]) };
+declare %test:assertEquals("3 #1") function ps:some-not--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[some $s in t satisfies not(matches($s, "miss"))]) };
+declare %test:assertEquals("1 2 #2") function ps:some-not--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[some $s in t satisfies not(matches($s, "miss"))])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#0") function ps:some-not--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[some $s in t satisfies not(matches($s, "miss"))]) };
+
+(: === A quantified fn:matches on a value made from the item === :)
+
+(: Named steps :)
+declare %test:assertEquals("#0") function ps:some-value--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[some $s in t satisfies matches(upper-case($s), "hit")]) };
+declare %test:assertEquals("#0") function ps:some-value--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t satisfies matches(upper-case($s), "hit")]) };
+declare %test:assertEquals("#0") function ps:some-value--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[some $s in t satisfies matches(upper-case($s), "hit")]) };
+declare %test:assertEquals("#0") function ps:some-value--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[some $s in t satisfies matches(upper-case($s), "hit")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("#0") function ps:some-value--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[some $s in t satisfies matches(upper-case($s), "hit")]) };
+declare %test:assertEquals("#0") function ps:some-value--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[some $s in t satisfies matches(upper-case($s), "hit")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("#0") function ps:some-value--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[some $s in t satisfies matches(upper-case($s), "hit")]) };
+declare %test:assertEquals("#0") function ps:some-value--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[some $s in t satisfies matches(upper-case($s), "hit")])) };
+declare %test:assertEquals("#0") function ps:some-value--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][some $s in t satisfies matches(upper-case($s), "hit")])) };
+declare %test:assertEquals("#0") function ps:some-value--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t satisfies matches(upper-case($s), "hit")])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("#0") function ps:some-value--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[some $s in t satisfies matches(upper-case($s), "hit")]) };
+declare %test:assertEquals("#0") function ps:some-value--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[some $s in t satisfies matches(upper-case($s), "hit")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:some-value--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[some $s in t satisfies matches(upper-case($s), "hit")]) };
+declare %test:assertEquals("#0") function ps:some-value--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[some $s in t satisfies matches(upper-case($s), "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("#0") function ps:some-value--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][some $s in t satisfies matches(upper-case($s), "hit")]) };
+declare %test:assertEquals("#0") function ps:some-value--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[some $s in t satisfies matches(upper-case($s), "hit")]) };
+declare %test:assertEquals("#0") function ps:some-value--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[some $s in t satisfies matches(upper-case($s), "hit")])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#0") function ps:some-value--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[some $s in t satisfies matches(upper-case($s), "hit")]) };
+
+(: === A quantified fn:matches with a pattern made by a function === :)
+
+(: Named steps :)
+declare %test:assertEquals("#0") function ps:some-pattern-value--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[some $s in t satisfies matches($s, upper-case("hit"))]) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t satisfies matches($s, upper-case("hit"))]) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[some $s in t satisfies matches($s, upper-case("hit"))]) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[some $s in t satisfies matches($s, upper-case("hit"))]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("#0") function ps:some-pattern-value--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[some $s in t satisfies matches($s, upper-case("hit"))]) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[some $s in t satisfies matches($s, upper-case("hit"))]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("#0") function ps:some-pattern-value--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[some $s in t satisfies matches($s, upper-case("hit"))]) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[some $s in t satisfies matches($s, upper-case("hit"))])) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][some $s in t satisfies matches($s, upper-case("hit"))])) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in t satisfies matches($s, upper-case("hit"))])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("#0") function ps:some-pattern-value--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[some $s in t satisfies matches($s, upper-case("hit"))]) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[some $s in t satisfies matches($s, upper-case("hit"))]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:some-pattern-value--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[some $s in t satisfies matches($s, upper-case("hit"))]) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[some $s in t satisfies matches($s, upper-case("hit"))]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("#0") function ps:some-pattern-value--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][some $s in t satisfies matches($s, upper-case("hit"))]) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[some $s in t satisfies matches($s, upper-case("hit"))]) };
+declare %test:assertEquals("#0") function ps:some-pattern-value--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[some $s in t satisfies matches($s, upper-case("hit"))])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#0") function ps:some-pattern-value--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[some $s in t satisfies matches($s, upper-case("hit"))]) };
+
+(: === A quantified fn:matches over values made from a path === :)
+
+(: Named steps :)
+declare %test:assertEquals("#0") function ps:some-values--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+declare %test:assertEquals("#0") function ps:some-values--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+declare %test:assertEquals("#0") function ps:some-values--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+declare %test:assertEquals("#0") function ps:some-values--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("#0") function ps:some-values--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+declare %test:assertEquals("#0") function ps:some-values--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("#0") function ps:some-values--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+declare %test:assertEquals("#0") function ps:some-values--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[some $s in upper-case(t) satisfies matches($s, "hit")])) };
+declare %test:assertEquals("#0") function ps:some-values--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][some $s in upper-case(t) satisfies matches($s, "hit")])) };
+declare %test:assertEquals("#0") function ps:some-values--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[some $s in upper-case(t) satisfies matches($s, "hit")])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("#0") function ps:some-values--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+declare %test:assertEquals("#0") function ps:some-values--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:some-values--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+declare %test:assertEquals("#0") function ps:some-values--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("#0") function ps:some-values--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][some $s in upper-case(t) satisfies matches($s, "hit")]) };
+declare %test:assertEquals("#0") function ps:some-values--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+declare %test:assertEquals("#0") function ps:some-values--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[some $s in upper-case(t) satisfies matches($s, "hit")])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#0") function ps:some-values--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[some $s in upper-case(t) satisfies matches($s, "hit")]) };
+
+(: === Every item of a path matches === :)
+
+(: Named steps :)
+declare %test:assertEquals("1 2 3 #3") function ps:every-child--desc() { ps:answer(collection($ps:COLLECTION || "/flat")//item[every $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:every-child--child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[every $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:every-child--desc-after-child() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap//item[every $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:every-child--self() { ps:answer(collection($ps:COLLECTION || "/flat")//item/self::item[every $s in t satisfies matches($s, "hit")]) };
+
+(: Wildcard and kind tests on the step :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:every-child--wildcard() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/*[every $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #36") function ps:every-child--wildcard-desc() { ps:answer(collection($ps:COLLECTION || "/flat")//*[every $s in t satisfies matches($s, "hit")]) };
+
+(: Unions, parentheses and variables :)
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:every-child--union() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/(item|other)[every $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 3 #3") function ps:every-child--variable() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[every $s in t satisfies matches($s, "hit")])) };
+declare %test:assertEquals("2 3 #2") function ps:every-child--two-filters() { ps:answer((let $i := collection($ps:COLLECTION || "/flat")/wrap/item return $i[@n > 1][every $s in t satisfies matches($s, "hit")])) };
+declare %test:assertEquals("1 2 3 #3") function ps:every-child--typed-argument() { ps:answer(ps:typed(collection($ps:COLLECTION || "/flat")/wrap/item[every $s in t satisfies matches($s, "hit")])) };
+
+(: Reverse and sibling axes :)
+declare %test:assertEquals("1 2 3 #3") function ps:every-child--parent() { ps:answer(collection($ps:COLLECTION || "/flat")//t/parent::item[every $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:every-child--following-sibling() { ps:answer(collection($ps:COLLECTION || "/flat")//item/following-sibling::other[every $s in t satisfies matches($s, "hit")]) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:every-child--nested-child() { ps:answer(collection($ps:COLLECTION || "/nest")/root/sec[every $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:every-child--nested-desc() { ps:answer(collection($ps:COLLECTION || "/nest")/root//sec[every $s in t satisfies matches($s, "hit")]) };
+
+(: Other predicates and narrower input :)
+declare %test:assertEquals("2 3 #2") function ps:every-child--pred-before() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1][every $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("3 #1") function ps:every-child--narrowed() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) > 2]/item[every $s in t satisfies matches($s, "hit")]) };
+declare %test:assertEquals("1 2 #2") function ps:every-child--for() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap[item/xs:integer(@n) <= 2] return $w/item[every $s in t satisfies matches($s, "hit")])) };
+
+(: Documents as candidates :)
+declare %test:assertEquals("#10") function ps:every-child--doc-filter() { ps:answer(collection($ps:COLLECTION || "/flat")[every $s in t satisfies matches($s, "hit")]) };
+
+(: === A where clause that is a quantified fn:matches === :)
+
+(: Paths of the for :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--desc() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--child() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-some--wildcard() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/* where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 o1 o2 o3 #6") function ps:where-some--union() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/(item|other) where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--paren-path() { ps:answer((for $i in (collection($ps:COLLECTION || "/flat")/wrap/item) where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--variable() { ps:answer((let $s := collection($ps:COLLECTION || "/flat")/wrap/item for $i in $s where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--from-variable() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") for $i in $d//item where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--parent() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//t/parent::item where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-some--following-sibling() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")//item/following-sibling::other where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+
+(: A path with a predicate :)
+declare %test:assertEquals("2 3 #2") function ps:where-some--pred-before() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item[@n > 1] where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("#0") function ps:where-some--pos-first() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[1] where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--pos-second() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[2] where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--pos-last() { ps:answer((for $i in collection($ps:COLLECTION || "/pos")/wrap/item[last()] where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+
+(: Nested elements of one name :)
+declare %test:assertEquals("#0") function ps:where-some--nested-child() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root/sec where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-some--nested-desc() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")/root//sec where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-some--nested-any() { ps:answer((for $i in collection($ps:COLLECTION || "/nest")//sec where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("#0") function ps:where-some--nested-first() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")/part where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("c1 c2 c3 #3") function ps:where-some--nested-first-any() { ps:answer((for $i in collection($ps:COLLECTION || "/rootnest")//part where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+
+(: Clauses around the where :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--for-before() { ps:answer((for $w in collection($ps:COLLECTION || "/flat")/wrap for $i in $w/item where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--let-between() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item let $n := $i/@n where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--let-after() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where some $s in $i/t satisfies matches($s, "hit") let $n := $i/@n return $n/..)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--order-by() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where some $s in $i/t satisfies matches($s, "hit") order by $i/@n return $i)) };
+declare %test:assertEquals("2 3 #2") function ps:where-some--two-wheres() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item where some $s in $i/t satisfies matches($s, "hit") where $i/@n > 1 return $i)) };
+declare %test:assertEquals("o1 o2 o3 #3") function ps:where-some--same-variable() { ps:answer((for $i in collection($ps:COLLECTION || "/flat")/wrap/item for $i in $i/../other where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--in-predicate() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[exists(for $i in item where some $s in $i/t satisfies matches($s, "hit") return $i)]/item) };
+
+(: A for that is more than a loop :)
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--position() { ps:answer((for $i at $p in collection($ps:COLLECTION || "/pos")/wrap/item where some $s in $i/t satisfies matches($s, "hit") return $i[$p > 0])) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--declared-type() { ps:answer((for $i as element(item) in collection($ps:COLLECTION || "/flat")/wrap/item where some $s in $i/t satisfies matches($s, "hit") return $i)) };
+declare %test:assertEquals("1 2 3 #3") function ps:where-some--allowing-empty() { ps:answer((for $i allowing empty in collection($ps:COLLECTION || "/flat")/wrap/item where some $s in $i/t satisfies matches($s, "hit") return $i)) };
