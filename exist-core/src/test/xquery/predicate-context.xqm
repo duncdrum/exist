@@ -41,6 +41,11 @@ declare variable $t:ONE-P := document {
 (: twice as many nested div: more than LocationStep looks up in the structural index one by one :)
 declare variable $t:PAIRS := 5001;
 
+(: a document with more than one child :)
+declare variable $t:WITH-PI := document {
+    <?before x?>, <doc><div n="outer"><div n="inner"><p k="1">y</p></div></div></doc>
+};
+
 declare variable $t:COLLECTION := "/db/test-predicate-context";
 
 declare
@@ -49,6 +54,7 @@ function t:setup() {
     xmldb:create-collection("/db", "test-predicate-context"),
     xmldb:store($t:COLLECTION, "test.xml", $t:XML),
     xmldb:store($t:COLLECTION, "one-p.xml", $t:ONE-P),
+    xmldb:store($t:COLLECTION, "with-pi.xml", $t:WITH-PI),
     xmldb:store($t:COLLECTION, "many.xml", document {
         <doc>{
             for $i in 1 to $t:PAIRS
@@ -352,4 +358,58 @@ declare
     %test:assertEquals(5001, 0)
 function t:many-two-steps() {
     t:outer-and-inner(doc($t:COLLECTION || "/many.xml")//div[.//div//p])
+};
+
+(: predicates that filter a document, and steps that select the context node itself, see issue 799.
+ : A leading slash is evaluated with util:eval: the parser refuses it in the body of a function. :)
+declare variable $t:DOCUMENT-CONTEXT := map {
+    "wildcard": function($d) { count($d[*]) },
+    "any-node": function($d) { count($d[node()]) },
+    "wildcard-comparison": function($d) { count($d[* = "y"]) },
+    "nested-wildcard": function($d) { count($d[*[. = "y"]]) },
+    "nested-wildcard-miss": function($d) { count($d[*[. = "none"]]) },
+    "wildcards": function($d) { count($d[*/*/*]) },
+    "wildcard-then-name": function($d) { count($d[*/div]) },
+    "wildcard-then-descendant": function($d) { count($d[*//p]) },
+    "wildcard-position": function($d) { count($d[*[1]]) },
+    "wildcard-and": function($d) { count($d[* and */div]) },
+    "wildcard-not": function($d) { count($d[not(*)]) },
+    "wildcard-map": function($d) { count($d[* ! div]) },
+    "wildcard-parent": function($d) { count($d[*/..]) },
+    "processing-instruction": function($d) { count($d[processing-instruction()]) },
+    "descendant-wildcard": function($d) { count($d[descendant::*[. = "y"]]) },
+    "descendant-wildcard-step": function($d) { count($d[descendant::*/p]) },
+    "descendant-node": function($d) { count($d[descendant::node()]) },
+    "descendant-or-self-node": function($d) { count($d[descendant-or-self::node()/p]) },
+    "descendant-or-self-of-element": function($d) { $d//div[descendant-or-self::node()/p = "y"]/@n },
+    "self-wildcard": function($d) { count($d[self::node()/*]) },
+    "leading-slash": function($d) { util:eval("count($d[/])") },
+    "leading-slashes": function($d) { util:eval("count($d[//p])") },
+    "map-to-slash": function($d) { util:eval("count($d[doc ! /])") },
+    "root": function($d) { count($d[root()]) },
+    "root-of-self": function($d) { count($d[./root()]) },
+    "root-of-step": function($d) { count($d[doc/root()]) },
+    "root-of-step-argument": function($d) { count($d[doc/root(.)]) },
+    "root-of-wildcard": function($d) { count($d[*/root()]) },
+    "root-then-step": function($d) { count($d[doc/root()/doc]) },
+    "root-of-element": function($d) { $d//div[p/root()]/@n }
+};
+
+declare
+    %test:assertEmpty
+function t:document-context-one-child() {
+    t:differences("test.xml", $t:XML, $t:DOCUMENT-CONTEXT)
+};
+
+declare
+    %test:assertEmpty
+function t:document-context-more-children() {
+    t:differences("with-pi.xml", $t:WITH-PI, $t:DOCUMENT-CONTEXT)
+};
+
+(: each document is filtered by its own nodes :)
+declare
+    %test:assertEquals(4, 1)
+function t:document-context-of-a-collection() {
+    count(collection($t:COLLECTION)[*[.//p]]), count(collection($t:COLLECTION)[processing-instruction()])
 };

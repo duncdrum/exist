@@ -136,7 +136,8 @@ public class FunRoot extends Function {
 
             if (s.isPersistentSet()) {
                 final NodeProxy p = s.toNodeSet().get(0);
-                result.add(new NodeProxy(p.getExpression(), p.getOwnerDocument()));
+                // in a predicate, the root belongs to the context node that its node was found from
+                result.add(new NodeProxy(p.getExpression(), p.getOwnerDocument()).withContextOf(p));
             } else {
                 final NodeImpl ancestor = findAncestorOrSelf((NodeImpl) item);
                 result.add(ancestor);
