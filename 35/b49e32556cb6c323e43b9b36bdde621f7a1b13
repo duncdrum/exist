@@ -1,0 +1,42 @@
+exist-core/src/test/java/org/exist/test/pathshapes/PathShapes.java
+  h_ff0005bef58c9d 175-188,361-397,471,504-517,627-628,754-758,761,767
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/LuceneFieldNames.java
+  h_ff0005bef58c9d 75,77,160-169,172-173
+extensions/indexes/lucene/src/main/java/org/exist/indexing/lucene/LuceneIndex.java
+  h_ff0005bef58c9d 95-96,99
+extensions/indexes/range/src/main/java/org/exist/indexing/range/IndexedKey.java
+  h_ff0005bef58c9d 66-73,88-92,120-130,144-148,155,157,162-166
+extensions/indexes/range/src/main/java/org/exist/indexing/range/LongTexts.java
+  h_ff0005bef58c9d 1-371
+extensions/indexes/range/src/main/java/org/exist/indexing/range/NodeReader.java
+  h_ff0005bef58c9d 1-99
+extensions/indexes/range/src/main/java/org/exist/indexing/range/NumericKeys.java
+  h_ff0005bef58c9d 85,87-88
+extensions/indexes/range/src/main/java/org/exist/indexing/range/RangeIndexWorker.java
+  h_ff0005bef58c9d 141-143,159,217-222,227-236,248-249,512,514,526-581,648-649,1107,1136,1178-1196,1198-1199,1202-1244,1247-1252,1255-1268,1270
+extensions/indexes/range/src/main/java/org/exist/indexing/range/XPathToLuceneRegexTranslator.java
+  h_ff0005bef58c9d 165
+extensions/indexes/range/src/test/java/org/exist/indexing/range/IndexedKeyTest.java
+  h_ff0005bef58c9d 25,29,37,58-59,82,84-85,101,108-131
+extensions/indexes/range/src/test/java/xquery/range/PathShapesOracleTest.java
+  h_ff0005bef58c9d 192-193
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  h_ff0005bef58c9d 125-127,574-755,761
+extensions/indexes/range/src/test/resources/org/exist/indexing/range/key-queries.golden
+  h_ff0005bef58c9d 1-2,4-12,14-22,24-32,34-42,44-52,54-62,64-69,71-72,74-82,84-90,251-252,254-262,264-272,274-280,286,290-292,294-300,321-322,324-332,334-340
+extensions/indexes/range/src/test/resources/org/exist/indexing/range/many-key-queries.golden
+  h_ff0005bef58c9d 1-2,4-9,11-12,14-22,24-32,34-40,221-222,224-232,234-242,244-250,256,260,281-282,284-292,294-300
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  h_ff0005bef58c9d 48,73-88,132-142,829-1074,1079
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "35b49e32556cb6c323e43b9b36bdde621f7a1b13",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
