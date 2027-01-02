@@ -1551,9 +1551,8 @@ public class GeneralComparison extends BinaryOp implements Optimizable, IndexUse
      */
     public void resetState( boolean postOptimization )
     {
+        // the operands are the steps of this expression, which the superclass resets
         super.resetState( postOptimization );
-        getLeft().resetState( postOptimization );
-        getRight().resetState( postOptimization );
 
         if( !postOptimization ) {
             cached          = null;
