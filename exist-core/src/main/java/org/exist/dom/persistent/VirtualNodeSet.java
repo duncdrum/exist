@@ -341,7 +341,7 @@ public class VirtualNodeSet extends AbstractNodeSet {
      */
     private void addFromDocument(final NodeProxy document, final NodeSet result) {
         if (isSelfOrSelfAxis() && test.matches(document)) {
-            result.add(document);
+            result.add(inPredicate ? document.withSelfAsContext(contextId) : document);
         }
         if ((axis == Constants.CHILD_AXIS || axis == Constants.ATTRIBUTE_AXIS)
                 && document.getOwnerDocument().getChildCount() == 1) {
@@ -363,11 +363,20 @@ public class VirtualNodeSet extends AbstractNodeSet {
     private void addOnlyChild(final NodeProxy document, final NodeSet result) {
         final NodeProxy child = document.getOwnerDocument().getFirstChildProxy();
         if (test.matches(child)) {
-            if (useSelfAsContext && inPredicate) {
-                child.addContextNode(contextId, child);
-            }
-            result.add(child.withMatchesOf(document));
+            result.add(foundFrom(document, child).withMatchesOf(document));
         }
+    }
+
+    /**
+     * A child of a document, with the predicate context of the document it was found from.
+     *
+     * @param document the document node of the context set
+     * @param child a child of the document
+     * @return the child with the context
+     */
+    private NodeProxy foundFrom(final NodeProxy document, final NodeProxy child) {
+        final NodeProxy found = child.withContextOf(document);
+        return inPredicate ? found.withContextNode(contextId, useSelfAsContext ? found : document) : found;
     }
 
     /**
@@ -380,16 +389,10 @@ public class VirtualNodeSet extends AbstractNodeSet {
     private void addFromDocumentChild(final NodeProxy document, final IStoredNode<?> child, final NodeSet result) {
         final NodeProxy proxy = new NodeProxy(null, child);
         if (test.matches(proxy)) {
-            if (useSelfAsContext && inPredicate) {
-                proxy.addContextNode(contextId, proxy);
-            }
-            result.add(proxy);
+            result.add(foundFrom(document, proxy));
         }
         if (child.getNodeType() == Node.ELEMENT_NODE && isDescendantAxis()) {
-            final NodeProxy contextNode = new NodeProxy(null, proxy);
-            contextNode.deepCopyContext(document);
-            contextNode.setMatches(document.getMatches());
-            addDescendants(contextNode, child, result);
+            addDescendants(document, child, result);
         }
     }
 
@@ -417,10 +420,7 @@ public class VirtualNodeSet extends AbstractNodeSet {
      */
     private void addFromNode(final NodeProxy node, final NodeSet result) {
         if (isSelfOrSelfAxis() && test.matches(node)) {
-            if (useSelfAsContext && inPredicate) {
-                node.addContextNode(contextId, node);
-            }
-            result.add(node);
+            result.add(inPredicate ? node.withSelfAsContext(contextId) : node);
         }
         if (test.getType() == Type.PROCESSING_INSTRUCTION
                 || test.getType() == Type.COMMENT
