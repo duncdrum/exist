@@ -482,10 +482,12 @@ public class Predicate extends PathExpr implements CallScopedState {
                     "Internal evaluation error: context is missing for node " + hit.getNodeId() + " !");
         }
         // TODO : review to consider transverse context
+        boolean loudFound = false;
         for (; contextItem != null; contextItem = contextItem.getNextDirect()) {
             if (contextItem.getContextId() != getExpressionId()) {
                 continue;
             }
+            loudFound = true;
             final NodeProxy next = contextItem.getNode();
             if (!contextIsVirtual && !contextSet.contains(next)) {
                 continue;
@@ -495,6 +497,10 @@ public class Predicate extends PathExpr implements CallScopedState {
             } else {
                 withMatches.add(next, hit);
             }
+        }
+        if (!loudFound) {
+            LOG.error("LOUDDROP {} hit {} in {}", this, hit.getNodeId(), hit.getOwnerDocument().getFileURI());
+            throw new XPathException(this, "LOUDDROP hit " + hit.getNodeId() + " has no context of this predicate");
         }
     }
 
