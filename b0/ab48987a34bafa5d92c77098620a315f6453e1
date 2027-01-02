@@ -1,0 +1,25 @@
+exist-core/src/test/java/org/exist/xquery/QuantifiedMatchOptimizerTest.java
+  s_670faf504c256a::t_b9aaa875b5438b 141-153,160,180,183,190
+extensions/indexes/range/src/test/xquery/range/quantified-filter.xqm
+  s_670faf504c256a::t_d734ce74b187c9 186
+exist-core/src/main/java/org/exist/xquery/QuantifiedToFilter.java
+  s_670faf504c256a::t_dbd279afb3f504 1-184
+exist-core/src/main/java/org/exist/xquery/WhereFilterRewriter.java
+  s_670faf504c256a::t_7a81fdc4eae54d 26-28,36,49-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0ab48987a34bafa5d92c77098620a315f6453e1",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
