@@ -33,13 +33,34 @@ declare variable $t:XML := document {
     <doc><div n="outer"><head>x</head><div n="inner"><head>x</head><p>y</p><p>z</p></div><p>y</p></div><div n="last"><p>z</p></div></doc>
 };
 
+(: the only p is below both div :)
+declare variable $t:ONE-P := document {
+    <doc><div n="outer"><head>x</head><div n="inner"><head>x</head><p k="1">y</p></div></div></doc>
+};
+
+(: twice as many nested div: more than LocationStep looks up in the structural index one by one :)
+declare variable $t:PAIRS := 5001;
+
+(: a document with more than one child :)
+declare variable $t:WITH-PI := document {
+    <?before x?>, <doc><div n="outer"><div n="inner"><p k="1">y</p></div></div></doc>
+};
+
 declare variable $t:COLLECTION := "/db/test-predicate-context";
 
 declare
     %test:setUp
 function t:setup() {
     xmldb:create-collection("/db", "test-predicate-context"),
-    xmldb:store($t:COLLECTION, "test.xml", $t:XML)
+    xmldb:store($t:COLLECTION, "test.xml", $t:XML),
+    xmldb:store($t:COLLECTION, "one-p.xml", $t:ONE-P),
+    xmldb:store($t:COLLECTION, "with-pi.xml", $t:WITH-PI),
+    xmldb:store($t:COLLECTION, "many.xml", document {
+        <doc>{
+            for $i in 1 to $t:PAIRS
+            return <div n="outer"><div n="inner"><p k="1">y</p></div></div>
+        }</doc>
+    })
 };
 
 declare
@@ -57,7 +78,6 @@ declare %private function t:difference($query as function(*)) {
 };
 
 declare
-    %test:pending("#6935")
     %test:assertEmpty
 function t:nested-predicate() {
     t:difference(function($d) { $d//div[.//p[. = "y"]]/@n })
@@ -76,7 +96,6 @@ function t:two-predicates() {
 };
 
 declare
-    %test:pending("#6935")
     %test:assertEmpty
 function t:step-after() {
     t:difference(function($d) { $d//div[.//p[. = "z"]]/head })
@@ -119,14 +138,12 @@ function t:or() {
 };
 
 declare
-    %test:pending("#6935")
     %test:assertEmpty
 function t:sibling() {
     t:difference(function($d) { $d//div[.//p[. = "y"]/following-sibling::p]/@n })
 };
 
 declare
-    %test:pending("#6935")
     %test:assertEmpty
 function t:predicate-twice() {
     t:difference(function($d) { $d//div[.//p[. = "y"]][.//p[. = "z"]]/@n })
@@ -139,21 +156,18 @@ function t:count() {
 };
 
 declare
-    %test:pending("#6935")
     %test:assertEmpty
 function t:back-up() {
     t:difference(function($d) { $d//div[.//p[. = "y"]/../@n = "inner"]/@n })
 };
 
 declare
-    %test:pending("#6935")
     %test:assertEmpty
 function t:variable() {
     t:difference(function($d) { let $v := $d//div return ($v[.//p[. = "y"]]/@n, $v[p[. = "z"]]/@n, $v/@n) })
 };
 
 declare
-    %test:pending("#6935")
     %test:assertEmpty
 function t:variable-twice() {
     t:difference(function($d) { let $v := $d//div return ($v[.//p[. = "y"]][.//p[. = "y"]]/@n, $v[p]/p) })
@@ -221,4 +235,181 @@ declare
     %test:assertEquals("outer inner", "outer inner")
 function t:let-returns-its-variable() {
     t:both(function($d) { $d//div[let $v := head return $v]/@n })
+};
+
+(: the queries whose answer over a stored document differs from the one over the same nodes in memory :)
+declare %private function t:differences($name as xs:string, $memory as document-node(), $queries as map(*)) {
+    let $stored := doc($t:COLLECTION || "/" || $name)
+    for $label in map:keys($queries)
+    let $query := $queries($label)
+    let $answers := ($stored, $memory) ! string-join($query(.) ! string(), " ")
+    order by $label
+    return
+        if ($answers[1] eq $answers[2]) then () else $label || ": stored " || $answers[1] || " | memory " || $answers[2]
+};
+
+(: predicates that find a node through more than one of the nested context nodes :)
+declare variable $t:NESTED-CONTEXT := map {
+    "path": function($d) { $d//div[.//p]/@n },
+    "descendant": function($d) { $d//div[descendant::p]/@n },
+    "comparison": function($d) { $d//div[.//p = "y"]/@n },
+    "value-comparison": function($d) { $d//div[(.//p)[1] eq "y"]/@n },
+    "attribute": function($d) { $d//div[.//@n]/@n },
+    "attribute-of-step": function($d) { $d//div[.//p/@k]/@n },
+    "attribute-comparison": function($d) { $d//div[.//p/@k = "1"]/@n },
+    "wildcard": function($d) { $d//div[.//*]/@n },
+    "text": function($d) { $d//div[.//text()]/@n },
+    "text-of-step": function($d) { $d//div[.//p/text()]/@n },
+    "and": function($d) { $d//div[.//p and head]/@n },
+    "or": function($d) { $d//div[.//p or foo]/@n },
+    "not": function($d) { $d//div[not(.//p)]/@n },
+    "then-another": function($d) { $d//div[.//p][head]/@n },
+    "contains": function($d) { $d//div[contains((.//p)[1], "y")]/@n },
+    "back-up": function($d) { $d//div[.//p/ancestor::div]/@n },
+    "variable": function($d) { let $v := $d//div return $v[.//p]/@n },
+    "nested-comparison": function($d) { $d//div[.//p[. = "y"]]/@n },
+    "nested-attribute": function($d) { $d//div[.//p[@k]]/@n },
+    "nested-twice": function($d) { $d//div[.//div[.//p[. = "y"]]]/@n },
+    "nested-then-self": function($d) { $d//*[.//p[. = "y"]]/local-name() },
+    "descendant-or-self": function($d) { $d//div[descendant-or-self::div/p]/@n },
+    "following": function($d) { $d//*[following::p]/local-name() },
+    "preceding": function($d) { $d//*[preceding::head]/local-name() },
+    "following-sibling": function($d) { $d//*[following-sibling::div]/local-name() },
+    "preceding-sibling": function($d) { $d//*[preceding-sibling::head]/local-name() },
+    "ancestor": function($d) { $d//*[ancestor::div]/local-name() },
+    "two-steps": function($d) { $d//div[.//div//p]/@n }
+};
+
+declare
+    %test:assertEmpty
+function t:nested-context-one-hit() {
+    t:differences("one-p.xml", $t:ONE-P, $t:NESTED-CONTEXT)
+};
+
+declare
+    %test:assertEmpty
+function t:nested-context-more-hits() {
+    t:differences("test.xml", $t:XML, $t:NESTED-CONTEXT)
+};
+
+(: a path that reaches a node from more than one context node returns it once, see issue 7232 :)
+declare variable $t:NESTED-STEPS := map {
+    "attribute": function($d) { $d//div//@n },
+    "element": function($d) { $d//div//p },
+    "wildcard": function($d) { $d//div//*/local-name() },
+    "text": function($d) { $d//div//text() },
+    "parent": function($d) { $d//head/..//@n },
+    "count": function($d) { count($d//head/..//p) },
+    "count-descendant": function($d) { count($d//head/../descendant::p) },
+    "count-attributes": function($d) { count($d//div//@n) },
+    "count-or-self": function($d) { count($d//div/descendant-or-self::div) },
+    "exactly-one": function($d) { count($d//head/..//p[1]) }
+};
+
+declare
+    %test:assertEmpty
+function t:nested-steps-one-hit() {
+    t:differences("one-p.xml", $t:ONE-P, $t:NESTED-STEPS)
+};
+
+declare
+    %test:assertEmpty
+function t:nested-steps-more-hits() {
+    t:differences("test.xml", $t:XML, $t:NESTED-STEPS)
+};
+
+(: as many of the outer div as of the inner ones, also where the step reads the index once for all context nodes :)
+declare %private function t:outer-and-inner($divs as element(div)*) {
+    count($divs[@n eq "outer"]), count($divs[@n eq "inner"])
+};
+
+declare
+    %test:assertEquals(5001, 5001)
+function t:many-path() {
+    t:outer-and-inner(doc($t:COLLECTION || "/many.xml")//div[.//p])
+};
+
+declare
+    %test:assertEquals(5001, 5001)
+function t:many-comparison() {
+    t:outer-and-inner(doc($t:COLLECTION || "/many.xml")//div[.//p = "y"])
+};
+
+declare
+    %test:assertEquals(5001, 5001)
+function t:many-nested-predicate() {
+    t:outer-and-inner(doc($t:COLLECTION || "/many.xml")//div[.//p[. = "y"]])
+};
+
+declare
+    %test:assertEquals(5001, 5001)
+function t:many-descendant-or-self() {
+    t:outer-and-inner(doc($t:COLLECTION || "/many.xml")//div[descendant-or-self::div/p])
+};
+
+declare
+    %test:assertEquals(5001, 5001)
+function t:many-attributes() {
+    t:outer-and-inner(doc($t:COLLECTION || "/many.xml")//div[.//@k])
+};
+
+(: the inner step hands on the context of the predicate around it :)
+declare
+    %test:assertEquals(5001, 0)
+function t:many-two-steps() {
+    t:outer-and-inner(doc($t:COLLECTION || "/many.xml")//div[.//div//p])
+};
+
+(: predicates that filter a document, and steps that select the context node itself, see issue 799.
+ : A leading slash is evaluated with util:eval: the parser refuses it in the body of a function. :)
+declare variable $t:DOCUMENT-CONTEXT := map {
+    "wildcard": function($d) { count($d[*]) },
+    "any-node": function($d) { count($d[node()]) },
+    "wildcard-comparison": function($d) { count($d[* = "y"]) },
+    "nested-wildcard": function($d) { count($d[*[. = "y"]]) },
+    "nested-wildcard-miss": function($d) { count($d[*[. = "none"]]) },
+    "wildcards": function($d) { count($d[*/*/*]) },
+    "wildcard-then-name": function($d) { count($d[*/div]) },
+    "wildcard-then-descendant": function($d) { count($d[*//p]) },
+    "wildcard-position": function($d) { count($d[*[1]]) },
+    "wildcard-and": function($d) { count($d[* and */div]) },
+    "wildcard-not": function($d) { count($d[not(*)]) },
+    "wildcard-map": function($d) { count($d[* ! div]) },
+    "wildcard-parent": function($d) { count($d[*/..]) },
+    "processing-instruction": function($d) { count($d[processing-instruction()]) },
+    "descendant-wildcard": function($d) { count($d[descendant::*[. = "y"]]) },
+    "descendant-wildcard-step": function($d) { count($d[descendant::*/p]) },
+    "descendant-node": function($d) { count($d[descendant::node()]) },
+    "descendant-or-self-node": function($d) { count($d[descendant-or-self::node()/p]) },
+    "descendant-or-self-of-element": function($d) { $d//div[descendant-or-self::node()/p = "y"]/@n },
+    "self-wildcard": function($d) { count($d[self::node()/*]) },
+    "leading-slash": function($d) { util:eval("count($d[/])") },
+    "leading-slashes": function($d) { util:eval("count($d[//p])") },
+    "map-to-slash": function($d) { util:eval("count($d[doc ! /])") },
+    "root": function($d) { count($d[root()]) },
+    "root-of-self": function($d) { count($d[./root()]) },
+    "root-of-step": function($d) { count($d[doc/root()]) },
+    "root-of-step-argument": function($d) { count($d[doc/root(.)]) },
+    "root-of-wildcard": function($d) { count($d[*/root()]) },
+    "root-then-step": function($d) { count($d[doc/root()/doc]) },
+    "root-of-element": function($d) { $d//div[p/root()]/@n }
+};
+
+declare
+    %test:assertEmpty
+function t:document-context-one-child() {
+    t:differences("test.xml", $t:XML, $t:DOCUMENT-CONTEXT)
+};
+
+declare
+    %test:assertEmpty
+function t:document-context-more-children() {
+    t:differences("with-pi.xml", $t:WITH-PI, $t:DOCUMENT-CONTEXT)
+};
+
+(: each document is filtered by its own nodes :)
+declare
+    %test:assertEquals(4, 1)
+function t:document-context-of-a-collection() {
+    count(collection($t:COLLECTION)[*[.//p]]), count(collection($t:COLLECTION)[processing-instruction()])
 };

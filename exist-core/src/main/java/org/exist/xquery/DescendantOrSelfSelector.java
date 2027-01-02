@@ -21,27 +21,16 @@
  */
 package org.exist.xquery;
 
-import org.exist.dom.persistent.DocumentImpl;
-import org.exist.dom.persistent.NodeProxy;
 import org.exist.dom.persistent.NodeSet;
-import org.exist.numbering.NodeId;
-
 
 /**
+ * As {@link DescendantSelector}, but a context node is also selected itself.
+ *
  * @author <a href="mailto:wolfgang@exist-db.org">Wolfgang Meier</a>
  */
 public class DescendantOrSelfSelector extends DescendantSelector {
 
-    public DescendantOrSelfSelector(NodeSet contextSet, int contextId) {
-        super(contextSet, contextId);
-    }
-
-    public NodeProxy match(DocumentImpl doc, NodeId nodeId) {
-        final NodeProxy contextNode = context.parentWithChild(doc, nodeId, false, true);
-        if(contextNode == null)
-            {return null;}
-        final NodeProxy p = new NodeProxy(contextNode.getExpression(), doc, nodeId);
-        NodeProxy.propagatePredicateContextFrom(p, contextNode, contextId);
-        return p;
+    public DescendantOrSelfSelector(final NodeSet contextSet, final int contextId) {
+        super(contextSet, contextId, true);
     }
 }

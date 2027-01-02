@@ -36,6 +36,7 @@ import org.exist.xquery.XPathException;
 import org.exist.xquery.value.Item;
 import org.exist.xquery.value.SequenceIterator;
 import org.exist.xquery.value.Type;
+import org.jspecify.annotations.Nullable;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
@@ -308,123 +309,164 @@ public class VirtualNodeSet extends AbstractNodeSet {
     private NodeSet getNodes() {
         final NewArrayNodeSet result = new NewArrayNodeSet();
         for (final NodeProxy proxy : context) {
-            if (proxy.getNodeId() == NodeId.DOCUMENT_NODE) {
-                if (proxy.getOwnerDocument().getResourceType() == DocumentImpl.BINARY_FILE) {
-                    // skip binary resources
-                    continue;
-                }
-                // Add root node if axis is either self, ancestor-self or descendant-self /ljo
-                if ((axis == Constants.SELF_AXIS ||
-                        axis == Constants.ANCESTOR_SELF_AXIS ||
-                        axis == Constants.DESCENDANT_SELF_AXIS) &&
-                        test.matches(proxy)) {
-                    result.add(proxy);
-                }
-                if ((axis == Constants.CHILD_AXIS || axis == Constants.ATTRIBUTE_AXIS) &&
-                        proxy.getOwnerDocument().getChildCount() == 1) {
-                    // Optimization: if the document has just 1 child node, we know that
-                    // it has to be an element. Instead of calling Document.getChildNodes(),
-                    // we just create a NodeProxy for the first child and return it if the
-                    // test matches
-                    final NodeProxy p = proxy.getOwnerDocument().getFirstChildProxy();
-                    if (test.matches(p)) {
-                        if (useSelfAsContext && inPredicate) {
-                            p.addContextNode(contextId, p);
-                        }
-                        result.add(p.withMatchesOf(proxy));
-                    }
-                } else {
-                    final NodeList cl = proxy.getOwnerDocument().getChildNodes();
-                    for (int j = 0; j < cl.getLength(); j++) {
-                        final IStoredNode<?> node = (IStoredNode<?>) cl.item(j);
-                        final NodeProxy p = new NodeProxy(null, node);
-                        if (test.matches(p)) {
-                            // fixme! check for unwanted
-                            // side effects. /ljo
-                            //p.deepCopyContext(proxy);
-                            if (useSelfAsContext && inPredicate) {
-                                p.addContextNode(contextId, p);
-                            }
-                            result.add(p);
-                        }
-                        if (node.getNodeType() == Node.ELEMENT_NODE &&
-                                (axis == Constants.DESCENDANT_AXIS ||
-                                        axis == Constants.DESCENDANT_SELF_AXIS ||
-                                        axis == Constants.DESCENDANT_ATTRIBUTE_AXIS)) {
-                            // note: we create a copy of the docElemProxy here to
-                            // be used as context when traversing the tree.
-                            final NodeProxy contextNode = new NodeProxy(null, p);
-                            contextNode.deepCopyContext(proxy);
-                            //TODO : is this StoredNode construction necessary ?
-                            try (final INodeIterator domIter = broker.getNodeIterator(contextNode.asStoredNode())) {
-                                domIter.next();
-                                contextNode.setMatches(proxy.getMatches());
-                                addChildren(contextNode, result, node, domIter, 0);
-                            } catch (final IOException ioe) {
-                                LOG.warn("Unable to close iterator", ioe);
-                            }
-                        }
-                        if (node.getNodeType() == Node.PROCESSING_INSTRUCTION_NODE
-                                && (axis == Constants.CHILD_AXIS ||
-                                axis == Constants.DESCENDANT_AXIS ||
-                                axis == Constants.DESCENDANT_SELF_AXIS ||
-                                // fixme! self axis probably not needed /ljo
-                                axis == Constants.SELF_AXIS ||
-                                axis == Constants.PRECEDING_AXIS ||
-                                axis == Constants.FOLLOWING_AXIS)
-                                && test.matches(node)) {
-
-                            result.add(p);
-                        }
-                    }
-                }
-                continue;
-            }
-            if ((axis == Constants.SELF_AXIS ||
-                    axis == Constants.ANCESTOR_SELF_AXIS ||
-                    axis == Constants.DESCENDANT_SELF_AXIS) &&
-                    test.matches(proxy)) {
-                if (useSelfAsContext && inPredicate) {
-                    proxy.addContextNode(contextId, proxy);
-                }
-                result.add(proxy);
-            }
-            if (test.getType() == Type.PROCESSING_INSTRUCTION ||
-                    test.getType() == Type.COMMENT ||
-                    test.getType() == Type.CDATA_SECTION) {
-                final DocumentImpl doc = proxy.getOwnerDocument();
-                if (axis == Constants.PRECEDING_AXIS) {
-                    IStoredNode<?> ps = (IStoredNode<?>) doc.getFirstChild();
-                    final IStoredNode<?> pe = (IStoredNode<?>) doc.getDocumentElement();
-                    while (ps != null && !ps.equals(pe)) {
-                        if (test.matches(ps)) {
-                            result.add(new NodeProxy(null, ps));
-                        }
-                        ps = (IStoredNode<?>) doc.getFollowingSibling(ps);
-                    }
-                }
-                if (axis == Constants.FOLLOWING_AXIS) {
-                    final IStoredNode<?> pe = (IStoredNode<?>) doc.getDocumentElement();
-                    IStoredNode<?> pf = (IStoredNode<?>) doc.getFollowingSibling(pe);
-                    while (pf != null) {
-                        if (test.matches(pf)) {
-                            result.add(new NodeProxy(null, pf));
-                        }
-                        pf = (IStoredNode<?>) doc.getFollowingSibling(pf);
-                    }
-                }
-                if (axis == Constants.SELF_AXIS ||
-                        axis == Constants.ANCESTOR_SELF_AXIS ||
-                        axis == Constants.DESCENDANT_SELF_AXIS) {
-                    result.add(proxy);
-                }
-            }
-            if (axis != Constants.SELF_AXIS) {
-                addChildren(proxy, result);
+            if (proxy.getNodeId() != NodeId.DOCUMENT_NODE) {
+                addFromNode(proxy, result);
+            } else if (proxy.getOwnerDocument().getResourceType() != DocumentImpl.BINARY_FILE) {
+                addFromDocument(proxy, result);
             }
         }
         realDocumentSet = result.getDocumentSet();
         return result;
+    }
+
+    /** Whether the axis selects the context node itself. */
+    private boolean isSelfOrSelfAxis() {
+        return axis == Constants.SELF_AXIS
+                || axis == Constants.ANCESTOR_SELF_AXIS
+                || axis == Constants.DESCENDANT_SELF_AXIS;
+    }
+
+    /** Whether the axis selects nodes below the children of the context node. */
+    private boolean isDescendantAxis() {
+        return axis == Constants.DESCENDANT_AXIS
+                || axis == Constants.DESCENDANT_SELF_AXIS
+                || axis == Constants.DESCENDANT_ATTRIBUTE_AXIS;
+    }
+
+    /**
+     * Adds what the step selects from a document node.
+     *
+     * @param document the document node of the context set
+     * @param result the nodes found
+     */
+    private void addFromDocument(final NodeProxy document, final NodeSet result) {
+        if (isSelfOrSelfAxis() && test.matches(document)) {
+            result.add(inPredicate ? document.withSelfAsContext(contextId) : document);
+        }
+        if ((axis == Constants.CHILD_AXIS || axis == Constants.ATTRIBUTE_AXIS)
+                && document.getOwnerDocument().getChildCount() == 1) {
+            addOnlyChild(document, result);
+            return;
+        }
+        final NodeList children = document.getOwnerDocument().getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            addFromDocumentChild(document, (IStoredNode<?>) children.item(i), result);
+        }
+    }
+
+    /**
+     * Adds the only child of a document, which has to be an element: the proxy is made without reading the children.
+     *
+     * @param document the document node of the context set
+     * @param result the nodes found
+     */
+    private void addOnlyChild(final NodeProxy document, final NodeSet result) {
+        final NodeProxy child = document.getOwnerDocument().getFirstChildProxy();
+        if (test.matches(child)) {
+            result.add(foundFrom(document, child).withMatchesOf(document));
+        }
+    }
+
+    /**
+     * A child of a document, with the predicate context of the document it was found from.
+     *
+     * @param document the document node of the context set
+     * @param child a child of the document
+     * @return the child with the context
+     */
+    private NodeProxy foundFrom(final NodeProxy document, final NodeProxy child) {
+        final NodeProxy found = child.withContextOf(document);
+        return inPredicate ? found.withContextNode(contextId, useSelfAsContext ? found : document) : found;
+    }
+
+    /**
+     * Adds a child of a document, and what the step selects below it.
+     *
+     * @param document the document node of the context set
+     * @param child a child of the document
+     * @param result the nodes found
+     */
+    private void addFromDocumentChild(final NodeProxy document, final IStoredNode<?> child, final NodeSet result) {
+        final NodeProxy proxy = new NodeProxy(null, child);
+        if (test.matches(proxy)) {
+            result.add(foundFrom(document, proxy));
+        }
+        if (child.getNodeType() == Node.ELEMENT_NODE && isDescendantAxis()) {
+            addDescendants(document, child, result);
+        }
+    }
+
+    /**
+     * Adds the descendants of a child of a document.
+     *
+     * @param contextNode the node the descendants are found from
+     * @param child the child of the document
+     * @param result the nodes found
+     */
+    private void addDescendants(final NodeProxy contextNode, final IStoredNode<?> child, final NodeSet result) {
+        try (final INodeIterator domIter = broker.getNodeIterator(child)) {
+            domIter.next();
+            addChildren(contextNode, result, child, domIter, 0);
+        } catch (final IOException ioe) {
+            LOG.warn("Unable to close iterator", ioe);
+        }
+    }
+
+    /**
+     * Adds what the step selects from a node that is not a document node.
+     *
+     * @param node a node of the context set
+     * @param result the nodes found
+     */
+    private void addFromNode(final NodeProxy node, final NodeSet result) {
+        if (isSelfOrSelfAxis() && test.matches(node)) {
+            result.add(inPredicate ? node.withSelfAsContext(contextId) : node);
+        }
+        if (test.getType() == Type.PROCESSING_INSTRUCTION
+                || test.getType() == Type.COMMENT
+                || test.getType() == Type.CDATA_SECTION) {
+            addOutsideDocumentElement(node, result);
+        }
+        if (axis != Constants.SELF_AXIS) {
+            addChildren(node, result);
+        }
+    }
+
+    /**
+     * Adds the processing instructions or comments before or after the document element, and the node itself on an axis
+     * that selects it.
+     *
+     * @param node a node of the context set
+     * @param result the nodes found
+     */
+    private void addOutsideDocumentElement(final NodeProxy node, final NodeSet result) {
+        final DocumentImpl doc = node.getOwnerDocument();
+        if (axis == Constants.PRECEDING_AXIS) {
+            addSiblings((IStoredNode<?>) doc.getFirstChild(), (IStoredNode<?>) doc.getDocumentElement(), result);
+        } else if (axis == Constants.FOLLOWING_AXIS) {
+            final IStoredNode<?> documentElement = (IStoredNode<?>) doc.getDocumentElement();
+            addSiblings((IStoredNode<?>) doc.getFollowingSibling(documentElement), null, result);
+        } else if (isSelfOrSelfAxis()) {
+            result.add(node);
+        }
+    }
+
+    /**
+     * Adds the children of a document that match the test, from one of them up to another.
+     *
+     * @param first the first child to look at, or null for none
+     * @param end the child to stop before, or null for all that follow
+     * @param result the nodes found
+     */
+    private void addSiblings(@Nullable final IStoredNode<?> first, @Nullable final IStoredNode<?> end,
+            final NodeSet result) {
+        IStoredNode<?> sibling = first;
+        while (sibling != null && !sibling.equals(end)) {
+            if (test.matches(sibling)) {
+                result.add(new NodeProxy(null, sibling));
+            }
+            sibling = (IStoredNode<?>) sibling.getOwnerDocument().getFollowingSibling(sibling);
+        }
     }
 
     /**

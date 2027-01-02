@@ -1,6 +1,4 @@
 # Tests of LuceneTests that fail without the optimizer, see LuceneUnoptimizedTests.
 # Remove a test once it passes without the optimizer; the suite fails while a listed test passes.
 
-# A nested context node is dropped without the optimizer, see https://github.com/eXist-db/exist/issues/6935
-path-shapes.xqm: query-desc--nested-desc
 

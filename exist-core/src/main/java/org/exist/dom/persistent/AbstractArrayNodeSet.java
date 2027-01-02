@@ -218,34 +218,18 @@ public abstract class AbstractArrayNodeSet extends AbstractNodeSet implements Do
     }
 
     /**
-     * Remove all duplicate nodes, but merge their
-     * contexts.
-     */
-    public void mergeDuplicates() {
-        sort(true);
-    }
-
-    /**
-     * Sorts the nodes in the set
-     * into document order.
-     *
-     * Same as calling @see #sort(false)
+     * Sorts the nodes in the set into document order and removes duplicates.
      */
     public void sortInDocumentOrder() {
-        sort(false);
+        sort();
     }
 
     /**
-     * Sorts the nodes in the set
-     * without merging their contexts.
-     *
-     * Same as calling @see #sort(false)
+     * Sorts the nodes in the set into document order and removes duplicates. A node that was found from more than one
+     * context node is in the set as a copy for each: the copy that stays takes over the contexts of the others, or a
+     * predicate would lose the context nodes they were found from.
      */
-    public void sort() {
-        sort(false);
-    }
-
-    public abstract void sort(final boolean mergeContexts);
+    public abstract void sort();
 
     @Override
     public boolean hasChanged(final int previousState) {

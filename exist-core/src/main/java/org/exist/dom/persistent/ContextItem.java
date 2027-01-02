@@ -93,6 +93,52 @@ public final class ContextItem {
         return chain;
     }
 
+    private boolean contains(final int contextId, final NodeProxy node) {
+        for (ContextItem item = this; item != null; item = item.nextDirect) {
+            if (item.contextId == contextId && item.node.getNodeId().equals(node.getNodeId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * This chain with the items of another one. The new items go in front, so that this chain is shared, not copied: a
+     * node found from many context nodes would otherwise cost a copy of its chain for each.
+     *
+     * @param other the other chain, may be null
+     * @return the chain with the items of both, this chain if it has them all
+     */
+    public ContextItem withAll(@Nullable final ContextItem other) {
+        ContextItem result = this;
+        for (ContextItem item = other; item != null; item = item.nextDirect) {
+            if (!contains(item.contextId, item.node)) {
+                result = new ContextItem(item.contextId, item.node, result);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * The context of a node found from a context node: what the context node hands on, and, within a predicate, the
+     * context node itself.
+     *
+     * @param chain the context of the node from other context nodes, null if there is none yet
+     * @param source the context node, not in the chain for {@code contextId} yet
+     * @param contextId the predicate's context id, or {@link Expression#NO_CONTEXT_ID}
+     * @return the chain with that context, null if there is none
+     */
+    public static @Nullable ContextItem foundFrom(@Nullable final ContextItem chain, final NodeProxy source,
+            final int contextId) {
+        final ContextItem handedOn = source.getContext();
+        final ContextItem result = (chain == null) ? handedOn : chain.withAll(handedOn);
+        if (contextId == Expression.NO_CONTEXT_ID
+                || handedOn != null && handedOn.contains(contextId, source)) {
+            return result;
+        }
+        return new ContextItem(contextId, source, result);
+    }
+
     /**
      * A chain without the items of {@code contextId}; the part after the last such item is shared.
      *

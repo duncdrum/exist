@@ -256,7 +256,7 @@ public class NativeStructuralIndexWorker implements IndexWorker, StructuralIndex
         } catch (final Exception e) {
             NativeStructuralIndex.LOG.error("Error while searching structural index: {}", e.getMessage(), e);
         }
-        result.sort(true);
+        result.sort();
         return result;
     }
 

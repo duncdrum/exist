@@ -355,7 +355,7 @@ class PathShapesTest {
                 for                1 2 #2
                 doc-filter         #3
                 """)
-                .pending("wildcard-desc", "With the optimizer the wrap elements are dropped, see https://github.com/eXist-db/exist/issues/6988; without it, nested ones, see https://github.com/eXist-db/exist/issues/6935");
+                .pending("wildcard-desc", "With the optimizer the wrap elements are dropped, see https://github.com/eXist-db/exist/issues/6988");
         matrix.section("ft:query on an attribute", "query-attribute", "ft:query(@a, \"hit\")", PathShapes.ARGUMENT, """
                 desc               1 2 3 #3
                 child              1 2 3 #3

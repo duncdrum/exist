@@ -734,6 +734,20 @@ public class NodeProxy implements NodeSet, NodeValue, NodeHandle, DocumentSet, C
     }
 
     /**
+     * A node a selector found in more than one node of a context set.
+     *
+     * @param doc the document of the node
+     * @param nodeId the id of the node
+     * @param chain the context of the node, see {@link ContextItem#foundFrom}
+     * @return the new node
+     */
+    public static NodeProxy selected(final DocumentImpl doc, final NodeId nodeId, @Nullable final ContextItem chain) {
+        final NodeProxy node = new NodeProxy(null, doc, nodeId);
+        node.context = chain;
+        return node;
+    }
+
+    /**
      * This node with the context propagated from a source, as {@link #propagatePredicateContextFrom} does it, but on
      * a copy.
      *
@@ -766,11 +780,8 @@ public class NodeProxy implements NodeSet, NodeValue, NodeHandle, DocumentSet, C
      * @return this node if {@code other} adds nothing, otherwise a copy
      */
     public NodeProxy withContextAddedFrom(final NodeProxy other) {
-        NodeProxy result = this;
-        for (ContextItem next = other.context; next != null; next = next.getNextDirect()) {
-            result = result.withContextNode(next.getContextId(), next.getNode());
-        }
-        return result;
+        final ContextItem chain = (context == null) ? other.context : context.withAll(other.context);
+        return chain == context ? this : withContext(chain);
     }
 
     /**
