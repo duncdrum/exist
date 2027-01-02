@@ -189,6 +189,22 @@ public class QuantifiedMatchOptimizerTest {
         assertEquals(0, count(body, true));
     }
 
+    /** {@code not} needs the speeches that the index does not find. */
+    @Test
+    void theNegatedFormSelectsTheOthers() throws XMLDBException {
+        final String body = "$d//speech[not(some $s in speaker satisfies matches($s, '^HAM'))]";
+        assertEquals(2, count(body, false));
+        assertEquals(2, count(body, true));
+    }
+
+    /** The index holds the speaker as it is stored, not the value a function makes from it. */
+    @Test
+    void aValueMadeFromTheItemIsNotAskedOfTheIndex() throws XMLDBException {
+        final String body = "$d//speech[some $s in speaker satisfies matches(lower-case($s), '^ham')]";
+        assertEquals(2, count(body, false));
+        assertEquals(2, count(body, true));
+    }
+
     /**
      * {@code every} cannot use the index: a lookup returns the nodes that match, and every needs
      * to know about the ones that do not.
