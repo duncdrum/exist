@@ -1,0 +1,46 @@
+exist-core/src/main/java/org/exist/xquery/AbstractExpression.java
+  h_ff0005bef58c9d 152-165
+exist-core/src/main/java/org/exist/xquery/ArrowOperator.java
+  h_ff0005bef58c9d 260-272
+exist-core/src/main/java/org/exist/xquery/CastableExpression.java
+  h_ff0005bef58c9d 187-192
+exist-core/src/main/java/org/exist/xquery/CombiningExpression.java
+  h_ff0005bef58c9d 150
+exist-core/src/main/java/org/exist/xquery/InstanceOfExpression.java
+  h_ff0005bef58c9d 139-144
+exist-core/src/main/java/org/exist/xquery/Lookup.java
+  h_ff0005bef58c9d 24,36,183-193
+exist-core/src/main/java/org/exist/xquery/QuantifiedExpression.java
+  h_ff0005bef58c9d 222-226
+exist-core/src/main/java/org/exist/xquery/RangeExpression.java
+  h_ff0005bef58c9d 40-41,148-164
+exist-core/src/main/java/org/exist/xquery/SwitchExpression.java
+  h_ff0005bef58c9d 184-185
+exist-core/src/main/java/org/exist/xquery/TreatAsExpression.java
+  h_ff0005bef58c9d 24,32,85-95
+exist-core/src/main/java/org/exist/xquery/TypeswitchExpression.java
+  h_ff0005bef58c9d 210-211
+exist-core/src/main/java/org/exist/xquery/functions/array/ArrayConstructor.java
+  h_ff0005bef58c9d 108-109
+exist-core/src/main/java/org/exist/xquery/functions/map/MapExpr.java
+  h_ff0005bef58c9d 41,164-192
+exist-core/src/test/java/org/exist/xquery/ExpressionTraversalTest.java
+  h_ff0005bef58c9d 1-107
+extensions/indexes/range/src/test/java/org/exist/xquery/modules/range/RewriteInContainersTest.java
+  h_ff0005bef58c9d 1-134
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  h_ff0005bef58c9d 529-568
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  h_ff0005bef58c9d 822-860
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6af5a52d064d7c2485951c67f3e7daf7711b49b6",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
