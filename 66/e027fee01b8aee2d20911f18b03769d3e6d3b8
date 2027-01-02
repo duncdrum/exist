@@ -1,0 +1,21 @@
+exist-architecture-tests/src/test/resources/archunit_store/83563931-c859-448a-b934-72b0a93d87ef
+  s_670faf504c256a::t_dbb8129631f091 46-49
+exist-core/src/main/java/org/exist/dom/persistent/VirtualNodeSet.java
+  s_670faf504c256a::t_70933c1a76cf01 39,312-315,317-367,369-384,386-421,423-468
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "66e027fee01b8aee2d20911f18b03769d3e6d3b8",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
