@@ -1,0 +1,51 @@
+exist-core/src/main/java/org/exist/xquery/AbstractExpression.java
+  s_670faf504c256a::t_ae87d0657c60a8 152-165
+exist-core/src/main/java/org/exist/xquery/ArrowOperator.java
+  s_670faf504c256a::t_0b500d14b8928d 260-272
+exist-core/src/main/java/org/exist/xquery/CastableExpression.java
+  s_670faf504c256a::t_433c817d460563 187-192
+exist-core/src/main/java/org/exist/xquery/CombiningExpression.java
+  s_670faf504c256a::t_eba119e0c6e242 150
+exist-core/src/main/java/org/exist/xquery/InstanceOfExpression.java
+  s_670faf504c256a::t_a521b41f724790 139-144
+exist-core/src/main/java/org/exist/xquery/Lookup.java
+  s_670faf504c256a::t_f1808e10594fb0 24,36,183-193
+exist-core/src/main/java/org/exist/xquery/QuantifiedExpression.java
+  s_670faf504c256a::t_7bd7bb5e099542 222-226
+exist-core/src/main/java/org/exist/xquery/RangeExpression.java
+  s_670faf504c256a::t_70d15252fcb13b 40-41,148-164
+exist-core/src/main/java/org/exist/xquery/SwitchExpression.java
+  s_670faf504c256a::t_2e46eb9a6c716a 184-185
+exist-core/src/main/java/org/exist/xquery/TreatAsExpression.java
+  s_670faf504c256a::t_0817442d2034d8 24,32,85-95
+exist-core/src/main/java/org/exist/xquery/TypeswitchExpression.java
+  s_670faf504c256a::t_e098d63513d24d 210-211
+exist-core/src/main/java/org/exist/xquery/functions/array/ArrayConstructor.java
+  s_670faf504c256a::t_82e24b96e8babc 108-109
+exist-core/src/main/java/org/exist/xquery/functions/map/MapExpr.java
+  s_670faf504c256a::t_74297197b83095 41,164-192
+exist-core/src/test/java/org/exist/xquery/ExpressionTraversalTest.java
+  s_670faf504c256a::t_5d293e1354f4d8 1-107
+extensions/indexes/range/src/test/java/org/exist/xquery/modules/range/RewriteInContainersTest.java
+  s_670faf504c256a::t_fde950cfb6c8ea 1-134
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  s_670faf504c256a::t_bc7a3a1db5a5a2 529-568
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  s_670faf504c256a::t_01bf323578280e 822-860
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5ce83652e43d612db66c3358b4d659b8435e22bf",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
