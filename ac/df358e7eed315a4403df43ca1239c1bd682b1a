@@ -1,0 +1,37 @@
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  s_670faf504c256a::t_49b0881f3c0fd7 62-191,354,921-922,995,1206-1207,1262-1379
+extensions/indexes/range/src/test/xquery/range/or-filter.xqm
+  s_9b42946b471434::t_59500a2babb46e 1-244
+extensions/indexes/range/src/test/xquery/range/path-shapes-noindex.xqm
+  s_670faf504c256a::t_743f611a63f4a7 1656-2543
+extensions/indexes/range/src/test/xquery/range/quantified-filter.xqm
+  s_670faf504c256a::t_d734ce74b187c9 1-239
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  s_670faf504c256a::t_65a39ad832733d 1436-2323
+exist-core/src/test/java/org/exist/xquery/QuantifiedMatchOptimizerTest.java
+  s_670faf504c256a::t_8c0eaceabfe906 192-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "acdf358e7eed315a4403df43ca1239c1bd682b1a",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_9b42946b471434": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03d0c46e-ff8c-45c2-8573-ed6681a41894",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
