@@ -1,0 +1,27 @@
+exist-core/src/main/java/org/exist/xquery/LocationStep.java
+  s_670faf504c256a::t_ceed946bb83a85 592,597-598,601,604-608,613-616
+exist-core/src/test/java/org/exist/test/pathshapes/PathShapes.java
+  s_670faf504c256a::t_f4876d4d21c0d0 171-179
+extensions/indexes/range/src/test/java/xquery/range/PathShapesTest.java
+  s_670faf504c256a::t_0d6d3ac108f5d3 521-526,883-888
+extensions/indexes/range/src/test/xquery/range/path-shapes-noindex.xqm
+  s_670faf504c256a::t_b3c395833d4723 529-538
+extensions/indexes/range/src/test/xquery/range/path-shapes.xqm
+  s_670faf504c256a::t_8bc5f57942cd54 729-738
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "216070dabb303d3a0b20c33d10940516e3165771",
+  "prompts": {},
+  "sessions": {
+    "s_670faf504c256a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54048d1a-e130-46d9-8553-d19f2159edd8",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
