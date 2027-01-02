@@ -530,11 +530,19 @@ declare %test:assertEquals("#0") function ps:key-by-last--doc-filter() { ps:answ
 
 (: A path in a predicate :)
 declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--in-step() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/self::item[@a = "hit"]]/item) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--in-variable() { ps:answer((let $w := collection($ps:COLLECTION || "/flat")/wrap return $w[item/self::item[@a = "hit"]]/item)) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--in-parentheses() { ps:answer((collection($ps:COLLECTION || "/flat")/wrap)[item/self::item[@a = "hit"]]/item) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--in-documents() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") return $d[wrap/item[@a = "hit"]]/wrap/item)) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--then-root() { ps:answer((let $w := collection($ps:COLLECTION || "/flat")/wrap return $w[item[@a = "hit"]/root()]/item)) };
 
 (: === In a path in a predicate: a comparison on a child === :)
 
 (: A path in a predicate :)
 declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--in-step() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/self::item[t = "hit"]]/item) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--in-variable() { ps:answer((let $w := collection($ps:COLLECTION || "/flat")/wrap return $w[item/self::item[t = "hit"]]/item)) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--in-parentheses() { ps:answer((collection($ps:COLLECTION || "/flat")/wrap)[item/self::item[t = "hit"]]/item) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--in-documents() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") return $d[wrap/item[t = "hit"]]/wrap/item)) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--then-root() { ps:answer((let $w := collection($ps:COLLECTION || "/flat")/wrap return $w[item[t = "hit"]/root()]/item)) };
 
 (: === After a sequence that was empty: a comparison on an attribute === :)
 

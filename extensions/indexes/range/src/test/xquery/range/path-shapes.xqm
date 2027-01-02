@@ -730,11 +730,19 @@ declare %test:assertEquals("#0") function ps:range-field--unindexed() { ps:answe
 
 (: A path in a predicate :)
 declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--in-step() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/self::item[@a = "hit"]]/item) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--in-variable() { ps:answer((let $w := collection($ps:COLLECTION || "/flat")/wrap return $w[item/self::item[@a = "hit"]]/item)) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--in-parentheses() { ps:answer((collection($ps:COLLECTION || "/flat")/wrap)[item/self::item[@a = "hit"]]/item) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--in-documents() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") return $d[wrap/item[@a = "hit"]]/wrap/item)) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-attribute--then-root() { ps:answer((let $w := collection($ps:COLLECTION || "/flat")/wrap return $w[item[@a = "hit"]/root()]/item)) };
 
 (: === In a path in a predicate: a comparison on a child === :)
 
 (: A path in a predicate :)
 declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--in-step() { ps:answer(collection($ps:COLLECTION || "/flat")/wrap[item/self::item[t = "hit"]]/item) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--in-variable() { ps:answer((let $w := collection($ps:COLLECTION || "/flat")/wrap return $w[item/self::item[t = "hit"]]/item)) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--in-parentheses() { ps:answer((collection($ps:COLLECTION || "/flat")/wrap)[item/self::item[t = "hit"]]/item) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--in-documents() { ps:answer((let $d := collection($ps:COLLECTION || "/flat") return $d[wrap/item[t = "hit"]]/wrap/item)) };
+declare %test:assertEquals("1 2 3 #3") function ps:in-path-eq-child--then-root() { ps:answer((let $w := collection($ps:COLLECTION || "/flat")/wrap return $w[item[t = "hit"]/root()]/item)) };
 
 (: === After a sequence that was empty: a comparison on an attribute === :)
 
@@ -805,6 +813,8 @@ declare %test:assertEquals("1 2 3 #3") function ps:elsewhere-range-eq-child--bar
 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison() { collection($ps:COLLECTION || "/flat")//item[. = "hit"] };
 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison-child() { collection($ps:COLLECTION || "/flat")/wrap/item[. = "hit"] };
 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--range-eq() { collection($ps:COLLECTION || "/flat")//item[range:eq(., "hit")] };
+declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--in-filter-variable() { let $w := collection($ps:COLLECTION || "/flat")/wrap return $w[item/self::item[@a = "hit"]] };
+declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--in-filter-documents() { let $d := collection($ps:COLLECTION || "/flat") return $d[wrap/item[@a = "hit"]] };
 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range']) and empty($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:as-written--range-eq-of-a-child-on-a-sibling-axis() { collection($ps:COLLECTION || "/flat")//item/following-sibling::other[range:eq(t, "hit")] };
 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison-on-a-field() { collection($ps:COLLECTION || "/flat")//other[t = "hit"] };
 (: A direct range:field-* call is never pre-selected, only a comparison the optimizer rewrites to a field. :)

@@ -169,11 +169,16 @@ public final class PathShapes {
     );
 
     /**
-     * The predicate at the end of a path in another predicate. Each document has one item in its wrap.
+     * The predicate at the end of a path in another predicate: that of a step, and that of a filter, which is a variable or
+     * an expression in parentheses. Each keeps the same. Each document has one item in its wrap.
      */
     public static final List<Shape> PATH_IN_PREDICATE = shapes(
         group("A path in a predicate",
-            shape("in-step", "{flat}/wrap[item/self::item[{p}]]/item")
+            shape("in-step", "{flat}/wrap[item/self::item[{p}]]/item"),
+            shape("in-variable", "(let $w := {flat}/wrap return $w[item/self::item[{p}]]/item)"),
+            shape("in-parentheses", "({flat}/wrap)[item/self::item[{p}]]/item"),
+            shape("in-documents", "(let $d := {flat} return $d[wrap/item[{p}]]/wrap/item)"),
+            shape("then-root", "(let $w := {flat}/wrap return $w[item[{p}]/root()]/item)")
         )
     );
 

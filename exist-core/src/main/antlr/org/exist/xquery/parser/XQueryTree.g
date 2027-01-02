@@ -3422,11 +3422,15 @@ throws PermissionDeniedException, EXistException, XPathException
                 FilteredExpression filter = new FilteredExpression(context, step);
                 filter.setASTNode(postfixExpr_AST_in);
                 step= filter;
+                // one expression in the predicate, as for the predicate of a step: what reads a predicate looks at its first
+                PathExpr path = new PathExpr(context);
+                path.setASTNode(postfixExpr_AST_in);
+            }
+            expr [path]
+            {
                 Predicate predicateExpr= new Predicate(context);
                 predicateExpr.setASTNode(postfixExpr_AST_in);
-            }
-            expr [predicateExpr]
-            {
+                predicateExpr.addPath(path);
                 filter.addPredicate(predicateExpr);
             }
         )

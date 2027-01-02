@@ -520,9 +520,17 @@ class PathShapesTest {
                 .pending("element", "An element test drops the nodes with their own entry, see https://github.com/eXist-db/exist/issues/6987");
         matrix.section("In a path in a predicate: a comparison on an attribute", "in-path-eq-attribute", "@a = \"hit\"", PathShapes.PATH_IN_PREDICATE, """
                 in-step            1 2 3 #3
+                in-variable        1 2 3 #3
+                in-parentheses     1 2 3 #3
+                in-documents       1 2 3 #3
+                then-root          1 2 3 #3
                 """);
         matrix.section("In a path in a predicate: a comparison on a child", "in-path-eq-child", "t = \"hit\"", PathShapes.PATH_IN_PREDICATE, """
                 in-step            1 2 3 #3
+                in-variable        1 2 3 #3
+                in-parentheses     1 2 3 #3
+                in-documents       1 2 3 #3
+                then-root          1 2 3 #3
                 """);
         matrix.section("After a sequence that was empty: a comparison on an attribute", "after-nothing-eq-attribute", "@a = \"hit\"", PathShapes.AFTER_NOTHING, """
                 empty-first            1 2 #2
@@ -576,6 +584,8 @@ class PathShapesTest {
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison() { collection($ps:COLLECTION || "/flat")//item[. = "hit"] };
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison-child() { collection($ps:COLLECTION || "/flat")/wrap/item[. = "hit"] };
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--range-eq() { collection($ps:COLLECTION || "/flat")//item[range:eq(., "hit")] };
+                declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--in-filter-variable() { let $w := collection($ps:COLLECTION || "/flat")/wrap return $w[item/self::item[@a = "hit"]] };
+                declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--in-filter-documents() { let $d := collection($ps:COLLECTION || "/flat") return $d[wrap/item[@a = "hit"]] };
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range']) and empty($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:as-written--range-eq-of-a-child-on-a-sibling-axis() { collection($ps:COLLECTION || "/flat")//item/following-sibling::other[range:eq(t, "hit")] };
                 declare %test:stats %test:assertXPath("exists($result//stats:index[@type eq 'new-range'][@optimization-level eq 'OPTIMIZED'])") function ps:fast--comparison-on-a-field() { collection($ps:COLLECTION || "/flat")//other[t = "hit"] };
                 (: A direct range:field-* call is never pre-selected, only a comparison the optimizer rewrites to a field. :)
@@ -882,9 +892,17 @@ class PathShapesTest {
                 """);
         matrix.section("In a path in a predicate: a comparison on an attribute", "in-path-eq-attribute", "@a = \"hit\"", PathShapes.PATH_IN_PREDICATE, """
                 in-step            1 2 3 #3
+                in-variable        1 2 3 #3
+                in-parentheses     1 2 3 #3
+                in-documents       1 2 3 #3
+                then-root          1 2 3 #3
                 """);
         matrix.section("In a path in a predicate: a comparison on a child", "in-path-eq-child", "t = \"hit\"", PathShapes.PATH_IN_PREDICATE, """
                 in-step            1 2 3 #3
+                in-variable        1 2 3 #3
+                in-parentheses     1 2 3 #3
+                in-documents       1 2 3 #3
+                then-root          1 2 3 #3
                 """);
         matrix.section("After a sequence that was empty: a comparison on an attribute", "after-nothing-eq-attribute", "@a = \"hit\"", PathShapes.AFTER_NOTHING, """
                 empty-first            1 2 #2

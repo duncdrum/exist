@@ -41,6 +41,11 @@ declare variable $t:ONE-P := document {
 (: twice as many nested div: more than LocationStep looks up in the structural index one by one :)
 declare variable $t:PAIRS := 5001;
 
+(: div that are the children of one element, so that a position counts the same in a step and in a filter :)
+declare variable $t:SIBLINGS := document {
+    <doc><div n="1"><head>x</head><p xml:id="a">y</p></div><div n="2"><p xml:id="b">z</p></div><div n="3"><head>x</head></div></doc>
+};
+
 declare variable $t:COLLECTION := "/db/test-predicate-context";
 
 declare
@@ -49,6 +54,7 @@ function t:setup() {
     xmldb:create-collection("/db", "test-predicate-context"),
     xmldb:store($t:COLLECTION, "test.xml", $t:XML),
     xmldb:store($t:COLLECTION, "one-p.xml", $t:ONE-P),
+    xmldb:store($t:COLLECTION, "siblings.xml", $t:SIBLINGS),
     xmldb:store($t:COLLECTION, "many.xml", document {
         <doc>{
             for $i in 1 to $t:PAIRS
@@ -352,4 +358,52 @@ declare
     %test:assertEquals(5001, 0)
 function t:many-two-steps() {
     t:outer-and-inner(doc($t:COLLECTION || "/many.xml")//div[.//div//p])
+};
+
+(: what a path in a predicate can end in, or go through :)
+declare variable $t:PATHS-IN-PREDICATE := (
+    'p/id("a")',
+    'p/id("none")',
+    'p/util:node-by-id(., "1.1")',
+    'p/$head',
+    'p/$none',
+    'p/root()',
+    'p/root(.)',
+    'p/root()/doc',
+    'p/string()',
+    'p/data(.)',
+    'p/count(../head)',
+    'p/position()',
+    'p/(. = "y")',
+    'p/../head',
+    'p[. = "y"]/..',
+    '../div/p[. = "y"]',
+    'head/following-sibling::p[. = "y"]',
+    'p/(self::p[. = "y"], ../head)'
+);
+
+(: the div that a predicate keeps: as the predicate of a step, of an expression in parentheses and of a variable :)
+declare %private function t:kept($d as document-node(), $predicate as xs:string) as xs:string+ {
+    let $head := $d//head
+    let $none := $d//none
+    let $divs := $d/doc/div
+    for $filtered in ("$d/doc/div", "($d/doc/div)", "$divs")
+    return
+        try {
+            string-join(util:eval($filtered || "[" || $predicate || "]/@n/string()"), " ")
+        } catch * {
+            string($err:code)
+        }
+};
+
+(: a predicate keeps the same items whatever it filters, in the database and in memory :)
+declare
+    %test:assertEmpty
+function t:path-in-predicate() {
+    for $predicate in $t:PATHS-IN-PREDICATE
+    let $answers := (t:kept(doc($t:COLLECTION || "/siblings.xml"), $predicate), t:kept($t:SIBLINGS, $predicate))
+    return
+        if (count(distinct-values($answers)) eq 1) then ()
+        else "[" || $predicate || "]: stored " || string-join($answers[position() le 3], " | ") || " || memory "
+            || string-join($answers[position() gt 3], " | ")
 };
